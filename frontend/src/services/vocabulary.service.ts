@@ -71,6 +71,20 @@ export async function getLearnedWords(
   return buildPageResult(throwIfError(data ?? [], error), opts);
 }
 
+/** Returns all word_ids the current user has marked as learned. */
+export async function getAllLearnedWordIds(): Promise<string[]> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return [];
+  const { data, error } = await supabase
+    .from('vocabulary_progress')
+    .select('word_id')
+    .eq('user_id', user.id)
+    .eq('learned', true);
+  return throwIfError(data ?? [], error).map((r) => r.word_id);
+}
+
 /** Returns learned word_ids for a given list – useful for bulk "already learned?" checks. */
 export async function filterLearned(wordIds: string[]): Promise<string[]> {
   if (wordIds.length === 0) return [];

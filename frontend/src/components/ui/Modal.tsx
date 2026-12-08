@@ -42,22 +42,33 @@ export function Modal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-150">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-[2px]"
+      style={{ backgroundColor: 'var(--backdrop-scrim)' }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div
+        role="dialog"
+        aria-modal="true"
         className={clsx(
-          'w-full bg-white rounded-[24px] border border-[#FAD7E0] shadow-2xl p-6 relative max-h-[90vh] overflow-y-auto',
+          'w-full neu-overlay rounded-[22px] p-6 relative max-h-[90vh] overflow-y-auto neu-fade-up',
           maxWidthClasses[maxWidth]
         )}
       >
-        <div className="flex items-center justify-between pb-4 border-b border-[#FFE4EB]">
+        <div className="flex items-center justify-between pb-4 border-b border-[var(--border-hairline)]">
           {title ? (
-            <h3 className="text-lg font-extrabold text-[#2A1D22] tracking-tight">{title}</h3>
+            <h3 className="text-xl font-bold text-[var(--text-primary)] font-heading tracking-[-0.01em]">
+              {title}
+            </h3>
           ) : (
             <div />
           )}
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[#FFF3F5] text-[#66545B] hover:text-[#C73A57] flex items-center justify-center transition-colors"
+            aria-label="Close modal"
+            className="w-8 h-8 rounded-[10px] bg-[var(--surface-elevated)] border border-[var(--border-control)] text-[var(--text-muted)] hover:text-[var(--accent-primary-text)] hover:bg-[var(--surface-well)] flex items-center justify-center transition-colors"
           >
             <X className="w-4 h-4" />
           </button>

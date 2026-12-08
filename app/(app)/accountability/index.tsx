@@ -36,6 +36,7 @@ import {
   getReviewDeadline,
 } from '@/services/planner-read.service';
 import { queryKeys } from '@/lib/query-keys';
+import { syncTodoWidgetTasks } from '@/lib/widget-bridge';
 import { useAuthStore } from '@/stores';
 import { supabase } from '@/lib/supabase';
 import { CompanionBus } from '@/features/companion/event-bus';
@@ -419,6 +420,11 @@ export default function AccountabilityScreen() {
       completed_pomodoros: t.completed_pomodoros,
       order: t.order,
     }));
+
+  useEffect(() => {
+    if (!currentPlan) return;
+    void syncTodoWidgetTasks(currentTasks, today);
+  }, [currentPlan, currentTasks, today]);
 
   const handleTaskEdit = async (task: TodoTask, title: string, minutes: number) => {
     setSavingTaskId(task.id);

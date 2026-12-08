@@ -1,51 +1,58 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import vocabularyData from '@/data/vocabulary.json';
+import {
+  getLocalDateKey,
+  pickNonRepeatingWords,
+  type Word,
+} from './vocabulary-picker';
 
-export interface Word {
-  id: string;
-  word: string;
-  meaning: string;
-  partOfSpeech: string;
-  synonyms: string[];
-  antonyms: string[];
-  example: string;
-}
+export type { Word };
+
+export const DAILY_WORD_COUNT = 5;
 
 interface EnglishStore {
   currentWords: Word[];
+  usedWordIds: string[];
   lastAssignedDate: string | null;
   writingParagraph: string;
   evaluation: any | null;
-  initializeDailyWords: () => void;
+  initializeDailyWords: (learnedWordIds?: string[]) => void;
   setWritingParagraph: (para: string) => void;
   setEvaluation: (evalData: any) => void;
-  resetDailyWords: () => void;
+  resetDailyWords: (learnedWordIds?: string[]) => void;
 }
+
+const allWords = vocabularyData as Word[];
 
 export const useEnglishStore = create<EnglishStore>()(
   persist(
     (set, get) => ({
       currentWords: [],
+      usedWordIds: [],
       lastAssignedDate: null,
       writingParagraph: '',
       evaluation: null,
 
-      initializeDailyWords: () => {
-        const todayStr = new Date().toISOString().slice(0, 10);
-        const { lastAssignedDate, currentWords } = get();
+      initializeDailyWords: (learnedWordIds = []) => {
+        const todayStr = getLocalDateKey();
+        const { lastAssignedDate, currentWords, usedWordIds } = get();
 
-        if (lastAssignedDate === todayStr && currentWords.length > 0) {
+        if (lastAssignedDate === todayStr && currentWords.length >= DAILY_WORD_COUNT) {
           return;
         }
 
-        // Pick 3 random words
-        const all = vocabularyData as Word[];
-        const shuffled = [...all].sort(() => 0.5 - Math.random());
-        const selected = shuffled.slice(0, 3);
+        const { selected, nextUsedWordIds } = pickNonRepeatingWords({
+          allWords,
+          usedWordIds,
+          learnedWordIds,
+          excludeCurrentIds: currentWords.map((w) => w.id),
+          count: DAILY_WORD_COUNT,
+        });
 
         set({
           currentWords: selected,
+          usedWordIds: nextUsedWordIds,
           lastAssignedDate: todayStr,
           writingParagraph: '',
           evaluation: null,
@@ -54,14 +61,33 @@ export const useEnglishStore = create<EnglishStore>()(
 
       setWritingParagraph: (para: string) => set({ writingParagraph: para }),
       setEvaluation: (evalData: any) => set({ evaluation: evalData }),
-      resetDailyWords: () => {
-        set({ lastAssignedDate: null });
-        get().initializeDailyWords();
+
+      resetDailyWords: (learnedWordIds = []) => {
+        const todayStr = getLocalDateKey();
+        const { currentWords, usedWordIds } = get();
+
+        const { selected, nextUsedWordIds } = pickNonRepeatingWords({
+          allWords,
+          usedWordIds,
+          learnedWordIds,
+          excludeCurrentIds: currentWords.map((w) => w.id),
+          count: DAILY_WORD_COUNT,
+        });
+
+        set({
+          currentWords: selected,
+          usedWordIds: nextUsedWordIds,
+          lastAssignedDate: todayStr,
+          writingParagraph: '',
+          evaluation: null,
+        });
       },
     }),
     {
       name: 'kitty-english-store',
-      storage: createJSONStorage(() => (typeof window !== 'undefined' ? window.localStorage : (null as any))),
-    },
-  ),
+      storage: createJSONStorage(() =>
+        typeof window !== 'undefined' ? window.localStorage : (null as any)
+      ),
+    }
+  )
 );

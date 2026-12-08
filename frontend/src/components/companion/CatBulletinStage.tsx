@@ -1,108 +1,106 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+
+import React, { useEffect, useState } from 'react';
+import { ChevronRight, Sparkles } from 'lucide-react';
+import { StarryBeigeBackdrop } from '@/components/ui/StarryBeigeBackdrop';
 import { useCompanionStore } from '@/stores/companion-store';
-import { Sparkles, ChevronLeft, ChevronRight, Heart } from 'lucide-react';
 
 export function CatBulletinStage() {
-  const { activeScenario, nextScenario, prevScenario } = useCompanionStore();
-  const [typedText, setTypedText] = useState('');
+  const { activeScenario, queue, nextScenario } = useCompanionStore();
+  const [typedText, setTypedText] = useState(activeScenario.subtext);
 
-  // Typewriter effect
+  // Subtle typewriter reveal for incoming scenario text
   useEffect(() => {
-    setTimeout(() => setTypedText(''), 0);
+    const fullText = activeScenario.subtext;
     let idx = 0;
-    const text = activeScenario.subtext;
+    setTypedText('');
 
     const interval = setInterval(() => {
-      if (idx <= text.length) {
-        setTypedText(text.slice(0, idx));
-        idx++;
+      idx += 1;
+      if (idx <= fullText.length) {
+        setTypedText(fullText.slice(0, idx));
       } else {
         clearInterval(interval);
       }
-    }, 30);
+    }, 24);
 
     return () => clearInterval(interval);
   }, [activeScenario]);
 
-  // Auto-advance scenario every 40 seconds
+  // Auto-advance every 45 seconds (same cadence as Expo CatBulletinStage)
   useEffect(() => {
     const timer = setInterval(() => {
       nextScenario();
-    }, 40000);
+    }, 45000);
     return () => clearInterval(timer);
   }, [nextScenario]);
 
   return (
-    <div className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-white/95 to-[#FFF3F5]/95 border-2 border-[#FAD7E0] shadow-lg p-5 backdrop-blur-md">
-      {/* Top Banner Row */}
-      <div className="flex items-center justify-between gap-2 mb-3">
-        <div className="flex items-center gap-2">
-          {/* Pulsing LED status dot */}
-          <span className="relative flex h-3 w-3">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E84D72] opacity-75" />
-            <span className="relative inline-flex rounded-full h-3 w-3 bg-[#C73A57]" />
-          </span>
-          <span className="text-xs font-black tracking-wider uppercase text-[#C73A57] bg-[#FFE4EB] px-2.5 py-0.5 rounded-full border border-[#FAD7E0]">
-            {activeScenario.tag}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <button
-            onClick={prevScenario}
-            title="Previous Story"
-            className="w-7 h-7 rounded-full bg-white text-[#66545B] hover:text-[#C73A57] border border-[#FAD7E0] flex items-center justify-center transition-all hover:scale-105 active:scale-95 shadow-xs"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <button
-            onClick={nextScenario}
-            title="Next Story"
-            className="w-7 h-7 rounded-full bg-white text-[#66545B] hover:text-[#C73A57] border border-[#FAD7E0] flex items-center justify-center transition-all hover:scale-105 active:scale-95 shadow-xs"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
+    <div className="flex items-stretch gap-3 sm:gap-4">
+      {/* 1. Separate Expanded Cat Photo Card */}
+      <div className="shrink-0 w-36 sm:w-44 rounded-[22px] neu-card p-2 sm:p-2.5 flex items-center justify-center">
+        <div className="w-full h-32 sm:h-36 rounded-[16px] neu-well p-1.5 flex items-center justify-center overflow-hidden">
+          <img
+            src={activeScenario.imageSrc}
+            alt={activeScenario.headline}
+            className="w-full h-full object-contain rounded-[12px]"
+            onError={(e) => {
+              (e.target as HTMLImageElement).src = '/icon.png';
+            }}
+          />
         </div>
       </div>
 
-      {/* Main Content Layout */}
-      <div className="flex flex-col sm:flex-row items-center gap-4">
-        {/* Kitty Photo Frame */}
-        <div className="relative shrink-0 w-28 h-28 sm:w-32 sm:h-32 rounded-[22px] overflow-hidden border-2 border-[#FAD7E0] bg-[#FFE4EB] shadow-md group">
-          {}
-          <img
-            src={activeScenario.imageSrc}
-            alt="Kitty Companion"
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-            onError={(e) => {
-              // fallback to icon if specific screenshot missing
-              (e.target as HTMLElement).setAttribute('src', '/icon.png');
-            }}
-          />
-          <div className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-white/90 backdrop-blur-xs flex items-center justify-center text-[#E84D72] shadow-xs">
-            <Heart className="w-3.5 h-3.5 fill-current" />
+      {/* 2. Chaotic Beige & Rare Blue Star-Filled Cat Wisdom Card with Elevated Text Box */}
+      <div
+        className="flex-1 min-w-0 rounded-[22px] neu-card p-3 sm:p-3.5 relative overflow-hidden flex flex-col gap-2.5"
+        style={{ backgroundColor: 'var(--surface-well)' }}
+      >
+        <StarryBeigeBackdrop />
+
+        {/* Top Bar (Crisp Capsules Over Background Stars) */}
+        <div className="relative z-10 flex items-center justify-between gap-2">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--surface-card)] border border-[var(--accent-primary)]/20">
+            <span className="w-2 h-2 rounded-full bg-[var(--accent-primary)]" />
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--accent-primary-text)]">
+              Cat Wisdom
+            </span>
           </div>
+
+          <button
+            type="button"
+            onClick={nextScenario}
+            aria-label={queue.length > 0 ? `Next (${queue.length} queued)` : 'Next message'}
+            className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[var(--accent-primary-text)] bg-[var(--surface-card)] hover:opacity-90 border border-[var(--accent-primary)]/20 px-2.5 py-0.5 rounded-full transition-opacity shrink-0"
+          >
+            <span>{queue.length > 0 ? `+${queue.length} Next` : 'Next'}</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
         </div>
 
-        {/* Headlines and Typewriter Thoughts */}
-        <div className="flex-1 text-center sm:text-left space-y-1.5">
-          <div className="flex items-center justify-center sm:justify-start gap-1.5">
-            <Sparkles className="w-4 h-4 text-[#FFBE5C] shrink-0 fill-current" />
-            <h3 className="text-base sm:text-lg font-black text-[#2A1D22] tracking-tight font-heading italic">
-              {activeScenario.headline}
-            </h3>
-          </div>
+        {/* Properly Resized Elevated Light-Beige Message Text Box */}
+        <div
+          className="relative z-10 flex-1 rounded-[15px] bg-[var(--surface-card)] border border-[var(--accent-primary)]/20 px-3.5 py-2.5 flex items-center gap-2.5"
+          style={{ boxShadow: 'var(--shadow-popover)' }}
+        >
+          <span
+            aria-hidden="true"
+            className="w-1 self-stretch rounded-full bg-[var(--accent-primary-text)] shrink-0"
+          />
+          <div className="flex-1 min-w-0 space-y-1">
+            <div className="flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+              <h3 className="text-sm font-extrabold text-[var(--accent-primary-text)] truncate">
+                {activeScenario.headline}
+              </h3>
+            </div>
 
-          <p className="text-sm font-medium text-[#66545B] leading-relaxed min-h-[44px]">
-            {typedText}
-            <span className="inline-block w-1.5 h-4 ml-0.5 bg-[#C73A57] animate-pulse align-middle" />
-          </p>
-
-          <div className="pt-1 flex items-center justify-center sm:justify-start gap-3 text-xs font-bold text-[#C73A57]">
-            <span>🐱 Kitty is observing your progress</span>
-            <span>•</span>
-            <span className="capitalize">Mood: {activeScenario.emotion}</span>
+            <p className="text-xs sm:text-sm font-bold text-[var(--text-primary)] leading-snug line-clamp-2">
+              {typedText}
+              {typedText.length < activeScenario.subtext.length && (
+                <span className="text-[var(--accent-primary)] font-extrabold">|</span>
+              )}
+            </p>
           </div>
         </div>
       </div>

@@ -9,10 +9,18 @@ interface EmptyStateProps {
 
 export function EmptyState({ icon, title, description, action }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center p-8 text-center bg-[#FFF7F8] rounded-[24px] border border-[#FFE4EB]">
-      {icon && <div className="text-4xl mb-3 text-[#C73A57]">{icon}</div>}
-      <h4 className="text-base font-bold text-[#2A1D22] mb-1">{title}</h4>
-      <p className="text-xs text-[#66545B] max-w-sm mb-4 leading-relaxed">{description}</p>
+    <div className="flex flex-col items-center justify-center p-8 text-center rounded-[20px] neu-well">
+      {icon && (
+        <div className="w-16 h-16 rounded-full neu-recessed flex items-center justify-center mb-4 text-[var(--accent-secondary)] text-2xl">
+          {icon}
+        </div>
+      )}
+      <h4 className="text-base font-bold text-[var(--text-primary)] font-heading mb-1">
+        {title}
+      </h4>
+      <p className="text-xs text-[var(--text-muted)] max-w-sm mb-4 leading-relaxed">
+        {description}
+      </p>
       {action}
     </div>
   );

@@ -1,8 +1,7 @@
 'use client';
 import React, { useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { AppShell } from '@/components/layout/AppShell';
 import { HeaderTitleCard } from '@/components/ui/HeaderTitleCard';
 import { Card } from '@/components/ui/Card';
@@ -11,7 +10,8 @@ import { getCurrentPlan, getPartnerProfile } from '@/services/planner-read.servi
 import { submissionService } from '@/services/backend';
 import { todayIso } from '@/lib/supabase-helpers';
 import { useAuthStore } from '@/stores';
-import { Upload, Check, AlertCircle, ArrowLeft, Image as ImageIcon, Send } from 'lucide-react';
+import { emitCompanionEvent } from '@/stores/companion-store';
+import { Upload, Send } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 export default function SubmitEvidencePage() {
@@ -62,10 +62,8 @@ export default function SubmitEvidencePage() {
     setError(null);
 
     try {
-      // 1. Submit day
       const submission = await submissionService.submit(currentPlan.id, remark.trim());
 
-      // 2. Upload photo proof if attached
       if (selectedFile && submission?.id) {
         const ext = (selectedFile.name.split('.').pop()?.toLowerCase() || 'jpg') as 'jpg' | 'png' | 'webp';
         const validExt = ['jpg', 'png', 'webp'].includes(ext) ? ext : 'jpg';
@@ -80,7 +78,6 @@ export default function SubmitEvidencePage() {
         );
       }
 
-      // Celebrate
       try {
         confetti({
           particleCount: 100,
@@ -88,6 +85,7 @@ export default function SubmitEvidencePage() {
           origin: { y: 0.6 },
         });
       } catch {}
+      emitCompanionEvent('ToolTaskCompleted');
 
       setTimeout(() => router.push('/accountability'), 1200);
     } catch (err: any) {
@@ -106,15 +104,15 @@ export default function SubmitEvidencePage() {
           backUrl="/accountability"
         />
 
-        <Card className="p-6 sm:p-8 space-y-6 bg-white/95">
+        <Card className="p-6 sm:p-8 space-y-6">
           <form onSubmit={handleSubmitDay} className="space-y-5">
             {/* File Upload / Camera Picker */}
             <div className="space-y-2">
-              <label className="block text-xs font-black uppercase text-[#2A1D22] tracking-wider">
+              <label className="block micro-label">
                 Photographic Evidence Proof (Mandatory for Streak)
               </label>
 
-              <div className="relative border-2 border-dashed border-[#FAD7E0] hover:border-[#E84D72] rounded-[22px] p-6 bg-[#FFF3F5] text-center transition-colors cursor-pointer flex flex-col items-center justify-center">
+              <div className="relative border-2 border-dashed border-[var(--border-control)] hover:border-[var(--accent-primary)] rounded-[18px] p-6 neu-well text-center transition-colors cursor-pointer flex flex-col items-center justify-center">
                 <input
                   type="file"
                   accept="image/*"
@@ -124,25 +122,24 @@ export default function SubmitEvidencePage() {
 
                 {previewUrl ? (
                   <div className="space-y-3">
-                    {}
                     <img
                       src={previewUrl}
                       alt="Proof Preview"
-                      className="w-48 h-48 object-cover rounded-[18px] mx-auto border border-[#FAD7E0] shadow-sm"
+                      className="w-48 h-48 object-cover rounded-[14px] mx-auto border border-[var(--border-hairline)] shadow-sm"
                     />
-                    <p className="text-xs font-bold text-[#C73A57]">
+                    <p className="text-xs font-bold text-[var(--accent-primary-text)]">
                       {selectedFile?.name} (Click to change photo)
                     </p>
                   </div>
                 ) : (
                   <div className="space-y-2 py-4">
-                    <div className="w-12 h-12 rounded-full bg-white text-[#C73A57] flex items-center justify-center mx-auto shadow-xs">
-                      <Upload className="w-6 h-6" />
+                    <div className="w-12 h-12 rounded-full neu-raised-sm text-[var(--accent-primary)] flex items-center justify-center mx-auto">
+                      <Upload className="w-5 h-5" />
                     </div>
-                    <p className="text-sm font-bold text-[#2A1D22]">
-                      Click or drag & drop handwritten notes, screen, or workbook
+                    <p className="text-sm font-bold text-[var(--text-primary)]">
+                      Click or drag &amp; drop handwritten notes, screen, or workbook
                     </p>
-                    <p className="text-xs text-[#66545B]">Supports JPG, PNG, WEBP</p>
+                    <p className="text-xs text-[var(--text-muted)]">Supports JPG, PNG, WEBP</p>
                   </div>
                 )}
               </div>
@@ -151,13 +148,13 @@ export default function SubmitEvidencePage() {
             {/* Optional task link */}
             {tasks.length > 0 && (
               <div className="space-y-1.5">
-                <label className="block text-xs font-black uppercase text-[#2A1D22] tracking-wider">
+                <label className="block micro-label">
                   Link Proof to Specific Task (Optional)
                 </label>
                 <select
                   value={selectedTaskId}
                   onChange={(e) => setSelectedTaskId(e.target.value)}
-                  className="w-full bg-[#FFF3F5] text-sm font-medium rounded-[18px] px-4 py-3 border border-[#FAD7E0] outline-none text-[#2A1D22]"
+                  className="w-full neu-input text-sm font-medium rounded-[12px] px-4 py-2.5"
                 >
                   <option value="">General Proof for Entire Day</option>
                   {tasks.map((t) => (
@@ -171,7 +168,7 @@ export default function SubmitEvidencePage() {
 
             {/* Reflection Note */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-black uppercase text-[#2A1D22] tracking-wider">
+              <label className="block micro-label">
                 Daily Reflection or Partner Remark
               </label>
               <textarea
@@ -179,12 +176,18 @@ export default function SubmitEvidencePage() {
                 placeholder="What went well today? What was challenging? Leave a note for your partner…"
                 value={remark}
                 onChange={(e) => setRemark(e.target.value)}
-                className="w-full bg-[#FFF3F5] text-sm font-medium rounded-[18px] p-4 border border-[#FAD7E0] outline-none focus:bg-white focus:border-[#E84D72] text-[#2A1D22]"
+                className="w-full neu-input text-sm font-medium rounded-[14px] p-4"
               />
             </div>
 
             {error && (
-              <div className="p-3 bg-rose-50 rounded-[14px] border border-rose-200 text-xs font-bold text-[#D94C61] text-center">
+              <div
+                className="p-3 rounded-[12px] border border-[var(--border-hairline)] text-xs font-semibold text-center"
+                style={{
+                  backgroundColor: 'var(--semantic-danger-soft)',
+                  color: 'var(--semantic-danger)',
+                }}
+              >
                 {error}
               </div>
             )}
@@ -194,7 +197,7 @@ export default function SubmitEvidencePage() {
               size="lg"
               className="w-full"
               loading={loading}
-              icon={<Send className="w-5 h-5" />}
+              icon={<Send className="w-4 h-4" />}
             >
               Submit Proof for Review
             </Button>

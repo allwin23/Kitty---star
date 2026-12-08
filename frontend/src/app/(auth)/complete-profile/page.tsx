@@ -5,7 +5,8 @@ import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { useAuthStore } from '@/stores';
-import { User, Sparkles } from 'lucide-react';
+import { CherryBackground } from '@/components/ui/CherryBackground';
+import { User } from 'lucide-react';
 
 export default function CompleteProfilePage() {
   const router = useRouter();
@@ -38,16 +39,23 @@ export default function CompleteProfilePage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <Card className="w-full max-w-md p-8 space-y-6 bg-white/95">
-        <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-[22px] bg-gradient-to-tr from-[#C73A57] to-[#E84D72] text-3xl shadow-md mb-1 animate-float">
+    <div className="min-h-screen flex items-center justify-center p-4 relative">
+      <CherryBackground />
+      <Card className="relative z-10 w-full max-w-md p-8 space-y-6 rounded-[24px] neu-fade-up">
+        <div className="text-center space-y-2.5">
+          <div
+            className="inline-flex items-center justify-center w-14 h-14 rounded-[14px] text-2xl mb-1"
+            style={{
+              backgroundColor: 'var(--accent-primary)',
+              color: '#FFEFC4',
+            }}
+          >
             ✨
           </div>
-          <h1 className="text-3xl font-extrabold text-[#2A1D22] tracking-tight font-heading italic">
+          <h1 className="text-[30px] leading-[1.2] font-bold text-[var(--text-primary)] tracking-[-0.01em] font-heading">
             Setup Profile
           </h1>
-          <p className="text-xs font-semibold text-[#66545B] max-w-xs mx-auto">
+          <p className="text-xs font-medium text-[var(--text-muted)] max-w-xs mx-auto">
             Tell your study partner what to call you!
           </p>
         </div>
@@ -70,13 +78,19 @@ export default function CompleteProfilePage() {
           />
 
           {error && (
-            <div className="p-3 bg-rose-50 rounded-[14px] border border-rose-200 text-xs font-bold text-[#D94C61] text-center">
+            <div
+              className="p-3 rounded-[12px] border border-[var(--border-hairline)] text-xs font-semibold text-center"
+              style={{
+                backgroundColor: 'var(--semantic-danger-soft)',
+                color: 'var(--semantic-danger)',
+              }}
+            >
               {error}
             </div>
           )}
 
           <Button type="submit" size="lg" className="w-full" loading={loading}>
-            Save & Continue
+            Save &amp; Continue
           </Button>
         </form>
       </Card>

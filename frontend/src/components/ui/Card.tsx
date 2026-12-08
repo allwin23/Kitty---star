@@ -4,17 +4,25 @@ import clsx from 'clsx';
 interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   glass?: boolean;
   hoverEffect?: boolean;
+  inOverlay?: boolean;
 }
 
-export function Card({ children, className, glass = true, hoverEffect = false, ...props }: CardProps) {
+export function Card({
+  children,
+  className,
+  glass: _glass = true,
+  hoverEffect = false,
+  inOverlay = false,
+  ...props
+}: CardProps) {
   return (
     <div
       className={clsx(
-        'rounded-[24px] border p-5 transition-all duration-200',
-        glass
-          ? 'bg-white/95 backdrop-blur-md border-[#FAD7E0] shadow-sm'
-          : 'bg-white border-[#FAD7E0] shadow-sm',
-        hoverEffect && 'hover:shadow-md hover:-translate-y-0.5 hover:border-[#F07392]',
+        'rounded-[20px] p-5 sm:p-6 transition-all duration-200',
+        inOverlay
+          ? 'bg-[var(--surface-elevated)] border border-[var(--border-hairline)]'
+          : 'neu-card',
+        hoverEffect && !inOverlay && 'neu-lift cursor-pointer',
         className
       )}
       {...props}

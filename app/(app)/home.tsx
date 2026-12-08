@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Platform, ScrollView, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { Settings } from 'lucide-react-native';
 
 import {
   Button,
@@ -105,7 +106,25 @@ export default function HomeScreen() {
               subtitle={user?.email ?? undefined}
               showWavingHand
             />
-            <NotificationBadge />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Pressable
+                accessibilityLabel="Open Settings and Widget options"
+                onPress={() => router.push('/(app)/notifications-settings')}
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 20,
+                  backgroundColor: 'rgba(255, 255, 255, 0.92)',
+                  borderWidth: 1,
+                  borderColor: 'rgba(232, 77, 114, 0.25)',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Settings size={18} color={palette.danger} strokeWidth={2.2} />
+              </Pressable>
+              <NotificationBadge />
+            </View>
           </View>
 
           {/* Synchronized Companion Stage */}

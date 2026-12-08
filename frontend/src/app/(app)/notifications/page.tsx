@@ -8,7 +8,7 @@ import { Loading } from '@/components/ui/Loading';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useNotificationStore } from '@/stores/notification-store';
 import { useAuthStore } from '@/stores';
-import { Bell, CheckCheck, Trash2, Users, BookOpen, Droplets, Trophy } from 'lucide-react';
+import { Bell, CheckCheck } from 'lucide-react';
 import clsx from 'clsx';
 
 export default function NotificationsPage() {
@@ -66,27 +66,27 @@ export default function NotificationsPage() {
               Mark Read
             </Button>
             <Button
-              variant="tertiary"
+              variant="secondary"
               size="sm"
               onClick={() => void clearAll()}
-              className="text-[#D94C61] hover:bg-rose-50"
+              className="text-[var(--semantic-danger)]"
             >
               Clear
             </Button>
           </div>
         </div>
 
-        {/* Filter Chips */}
-        <div className="flex flex-wrap gap-2">
+        {/* Recessed Ocean Filter Tray */}
+        <div className="flex flex-wrap rounded-[14px] neu-canvas-tray p-1.5 gap-1.5">
           {filterChips.map((chip) => (
             <button
               key={chip.id}
               onClick={() => setActiveFilter(chip.id)}
               className={clsx(
-                'px-4 py-1.5 rounded-full text-xs font-black transition-all',
+                'px-3.5 py-1.5 rounded-[10px] text-xs font-bold tabular transition-all',
                 activeFilter === chip.id
-                  ? 'bg-[#C73A57] text-white shadow-xs'
-                  : 'bg-white/90 text-[#66545B] hover:text-[#C73A57] border border-[#FAD7E0]'
+                  ? 'bg-[var(--surface-card)] text-[var(--accent-primary)] shadow-sm'
+                  : 'text-[var(--text-on-canvas-muted)] hover:text-[var(--text-on-canvas)]'
               )}
             >
               {chip.label}
@@ -98,30 +98,34 @@ export default function NotificationsPage() {
           <Loading message="Syncing notifications…" />
         ) : filtered.length === 0 ? (
           <EmptyState
-            icon={<Bell className="w-8 h-8" />}
+            icon={<Bell className="w-7 h-7" />}
             title="No notifications here"
             description="You're all caught up! Updates from your study partner will appear here."
           />
         ) : (
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {filtered.map((item) => (
               <Card
                 key={item.id}
+                hoverEffect={!item.read_at}
                 onClick={() => !item.read_at && markAsRead(item.id)}
                 className={clsx(
-                  'p-4 transition-all cursor-pointer flex items-start justify-between gap-3',
-                  item.read_at ? 'bg-white/75 opacity-80' : 'bg-white/95 border-[#E84D72]/40 shadow-xs'
+                  'p-4 cursor-pointer flex items-start justify-between gap-3',
+                  item.read_at && 'opacity-75'
                 )}
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     {!item.read_at && (
-                      <span className="w-2 h-2 rounded-full bg-[#E84D72] animate-pulse shrink-0" />
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: 'var(--accent-primary)' }}
+                      />
                     )}
-                    <h4 className="text-xs font-extrabold text-[#2A1D22]">{item.title}</h4>
+                    <h4 className="text-xs font-bold text-[var(--text-primary)]">{item.title}</h4>
                   </div>
-                  <p className="text-xs text-[#66545B] leading-relaxed">{item.body}</p>
-                  <span className="text-[10px] text-[#BFAFB5] font-semibold block pt-0.5">
+                  <p className="text-xs text-[var(--text-muted)] leading-relaxed">{item.body}</p>
+                  <span className="text-[10px] text-[var(--text-faint)] font-semibold tabular block pt-0.5">
                     {new Date(item.created_at).toLocaleString([], {
                       month: 'short',
                       day: 'numeric',

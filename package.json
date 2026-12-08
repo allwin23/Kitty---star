@@ -55,7 +55,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "node generate-assets-map.js && tsc --noEmit"
+    "typecheck": "node generate-assets-map.js && tsc --noEmit",
+    "test": "node --test __tests__/*.test.mjs"
   },
   "private": true
 }

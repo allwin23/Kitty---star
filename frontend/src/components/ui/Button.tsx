@@ -3,10 +3,11 @@ import clsx from 'clsx';
 import { Loader2 } from 'lucide-react';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'outline' | 'tertiary' | 'danger';
+  variant?: 'primary' | 'secondary' | 'outline' | 'tertiary' | 'danger' | 'teal';
   size?: 'sm' | 'md' | 'lg';
   loading?: boolean;
   icon?: React.ReactNode;
+  inOverlay?: boolean;
 }
 
 export function Button({
@@ -17,28 +18,32 @@ export function Button({
   loading = false,
   disabled,
   icon,
+  inOverlay = false,
   ...props
 }: ButtonProps) {
   const baseStyles =
-    'inline-flex items-center justify-center font-bold transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none select-none';
+    'inline-flex items-center justify-center font-semibold transition-all duration-150 disabled:opacity-50 disabled:pointer-events-none select-none cursor-pointer active:translate-y-px';
 
   const sizeStyles = {
-    sm: 'text-xs px-3.5 py-2 rounded-[16px] gap-1.5',
-    md: 'text-sm px-5 py-2.5 rounded-[20px] gap-2',
-    lg: 'text-base px-6 py-3.5 rounded-[22px] gap-2.5',
+    sm: 'text-xs px-3.5 py-2 rounded-[10px] gap-1.5',
+    md: 'text-sm px-4 py-2.5 rounded-[12px] gap-2',
+    lg: 'text-sm px-6 py-3 rounded-[14px] gap-2',
   };
 
-  const variantStyles = {
+  const variantStyles: Record<NonNullable<ButtonProps['variant']>, string> = {
     primary:
-      'bg-gradient-to-r from-[#C73A57] to-[#E84D72] hover:from-[#A61F45] hover:to-[#C73A57] text-white shadow-md shadow-[#C73A57]/20 border border-transparent',
-    secondary:
-      'bg-[#FFF3F5] text-[#C73A57] hover:bg-[#FFE4EB] border border-[#FAD7E0]',
+      'bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-text)] text-[#FFEFC4] border border-transparent shadow-[0_2px_6px_rgba(4,34,50,0.20)] active:shadow-[inset_0_1px_3px_rgba(4,30,44,0.35)]',
+    secondary: inOverlay
+      ? 'bg-[var(--surface-elevated)] text-[var(--text-primary)] border border-[var(--border-control)] hover:bg-[var(--surface-well)]'
+      : 'neu-raised-sm text-[var(--text-primary)] hover:bg-[var(--surface-well)] active:shadow-[var(--shadow-pressed)]',
+    teal:
+      'bg-[var(--accent-secondary)] hover:bg-[var(--accent-primary)] text-white border border-transparent shadow-[0_2px_6px_rgba(4,34,50,0.18)] active:shadow-[inset_0_1px_3px_rgba(4,30,44,0.30)]',
     outline:
-      'bg-transparent text-[#C73A57] hover:bg-[#FFF3F5] border-2 border-[#E84D72]',
+      'bg-transparent text-[var(--accent-primary-text)] border-[1.5px] border-[var(--accent-primary)] hover:bg-[var(--accent-primary-soft)]',
     tertiary:
-      'bg-transparent text-[#66545B] hover:text-[#C73A57] hover:bg-black/5',
+      'bg-transparent text-[var(--text-muted)] hover:text-[var(--accent-primary-text)] hover:bg-[var(--surface-well)]',
     danger:
-      'bg-[#D94C61] hover:bg-[#A61F45] text-white shadow-sm',
+      'bg-[var(--semantic-danger)] hover:opacity-90 text-white border border-transparent shadow-[0_2px_6px_rgba(4,34,50,0.18)]',
   };
 
   return (

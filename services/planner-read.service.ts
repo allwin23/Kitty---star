@@ -1,16 +1,32 @@
 import { supabase } from '@/lib/supabase';
-import { throwIfError } from '@/lib/supabase-helpers';
+import { ServiceError, throwIfError } from '@/lib/supabase-helpers';
+
+async function getAuthenticatedUserId(): Promise<string | null> {
+  const {
+    data: { session },
+    error: sessionError,
+  } = await supabase.auth.getSession();
+  if (sessionError) throw new ServiceError(sessionError.message, 'AUTH_ERROR');
+  if (session?.user) return session.user.id;
+
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+  if (userError && userError.name !== 'AuthSessionMissingError') {
+    throw new ServiceError(userError.message, 'AUTH_ERROR');
+  }
+  return user?.id ?? null;
+}
 
 /** Read the draft for a specific date (with tasks). Returns null if none. */
 export async function getDraft(date: string) {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
+  const userId = await getAuthenticatedUserId();
+  if (!userId) return null;
   const { data, error } = await supabase
     .from('planner_drafts')
     .select('*, draft_tasks(*)')
-    .eq('user_id', user.id)
+    .eq('user_id', userId)
     .eq('date', date)
     .maybeSingle();
   return throwIfError(data, error);
@@ -18,14 +34,12 @@ export async function getDraft(date: string) {
 
 /** Read the initial plan snapshot for a date (with tasks). Returns null if none. */
 export async function getInitialPlan(date: string) {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
+  const userId = await getAuthenticatedUserId();
+  if (!userId) return null;
   const { data, error } = await supabase
     .from('initial_plans')
     .select('*, initial_tasks(*)')
-    .eq('user_id', user.id)
+    .eq('user_id', userId)
     .eq('date', date)
     .maybeSingle();
   return throwIfError(data, error);
@@ -33,14 +47,12 @@ export async function getInitialPlan(date: string) {
 
 /** Get today's current plan with tasks. Returns null if not started. */
 export async function getCurrentPlan(date: string) {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
+  const userId = await getAuthenticatedUserId();
+  if (!userId) return null;
   const { data, error } = await supabase
     .from('current_plans')
     .select('*, current_tasks(*)')
-    .eq('user_id', user.id)
+    .eq('user_id', userId)
     .eq('date', date)
     .maybeSingle();
   return throwIfError(data, error);

@@ -1,18 +1,27 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppShell } from '@/components/layout/AppShell';
 import { HeaderTitleCard } from '@/components/ui/HeaderTitleCard';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { useEnglishStore, type Word } from '@/stores/english-store';
+import { DAILY_WORD_COUNT, useEnglishStore } from '@/stores/english-store';
+import { useAuthStore } from '@/stores/auth-store';
+import { emitCompanionEvent } from '@/stores/companion-store';
 import { evaluateWriting, type WritingEvaluation } from '@/services/writing.service';
+import { getAllLearnedWordIds, markLearned } from '@/services/vocabulary.service';
+import { queryKeys } from '@/lib/query-keys';
+import vocabularyData from '@/data/vocabulary.json';
 import grammarData from '@/data/grammar.json';
-import { BookOpen, Sparkles, CheckCircle2, XCircle, RotateCcw, PenTool } from 'lucide-react';
+import { Sparkles, CheckCircle2, XCircle, RefreshCw, BookCheck } from 'lucide-react';
 import clsx from 'clsx';
 
 export default function EnglishLearningPage() {
+  const { user } = useAuthStore();
+  const queryClient = useQueryClient();
   const {
     currentWords,
+    usedWordIds,
     initializeDailyWords,
     writingParagraph,
     setWritingParagraph,
@@ -29,12 +38,38 @@ export default function EnglishLearningPage() {
   const [quizScore, setQuizScore] = useState(0);
   const [showExplanation, setShowExplanation] = useState(false);
 
+  const learnedQuery = useQuery({
+    queryKey: ['vocabulary-learned-all', user?.id ?? 'anon'],
+    queryFn: getAllLearnedWordIds,
+    enabled: !!user,
+    staleTime: 30_000,
+  });
+
+  const learnedWordIds = useMemo(() => learnedQuery.data ?? [], [learnedQuery.data]);
+  const learnedSet = useMemo(() => new Set(learnedWordIds), [learnedWordIds]);
+
+  const markLearnedMutation = useMutation({
+    mutationFn: (wordId: string) => markLearned({ word_id: wordId }),
+    onSuccess: (_data, wordId) => {
+      queryClient.setQueryData<string[]>(
+        ['vocabulary-learned-all', user?.id ?? 'anon'],
+        (prev = []) => (prev.includes(wordId) ? prev : [...prev, wordId])
+      );
+      if (user?.id) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.statsVocabulary(user.id) });
+        queryClient.invalidateQueries({ queryKey: queryKeys.statsUserStats(user.id) });
+      }
+      emitCompanionEvent('ToolEnglishCompleted');
+    },
+  });
+
   const grammarQuestions = grammarData as any[];
   const currentQuestion = grammarQuestions[grammarIndex] || grammarQuestions[0];
 
   useEffect(() => {
-    initializeDailyWords();
-  }, [initializeDailyWords]);
+    if (user && learnedQuery.isLoading) return;
+    initializeDailyWords(learnedWordIds);
+  }, [user, learnedQuery.isLoading, learnedWordIds, initializeDailyWords]);
 
   const handleEvaluate = async () => {
     if (!writingParagraph.trim()) return;
@@ -43,6 +78,7 @@ export default function EnglishLearningPage() {
     const result = await evaluateWriting(wordList, writingParagraph);
     setEvaluation(result);
     setEvaluating(false);
+    emitCompanionEvent('ToolEnglishCompleted');
   };
 
   const handleSelectQuizOption = (idx: number) => {
@@ -72,17 +108,17 @@ export default function EnglishLearningPage() {
           subtitle="Curated vocabulary, grammar mastery, and Gemini AI essay rubric"
         />
 
-        {/* Tab switchers */}
-        <div className="flex rounded-[20px] bg-white/90 p-1 border border-[#FAD7E0] max-w-sm mx-auto">
+        {/* Recessed Ocean Sliding Tab Switcher */}
+        <div className="flex rounded-[14px] neu-canvas-tray p-1.5 gap-1.5 max-w-sm mx-auto">
           {(['vocab', 'writing', 'grammar'] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
               className={clsx(
-                'flex-1 py-1.5 text-xs font-black rounded-[16px] capitalize transition-all',
+                'flex-1 py-2 text-xs font-bold rounded-[10px] transition-all duration-200',
                 activeTab === tab
-                  ? 'bg-[#C73A57] text-white shadow-2xs'
-                  : 'text-[#66545B] hover:text-[#C73A57]'
+                  ? 'bg-[var(--surface-card)] text-[var(--accent-primary)] shadow-sm'
+                  : 'text-[var(--text-on-canvas-muted)] hover:text-[var(--text-on-canvas)]'
               )}
             >
               {tab === 'vocab' ? 'Daily Words' : tab === 'writing' ? 'AI Writing' : 'Grammar Quiz'}
@@ -93,72 +129,146 @@ export default function EnglishLearningPage() {
         {/* TAB 1: Vocabulary */}
         {activeTab === 'vocab' && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between px-1">
-              <span className="text-xs font-black uppercase tracking-wider text-white drop-shadow-xs">
-                Today&apos;s 3 Target Words
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+              <div className="flex items-center gap-2">
+                <div
+                  className="w-1 h-4 rounded-full"
+                  style={{ backgroundColor: 'var(--accent-tertiary)' }}
+                />
+                <span className="micro-label-canvas">
+                  Today&apos;s {DAILY_WORD_COUNT} Target Words ({usedWordIds.length} /{' '}
+                  {vocabularyData.length} explored)
+                </span>
+              </div>
               <button
-                onClick={resetDailyWords}
-                className="text-xs font-bold text-white/90 hover:text-white underline drop-shadow-xs"
+                type="button"
+                onClick={() => resetDailyWords(learnedWordIds)}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--text-on-canvas)] hover:text-[var(--accent-tertiary)] hover:underline"
               >
-                Shuffle New Words
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Shuffle New Words</span>
               </button>
             </div>
 
-            {currentWords.map((w, idx) => (
-              <Card key={w.id || idx} className="p-6 space-y-3 bg-white/95">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-xl font-extrabold text-[#2A1D22] font-heading italic">
-                      {w.word}
-                    </h3>
-                    <span className="text-xs font-semibold text-[#E84D72] italic">
-                      {w.partOfSpeech}
-                    </span>
-                  </div>
-                  <span className="text-2xl">📖</span>
-                </div>
+            {currentWords.map((w, idx) => {
+              const isLearned = learnedSet.has(w.id);
+              const isMarkingThis =
+                markLearnedMutation.isPending && markLearnedMutation.variables === w.id;
 
-                <p className="text-sm font-medium text-[#2A1D22]">
-                  <strong>Meaning:</strong> {w.meaning}
-                </p>
-
-                <p className="text-xs text-[#66545B] bg-[#FFF3F5] p-3 rounded-[14px] border border-[#FFE4EB] italic">
-                  &quot;{w.example}&quot;
-                </p>
-
-                {w.synonyms && w.synonyms.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                    <span className="text-[11px] font-bold text-[#66545B]">Synonyms:</span>
-                    {w.synonyms.map((syn) => (
-                      <span
-                        key={syn}
-                        className="text-[11px] font-bold text-[#C73A57] bg-[#FFE4EB] px-2 py-0.5 rounded-full"
-                      >
-                        {syn}
+              return (
+                <Card key={w.id || idx} className="p-6 space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-xl font-bold text-[var(--text-primary)] font-heading">
+                        {w.word}
+                      </h3>
+                      <span className="text-xs font-semibold text-[var(--accent-signal-text)] italic">
+                        {w.partOfSpeech}
                       </span>
-                    ))}
+                    </div>
+                    {user ? (
+                      isLearned ? (
+                        <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[var(--semantic-success-soft)] text-[var(--semantic-success)] text-[11px] font-bold shrink-0">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          Learned
+                        </span>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          loading={isMarkingThis}
+                          onClick={() => markLearnedMutation.mutate(w.id)}
+                          icon={<BookCheck className="w-3.5 h-3.5" />}
+                        >
+                          Mark Learned
+                        </Button>
+                      )
+                    ) : (
+                      <div className="w-10 h-10 rounded-[12px] neu-raised-sm flex items-center justify-center text-lg">
+                        📖
+                      </div>
+                    )}
                   </div>
-                )}
-              </Card>
-            ))}
+
+                  <p className="text-sm font-medium text-[var(--text-primary)] leading-relaxed">
+                    <strong className="font-bold">Meaning:</strong> {w.meaning}
+                  </p>
+
+                  <p className="text-xs text-[var(--text-muted)] neu-well p-3.5 rounded-[12px] italic leading-relaxed">
+                    &quot;{w.example}&quot;
+                  </p>
+
+                  {w.synonyms && w.synonyms.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                      <span className="text-[11px] font-bold text-[var(--text-muted)]">
+                        Synonyms:
+                      </span>
+                      {w.synonyms.map((syn) => (
+                        <span
+                          key={syn}
+                          className="text-[11px] font-bold px-2.5 py-0.5 rounded-full"
+                          style={{
+                            backgroundColor: 'var(--accent-primary-soft)',
+                            color: 'var(--accent-signal-text)',
+                          }}
+                        >
+                          {syn}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {w.antonyms && w.antonyms.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] font-bold text-[var(--text-muted)]">
+                        Antonyms:
+                      </span>
+                      {w.antonyms.map((ant) => (
+                        <span
+                          key={ant}
+                          className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full neu-well text-[var(--text-muted)]"
+                        >
+                          {ant}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </Card>
+              );
+            })}
           </div>
         )}
 
-        {/* TAB 2: AI Writing Evaluator */}
+        {/* TAB 2: AI Writing Evaluator (Quiet Tactile Neumorphism AI Surface) */}
         {activeTab === 'writing' && (
           <div className="space-y-4">
-            <Card className="p-6 space-y-4 bg-white/95">
-              <div>
-                <h3 className="text-base font-extrabold text-[#2A1D22]">
-                  AI Writing Practice
-                </h3>
-                <p className="text-xs text-[#66545B]">
-                  Write a paragraph integrating today&apos;s words:{' '}
-                  <strong className="text-[#C73A57]">
-                    {currentWords.map((w) => w.word).join(', ')}
-                  </strong>
-                </p>
+            <Card className="p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="neu-section-bar-teal" />
+                  <div>
+                    <h3 className="text-base font-bold text-[var(--text-primary)] font-heading">
+                      AI Writing Practice
+                    </h3>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      Write a paragraph integrating today&apos;s words:{' '}
+                      <strong className="text-[var(--accent-primary-text)]">
+                        {currentWords.map((w) => w.word).join(', ')}
+                      </strong>
+                    </p>
+                  </div>
+                </div>
+
+                <span
+                  className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full"
+                  style={{
+                    backgroundColor: 'var(--accent-tertiary)',
+                    color: 'var(--accent-tertiary-ink)',
+                  }}
+                >
+                  <Sparkles className="w-3 h-3" />
+                  <span>Gemini Coach</span>
+                </span>
               </div>
 
               <textarea
@@ -166,8 +276,18 @@ export default function EnglishLearningPage() {
                 placeholder="Write your paragraph here…"
                 value={writingParagraph}
                 onChange={(e) => setWritingParagraph(e.target.value)}
-                className="w-full bg-[#FFF3F5] rounded-[18px] p-4 text-sm font-medium border border-[#FAD7E0] outline-none focus:bg-white focus:border-[#E84D72] text-[#2A1D22]"
+                className="w-full neu-input rounded-[14px] p-4 text-sm font-medium leading-relaxed"
               />
+
+              {evaluating && (
+                <div className="flex items-center gap-2.5 p-3 rounded-[12px] neu-well text-xs font-semibold text-[var(--text-muted)]">
+                  <span
+                    className="w-2 h-2 rounded-full animate-pulse"
+                    style={{ backgroundColor: 'var(--accent-tertiary)' }}
+                  />
+                  <span>Thinking &amp; evaluating your paragraph against vocabulary usage…</span>
+                </div>
+              )}
 
               <Button
                 size="lg"
@@ -181,20 +301,33 @@ export default function EnglishLearningPage() {
             </Card>
 
             {evaluation && (
-              <Card className="p-6 space-y-4 bg-white/95 animate-in fade-in duration-200">
-                <h4 className="text-sm font-extrabold text-[#2A1D22] flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-amber-500" />
-                  <span>Evaluation Feedback</span>
-                </h4>
+              <Card className="p-6 space-y-4 neu-fade-up">
+                <div className="flex items-center gap-2.5">
+                  <div
+                    className="w-8 h-8 rounded-[10px] neu-raised-sm flex items-center justify-center shrink-0"
+                    style={{ color: 'var(--accent-secondary)' }}
+                  >
+                    <Sparkles className="w-4 h-4" />
+                  </div>
+                  <h4 className="text-base font-bold text-[var(--text-primary)] font-heading">
+                    Evaluation Feedback
+                  </h4>
+                </div>
 
-                <div className="p-4 rounded-[16px] bg-[#FFF3F5] border border-[#FFE4EB] text-xs font-semibold text-[#2A1D22] leading-relaxed">
+                <div className="p-4 rounded-[14px] neu-well text-sm font-medium text-[var(--text-primary)] leading-[1.6]">
                   {evaluation.overallFeedback}
                 </div>
 
                 {evaluation.improvedParagraph && (
-                  <div className="space-y-1">
-                    <span className="text-xs font-bold text-[#66545B]">Suggested Polish:</span>
-                    <p className="text-xs italic text-[#2A1D22] bg-emerald-50 p-3 rounded-[14px] border border-emerald-200">
+                  <div className="space-y-1.5">
+                    <span className="micro-label">Suggested Polish</span>
+                    <p
+                      className="text-xs italic p-4 rounded-[14px] leading-[1.6] border border-[var(--border-hairline)]"
+                      style={{
+                        backgroundColor: 'var(--semantic-success-soft)',
+                        color: 'var(--text-primary)',
+                      }}
+                    >
                       &quot;{evaluation.improvedParagraph}&quot;
                     </p>
                   </div>
@@ -206,22 +339,28 @@ export default function EnglishLearningPage() {
 
         {/* TAB 3: Grammar Quiz */}
         {activeTab === 'grammar' && (
-          <Card className="p-6 space-y-5 bg-white/95">
+          <Card className="p-6 space-y-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-black uppercase text-[#C73A57]">
+              <span className="micro-label tabular text-[var(--accent-primary-text)]">
                 Question {grammarIndex + 1} of {grammarQuestions.length}
               </span>
-              <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+              <span
+                className="text-xs font-bold tabular px-3 py-1 rounded-full"
+                style={{
+                  backgroundColor: 'var(--semantic-success-soft)',
+                  color: 'var(--semantic-success)',
+                }}
+              >
                 Score: {quizScore}
               </span>
             </div>
 
-            <h3 className="text-lg font-extrabold text-[#2A1D22] font-heading italic leading-relaxed">
+            <h3 className="text-lg font-bold text-[var(--text-primary)] font-heading leading-relaxed">
               {currentQuestion?.question}
             </h3>
 
             {/* Options */}
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {(currentQuestion?.options ?? []).map((opt: string, idx: number) => {
                 const isSelected = selectedOption === idx;
                 const isCorrect = idx === currentQuestion.correctOptionIndex;
@@ -229,23 +368,36 @@ export default function EnglishLearningPage() {
                   <button
                     key={opt}
                     onClick={() => handleSelectQuizOption(idx)}
+                    style={
+                      selectedOption !== null && isCorrect
+                        ? {
+                            backgroundColor: 'var(--semantic-success-soft)',
+                            color: 'var(--semantic-success)',
+                            borderColor: 'var(--semantic-success)',
+                          }
+                        : selectedOption !== null && isSelected
+                          ? {
+                              backgroundColor: 'var(--semantic-danger-soft)',
+                              color: 'var(--semantic-danger)',
+                              borderColor: 'var(--semantic-danger)',
+                            }
+                          : undefined
+                    }
                     className={clsx(
-                      'w-full text-left p-3.5 rounded-[16px] text-xs font-bold border transition-all flex items-center justify-between',
+                      'w-full text-left p-3.5 rounded-[12px] text-xs font-bold transition-all flex items-center justify-between border',
                       selectedOption === null
-                        ? 'bg-[#FFF7F8] border-[#FAD7E0] hover:bg-white text-[#2A1D22]'
-                        : isCorrect
-                        ? 'bg-emerald-100 border-emerald-400 text-emerald-900'
-                        : isSelected
-                        ? 'bg-rose-100 border-rose-400 text-rose-900'
-                        : 'bg-white opacity-50 border-gray-200 text-gray-400'
+                        ? 'neu-raised-sm neu-lift text-[var(--text-primary)] border-transparent'
+                        : isCorrect || isSelected
+                          ? 'border'
+                          : 'neu-well opacity-55 text-[var(--text-faint)] border-transparent'
                     )}
                   >
                     <span>{opt}</span>
                     {selectedOption !== null && isCorrect && (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      <CheckCircle2 className="w-4 h-4 text-[var(--semantic-success)]" />
                     )}
                     {selectedOption !== null && isSelected && !isCorrect && (
-                      <XCircle className="w-4 h-4 text-[#D94C61]" />
+                      <XCircle className="w-4 h-4 text-[var(--semantic-danger)]" />
                     )}
                   </button>
                 );
@@ -253,10 +405,10 @@ export default function EnglishLearningPage() {
             </div>
 
             {showExplanation && (
-              <div className="p-4 rounded-[16px] bg-[#FFF3F5] border border-[#FFE4EB] text-xs text-[#66545B] space-y-1">
-                <span className="font-bold text-[#C73A57]">Explanation:</span>
-                <p>{currentQuestion?.explanation}</p>
-                <div className="pt-2">
+              <div className="p-4 rounded-[14px] neu-well text-xs text-[var(--text-muted)] space-y-2 leading-relaxed">
+                <span className="font-bold text-[var(--accent-primary-text)]">Explanation:</span>
+                <p className="text-[var(--text-primary)]">{currentQuestion?.explanation}</p>
+                <div className="pt-1">
                   <Button size="sm" onClick={handleNextQuestion}>
                     Next Question →
                   </Button>

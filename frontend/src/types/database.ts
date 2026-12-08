@@ -295,7 +295,7 @@ export type Database = {
           status?: 'pending' | 'completed';
           order: number;
         },
-        { title?: string; estimated_minutes?: number; order?: number }
+        { title?: string; estimated_minutes?: number; status?: 'pending' | 'completed'; order?: number }
       >;
       pomodoro_sessions: Table<
         {

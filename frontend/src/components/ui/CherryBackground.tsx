@@ -1,25 +1,46 @@
 'use client';
 import React from 'react';
+import { usePathname } from 'next/navigation';
+
+export const GRID_SIZE = 56;
+
+// Static light-beige 4-point star tile anchored cleanly to every 56px grid corner intersection
+const INTERSECTION_STAR_SVG = encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56">
+    <path d="M0 -4.5 L1.1 -1.1 L4.5 0 L1.1 1.1 L0 4.5 L-1.1 1.1 L-4.5 0 L-1.1 -1.1 Z" fill="rgba(255,239,196,0.48)"/>
+    <path d="M56 -4.5 L57.1 -1.1 L60.5 0 L57.1 1.1 L56 4.5 L54.9 1.1 L51.5 0 L54.9 -1.1 Z" fill="rgba(255,239,196,0.48)"/>
+    <path d="M0 51.5 L1.1 54.9 L4.5 56 L1.1 57.1 L0 60.5 L-1.1 57.1 L-4.5 56 L-1.1 54.9 Z" fill="rgba(255,239,196,0.48)"/>
+    <path d="M56 51.5 L57.1 54.9 L60.5 56 L57.1 57.1 L56 60.5 L54.9 57.1 L51.5 56 L54.9 54.9 Z" fill="rgba(255,239,196,0.48)"/>
+  </svg>`
+);
 
 export function CherryBackground() {
+  const pathname = usePathname();
+  const showIntersectionStars = pathname !== '/home';
+
+  const layers = [
+    ...(showIntersectionStars ? [`url("data:image/svg+xml,${INTERSECTION_STAR_SVG}")`] : []),
+    'linear-gradient(to right, rgba(255, 239, 196, 0.22) 1px, transparent 1px)',
+    'linear-gradient(to bottom, rgba(255, 239, 196, 0.22) 1px, transparent 1px)',
+    'linear-gradient(160deg, #086288 0%, #075576 100%)',
+  ];
+
+  const sizes = [
+    ...(showIntersectionStars ? [`${GRID_SIZE}px ${GRID_SIZE}px`] : []),
+    `${GRID_SIZE}px ${GRID_SIZE}px`,
+    `${GRID_SIZE}px ${GRID_SIZE}px`,
+    '100% 100%',
+  ];
+
   return (
-    <div className="fixed inset-0 pointer-events-none -z-10 overflow-hidden">
-      {/* Base Cherry Background */}
-      <div className="absolute inset-0 bg-[#F63E5F]" />
-      
-      {/* SVG Notebook Grid Overlay */}
-      <svg className="absolute inset-0 w-full h-full opacity-35" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <pattern id="notebookGrid" width="68" height="68" patternUnits="userSpaceOnUse">
-            <path d="M 68 0 L 0 0 0 68" fill="none" stroke="#FFE4EB" strokeWidth="1.6" />
-          </pattern>
-        </defs>
-        <rect width="100%" height="100%" fill="url(#notebookGrid)" />
-      </svg>
-      
-      {/* Subtle radial glow accents */}
-      <div className="absolute top-[-10%] left-[20%] w-[500px] h-[500px] rounded-full bg-pink-400/20 blur-3xl pointer-events-none" />
-      <div className="absolute bottom-[-10%] right-[10%] w-[600px] h-[600px] rounded-full bg-rose-600/30 blur-3xl pointer-events-none" />
-    </div>
+    <div
+      aria-hidden="true"
+      className="fixed inset-0 pointer-events-none z-0 overflow-hidden"
+      style={{
+        backgroundColor: '#086288',
+        backgroundImage: layers.join(', '),
+        backgroundSize: sizes.join(', '),
+      }}
+    />
   );
 }

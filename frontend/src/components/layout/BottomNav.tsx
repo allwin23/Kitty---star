@@ -17,23 +17,30 @@ export function BottomNav() {
   ];
 
   return (
-    <div className="md:hidden fixed bottom-3 inset-x-0 z-40 px-4 pointer-events-none">
-      <nav className="pointer-events-auto max-w-sm mx-auto h-[62px] rounded-[31px] bg-white/95 backdrop-blur-lg border-[1.5px] border-[#E84D72]/40 shadow-xl px-2 flex items-center justify-around">
+    <div className="fixed bottom-3 inset-x-0 z-40 px-4 pointer-events-none">
+      <nav
+        aria-label="Primary navigation"
+        className="pointer-events-auto max-w-md mx-auto h-[62px] rounded-full bg-[var(--surface-card)] border border-[#F97316]/35 px-3 flex items-center justify-around"
+        style={{ boxShadow: 'var(--shadow-raised)' }}
+      >
         {navItems.map((item) => {
           const Icon = item.icon;
-          const isActive = pathname === item.href || (item.href !== '/home' && pathname.startsWith(item.href));
+          const isActive =
+            pathname === item.href || (item.href !== '/home' && pathname.startsWith(item.href));
           return (
             <Link
               key={item.name}
               href={item.href}
+              aria-label={item.name}
               className={clsx(
-                'flex flex-col items-center justify-center w-12 h-12 rounded-full transition-all duration-200 active:scale-90',
+                'flex flex-col items-center justify-center w-14 h-11 rounded-full transition-colors gap-0.5',
                 isActive
-                  ? 'bg-gradient-to-tr from-[#C73A57] to-[#E84D72] text-white shadow-md scale-105'
-                  : 'text-[#66545B] hover:text-[#C73A57]'
+                  ? 'bg-[var(--accent-primary)] text-[#FFEFC4]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-well)]'
               )}
             >
-              <Icon className="w-5 h-5" />
+              <Icon className="w-4 h-4" />
+              <span className="text-[10px] font-semibold leading-none">{item.name}</span>
             </Link>
           );
         })}

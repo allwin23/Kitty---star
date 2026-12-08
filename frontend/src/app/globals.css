@@ -1,20 +1,251 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,400;1,500;1,600;1,700&family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,500;1,9..144,600;1,9..144,700&family=Martian+Mono:wght@400;500;600;700;800&family=Shantell+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap');
-@import url('https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --font-heading: 'Fraunces', Georgia, serif;
-  --font-body: 'General Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  /* --- Coastal Ocean, Warm Buttercream & Signal Orange Palette (#086288, #4D8DBA, #F97316, #FFEFC4) --- */
+  --surface-canvas: #086288;
+  --surface-canvas-deep: #064D6B;
+  --surface-card: #FFF6DC;
+  --surface-well: #FFEFC4;
+  --surface-recessed: #F2DFAC;
+  --surface-input: #FFFDF5;
+  --surface-elevated: #FFF9E8;
+
+  /* --- Minimal, Balanced Neumorphic Shadows (Subtle depth without white/cyan glow) --- */
+  --border-hairline: rgba(6, 59, 84, 0.10);
+  --border-control: rgba(6, 59, 84, 0.18);
+  --shadow-raised: 4px 4px 10px rgba(4, 34, 50, 0.22), -2px -2px 7px rgba(255, 239, 196, 0.08);
+  --shadow-raised-sm: 2px 2px 5px rgba(210, 188, 130, 0.45), -2px -2px 5px rgba(255, 253, 244, 0.80);
+  --shadow-raised-lift: 6px 6px 14px rgba(4, 34, 50, 0.26), -2px -2px 8px rgba(255, 239, 196, 0.10);
+  --shadow-raised-panel: 6px 6px 18px rgba(4, 34, 50, 0.28);
+  --shadow-pressed: inset 2px 2px 4px rgba(210, 188, 130, 0.45), inset -2px -2px 4px rgba(255, 253, 244, 0.72);
+  --shadow-pressed-soft: inset 1.5px 1.5px 3px rgba(210, 188, 130, 0.36), inset -1.5px -1.5px 3px rgba(255, 253, 244, 0.65);
+
+  /* --- Tier 2 Floating Overlays --- */
+  --shadow-overlay: 0 18px 40px -10px rgba(4, 34, 50, 0.32);
+  --shadow-popover: 0 10px 24px -6px rgba(4, 34, 50, 0.22);
+  --backdrop-scrim: rgba(4, 34, 50, 0.45);
+
+  /* --- Typography Ink --- */
+  --text-primary: #063B54;
+  --text-muted: #2E5E76;
+  --text-faint: #5D8296;
+  --text-on-canvas: #FFEFC4;
+  --text-on-canvas-muted: #FFB98A;
+
+  /* --- High-Contrast Ocean Anchors --- */
+  --sidebar-surface: #064B68;
+  --sidebar-hover: rgba(249, 115, 22, 0.14);
+  --sidebar-hover-solid: #0A5A7D;
+  --sidebar-text: #FFEFC4;
+  --sidebar-muted: #FFB98A;
+  --sidebar-active-icon: #F97316;
+  --sidebar-raised: 3px 3px 8px rgba(4, 32, 46, 0.30), -2px -2px 6px rgba(255, 239, 196, 0.07);
+  --sidebar-pressed: inset 2px 2px 5px rgba(4, 30, 44, 0.35), inset -1px -1px 4px rgba(255, 239, 196, 0.06);
+
+  /* --- Accents (Signal Orange replaces light blue highlight accent) --- */
+  --accent-primary: #086288;
+  --accent-primary-text: #064B68;
+  --accent-primary-soft: #FFE4CE;
+  --accent-signal-text: #B84208;
+  --accent-heart: #D94859;
+  --focus-ring: 0 0 0 2px rgba(249, 115, 22, 0.32);
+
+  --accent-secondary: #4D8DBA;
+  --accent-secondary-soft: #FFEAD8;
+
+  --accent-tertiary: #F97316;
+  --accent-tertiary-ink: #1F0D02;
+
+  /* --- Semantic Statuses --- */
+  --semantic-success: #187958;
+  --semantic-success-soft: #DAF3E9;
+  --semantic-warning: #9F5B0D;
+  --semantic-warning-soft: #FDECD4;
+  --semantic-danger: #B43228;
+  --semantic-danger-soft: #FCE3E0;
+
+  /* --- Motion & Uniform Font Stack --- */
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
+  --font-sans-stack: var(--font-inter), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono-stack: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 
-body {
-  font-family: 'General Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  color: #2A1D22;
-  background-color: #F63E5F;
-  overflow-x: hidden;
+@layer base {
+  html {
+    font-size: 14px;
+    font-family: var(--font-sans-stack);
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+  }
+
+  body {
+    font-family: var(--font-sans-stack);
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text-primary);
+    background-color: transparent;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  .font-heading {
+    font-family: var(--font-sans-stack);
+    letter-spacing: -0.015em;
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: var(--font-mono-stack);
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--accent-secondary);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .micro-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .micro-label-canvas {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-on-canvas-muted);
+  }
+
+  /* Minimal Tactile Neumorphic Surfaces */
+  .neu-card {
+    background-color: var(--surface-card);
+    border: 1px solid rgba(255, 239, 196, 0.20);
+    box-shadow: var(--shadow-raised);
+  }
+
+  .neu-well {
+    background-color: var(--surface-well);
+    border: 1px solid rgba(6, 59, 84, 0.06);
+    box-shadow: var(--shadow-pressed-soft);
+  }
+
+  .neu-recessed {
+    background-color: var(--surface-recessed);
+    box-shadow: var(--shadow-pressed-soft);
+  }
+
+  .neu-canvas-tray {
+    background-color: var(--surface-canvas-deep);
+    border: 1px solid rgba(255, 239, 196, 0.18);
+    box-shadow: var(--sidebar-pressed);
+  }
+
+  .neu-raised-sm {
+    background-color: var(--surface-card);
+    border: 1px solid rgba(6, 59, 84, 0.06);
+    box-shadow: var(--shadow-raised-sm);
+  }
+
+  .neu-pressed {
+    box-shadow: var(--shadow-pressed);
+  }
+
+  .neu-lift {
+    transition: transform 160ms var(--ease-standard), box-shadow 160ms var(--ease-standard), background-color 160ms var(--ease-standard);
+  }
+
+  .neu-lift:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-raised-lift);
+  }
+
+  .neu-lift:active {
+    transform: translateY(0);
+    box-shadow: var(--shadow-pressed-soft);
+  }
+
+  /* Tier 2 — Floating Overlays */
+  .neu-overlay {
+    background-color: var(--surface-elevated);
+    border: 1px solid var(--border-hairline);
+    box-shadow: var(--shadow-overlay);
+  }
+
+  .neu-popover {
+    background-color: var(--surface-elevated);
+    border: 1px solid var(--border-hairline);
+    box-shadow: var(--shadow-popover);
+  }
+
+  .neu-input {
+    background-color: var(--surface-input);
+    border: 1px solid var(--border-hairline);
+    box-shadow: var(--shadow-pressed-soft);
+    color: var(--text-primary);
+    transition: box-shadow 160ms var(--ease-standard), border-color 160ms var(--ease-standard);
+  }
+
+  .neu-input::placeholder {
+    color: var(--text-faint);
+  }
+
+  .neu-input:focus {
+    outline: none;
+    border-color: var(--accent-secondary);
+    box-shadow: var(--shadow-pressed-soft), var(--focus-ring);
+  }
+
+  /* Section Bar Indicator */
+  .neu-section-bar {
+    width: 3px;
+    height: 16px;
+    border-radius: 9999px;
+    background-color: var(--accent-primary);
+    flex-shrink: 0;
+  }
+
+  .neu-section-bar-teal {
+    width: 3px;
+    height: 16px;
+    border-radius: 9999px;
+    background-color: var(--accent-secondary);
+    flex-shrink: 0;
+  }
+
+  .neu-fade-up {
+    animation: neuFadeUp 220ms var(--ease-standard) both;
+  }
+}
+
+@keyframes neuFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* Custom smooth scrollbar */
@@ -26,9 +257,24 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(250, 215, 224, 0.7);
+  background: rgba(77, 141, 186, 0.55);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #E84D72;
+  background: var(--accent-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .neu-lift:hover {
+    transform: none !important;
+  }
 }

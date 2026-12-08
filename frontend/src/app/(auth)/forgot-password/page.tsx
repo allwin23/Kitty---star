@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { supabase } from '@/lib/supabase';
+import { CherryBackground } from '@/components/ui/CherryBackground';
 import { Mail, ArrowLeft } from 'lucide-react';
 
 export default function ForgotPasswordPage() {
@@ -32,13 +33,14 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <Card className="w-full max-w-md p-8 space-y-6 bg-white/95">
+    <div className="min-h-screen flex items-center justify-center p-4 relative">
+      <CherryBackground />
+      <Card className="relative z-10 w-full max-w-md p-8 space-y-6 rounded-[24px] neu-fade-up">
         <div className="text-center space-y-2">
-          <h1 className="text-2xl font-extrabold text-[#2A1D22] tracking-tight font-heading italic">
+          <h1 className="text-[26px] leading-[1.2] font-bold text-[var(--text-primary)] tracking-[-0.01em] font-heading">
             Reset Password
           </h1>
-          <p className="text-xs font-semibold text-[#66545B]">
+          <p className="text-xs font-medium text-[var(--text-muted)]">
             Enter your email to receive a password reset link.
           </p>
         </div>
@@ -55,13 +57,25 @@ export default function ForgotPasswordPage() {
           />
 
           {error && (
-            <div className="p-3 bg-rose-50 rounded-[14px] border border-rose-200 text-xs font-bold text-[#D94C61] text-center">
+            <div
+              className="p-3 rounded-[12px] border border-[var(--border-hairline)] text-xs font-semibold text-center"
+              style={{
+                backgroundColor: 'var(--semantic-danger-soft)',
+                color: 'var(--semantic-danger)',
+              }}
+            >
               {error}
             </div>
           )}
 
           {message && (
-            <div className="p-3 bg-emerald-50 rounded-[14px] border border-emerald-200 text-xs font-bold text-[#63C58B] text-center">
+            <div
+              className="p-3 rounded-[12px] border border-[var(--border-hairline)] text-xs font-semibold text-center"
+              style={{
+                backgroundColor: 'var(--semantic-success-soft)',
+                color: 'var(--semantic-success)',
+              }}
+            >
               {message}
             </div>
           )}
@@ -74,7 +88,7 @@ export default function ForgotPasswordPage() {
         <div className="text-center pt-2">
           <Link
             href="/login"
-            className="text-xs font-bold text-[#C73A57] hover:underline inline-flex items-center gap-1.5"
+            className="text-xs font-bold text-[var(--accent-primary-text)] hover:underline inline-flex items-center gap-1.5"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Sign In</span>

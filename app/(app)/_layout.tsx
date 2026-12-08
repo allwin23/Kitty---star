@@ -3,18 +3,41 @@ import { Tabs } from 'expo-router';
 import { Platform, StyleSheet, View, AppState } from 'react-native';
 import { AnimatedTabIcon } from '@/components/ui/animated-tab-icon';
 import { NavBouquetBackdrop } from '@/components/ui/nav-bouquet-backdrop';
+import { queryClient } from '@/lib/query-client';
+import { queryKeys } from '@/lib/query-keys';
+import { todayIso } from '@/lib/supabase-helpers';
+import {
+  reconcilePendingWidgetToggles,
+  refreshWidgetFromCurrentPlan,
+} from '@/lib/widget-bridge';
 import { usePomodoroStore } from '@/stores';
 
 export default function AppLayout() {
-  // Global Pomodoro background/active synchronizer
+  // Global Pomodoro + Android home-screen widget background/active synchronizer
   useEffect(() => {
-    // 1. Sync timer on mount
-    void usePomodoroStore.getState().syncBackgroundTime();
+    const syncWidgetState = async () => {
+      const reconciled = await reconcilePendingWidgetToggles();
+      const activeDate = todayIso();
+      if (reconciled > 0) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.currentPlan(activeDate) });
+      }
+      void refreshWidgetFromCurrentPlan(activeDate);
+    };
 
-    // 2. Sync timer when AppState changes to active
+    // 1. Sync timer once store finishes rehydrating from AsyncStorage and on mount
+    if (usePomodoroStore.persist.hasHydrated()) {
+      void usePomodoroStore.getState().syncBackgroundTime();
+    }
+    const unsubHydration = usePomodoroStore.persist.onFinishHydration(() => {
+      void usePomodoroStore.getState().syncBackgroundTime();
+    });
+    void syncWidgetState();
+
+    // 2. Sync timer & widget toggles when AppState changes to active
     const subscription = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active') {
         void usePomodoroStore.getState().syncBackgroundTime();
+        void syncWidgetState();
       }
     });
 
@@ -29,6 +52,7 @@ export default function AppLayout() {
     }, 5000);
 
     return () => {
+      unsubHydration();
       subscription.remove();
       clearInterval(checkInterval);
     };

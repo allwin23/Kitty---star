@@ -42,24 +42,32 @@ const defaultUserState: UserState = {
   evaluation: null,
 };
 
-function pickTodayWords(usedWordIds: string[]): { selected: Word[]; newUsedWordIds: string[] } {
-  const available = vocabularyData.filter((w) => !usedWordIds.includes(w.id));
-  let selected: Word[] = [];
+function pickTodayWords(
+  usedWordIds: string[],
+  excludeCurrentIds: string[] = [],
+): { selected: Word[]; newUsedWordIds: string[] } {
+  const usedSet = new Set(usedWordIds);
+  const currentSet = new Set(excludeCurrentIds);
+  const available = vocabularyData.filter(
+    (w) => !usedSet.has(w.id) && !currentSet.has(w.id),
+  );
 
   if (available.length >= 5) {
     const shuffled = [...available].sort(() => 0.5 - Math.random());
-    selected = shuffled.slice(0, 5);
-  } else {
-    // Pool exhausted — use whatever's left, then refill from the full set (excluding just-picked)
-    selected = [...available];
-    const remainingNeeded = 5 - selected.length;
-    const refillPool = vocabularyData.filter((w) => !selected.some((s) => s.id === w.id));
-    const shuffled = [...refillPool].sort(() => 0.5 - Math.random());
-    selected = [...selected, ...shuffled.slice(0, remainingNeeded)];
+    const selected = shuffled.slice(0, 5);
+    const newUsedWordIds = Array.from(new Set([...usedWordIds, ...selected.map((w) => w.id)]));
+    return { selected, newUsedWordIds };
   }
 
-  const newUsedWordIds = Array.from(new Set([...usedWordIds, ...selected.map((w) => w.id)]));
-  return { selected, newUsedWordIds };
+  // Pool exhausted — take remaining unseen words first, then start a clean fresh cycle.
+  const selected = [...available];
+  const remainingNeeded = 5 - selected.length;
+  const refillPool = vocabularyData.filter(
+    (w) => !selected.some((s) => s.id === w.id) && !currentSet.has(w.id),
+  );
+  const shuffled = [...refillPool].sort(() => 0.5 - Math.random());
+  const finalSelected = [...selected, ...shuffled.slice(0, remainingNeeded)];
+  return { selected: finalSelected, newUsedWordIds: finalSelected.map((w) => w.id) };
 }
 
 export const useEnglishStore = create<EnglishState>()(
@@ -83,7 +91,10 @@ export const useEnglishStore = create<EnglishState>()(
         // Already have 5 words for today — no change needed
         if (lastGeneratedDate === todayStr && currentWords.length === 5) return;
 
-        const { selected, newUsedWordIds } = pickTodayWords(usedWordIds);
+        const { selected, newUsedWordIds } = pickTodayWords(
+          usedWordIds,
+          currentWords.map((w) => w.id),
+        );
 
         const updatedUserState = {
           lastGeneratedDate: todayStr,
@@ -154,8 +165,11 @@ export const useEnglishStore = create<EnglishState>()(
 
       resetDailyWords: () => {
         const userId = useAuthStore.getState().user?.id || 'anonymous';
-        const { userStates = {} } = get();
-        const { selected, newUsedWordIds } = pickTodayWords([]);
+        const { userStates = {}, usedWordIds, currentWords } = get();
+        const { selected, newUsedWordIds } = pickTodayWords(
+          usedWordIds,
+          currentWords.map((w) => w.id),
+        );
         const todayStr = format(new Date(), 'yyyy-MM-dd');
 
         const updatedUserState = {

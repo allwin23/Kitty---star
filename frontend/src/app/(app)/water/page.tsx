@@ -1,5 +1,5 @@
 'use client';
-import React, { useState } from 'react';
+import React from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { AppShell } from '@/components/layout/AppShell';
 import { HeaderTitleCard } from '@/components/ui/HeaderTitleCard';
@@ -7,13 +7,13 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { waterService } from '@/services/backend';
 import { useAuthStore } from '@/stores';
-import { Droplets, Plus, Clock, Sparkles } from 'lucide-react';
+import { emitCompanionEvent } from '@/stores/companion-store';
+import { Droplets, Plus } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 export default function WaterTrackerPage() {
   const queryClient = useQueryClient();
   const { user } = useAuthStore();
-  const [customAmount, setCustomAmount] = useState('250');
 
   const statsQ = useQuery({
     queryKey: ['water-today-stats'],
@@ -39,6 +39,7 @@ export default function WaterTrackerPage() {
     onSuccess: (_, amount) => {
       void queryClient.invalidateQueries({ queryKey: ['water-today-stats'] });
       void queryClient.invalidateQueries({ queryKey: ['water-today-logs'] });
+      emitCompanionEvent('ToolWaterLogged');
       if (currentMl + amount >= targetMl) {
         try {
           confetti({
@@ -60,15 +61,22 @@ export default function WaterTrackerPage() {
         />
 
         {/* Circular Hydration Card */}
-        <Card className="p-8 flex flex-col items-center justify-center text-center space-y-6 bg-white/95">
+        <Card className="p-8 flex flex-col items-center justify-center text-center space-y-6">
           <div className="relative w-52 h-52 flex items-center justify-center">
             <svg className="w-full h-full -rotate-90 transform" viewBox="0 0 220 220">
-              <circle cx="110" cy="110" r="90" stroke="#E0F2FE" strokeWidth="12" fill="none" />
               <circle
                 cx="110"
                 cy="110"
                 r="90"
-                stroke="#0EA5E9"
+                stroke="var(--surface-recessed)"
+                strokeWidth="12"
+                fill="none"
+              />
+              <circle
+                cx="110"
+                cy="110"
+                r="90"
+                stroke="var(--accent-secondary)"
                 strokeWidth="12"
                 strokeDasharray={2 * Math.PI * 90}
                 strokeDashoffset={2 * Math.PI * 90 - (percent / 100) * 2 * Math.PI * 90}
@@ -79,20 +87,30 @@ export default function WaterTrackerPage() {
             </svg>
 
             <div className="absolute flex flex-col items-center justify-center">
-              <Droplets className="w-8 h-8 text-sky-500 mb-1 animate-bounce" />
-              <span className="text-4xl font-black text-[#2A1D22]">{currentMl}</span>
-              <span className="text-xs font-bold text-[#66545B]">of {targetMl} ml</span>
+              <Droplets className="w-7 h-7 text-[var(--accent-secondary)] mb-1" />
+              <span className="text-4xl font-bold text-[var(--text-primary)] tabular font-heading">
+                {currentMl}
+              </span>
+              <span className="text-xs font-semibold text-[var(--text-muted)] tabular">
+                of {targetMl} ml
+              </span>
             </div>
           </div>
 
           <div>
-            <span className="text-sm font-black text-sky-600 bg-sky-50 px-3 py-1 rounded-full border border-sky-200">
+            <span
+              className="text-xs font-bold tabular px-3.5 py-1 rounded-full"
+              style={{
+                backgroundColor: 'var(--accent-tertiary)',
+                color: 'var(--accent-tertiary-ink)',
+              }}
+            >
               {percent}% Daily Target Achieved
             </span>
           </div>
 
           {/* Quick Log Buttons */}
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
             {[250, 500, 750].map((amount) => (
               <Button
                 key={amount}
@@ -100,7 +118,7 @@ export default function WaterTrackerPage() {
                 size="md"
                 onClick={() => logMutation.mutate(amount)}
                 loading={logMutation.isPending}
-                className="!bg-sky-50 hover:!bg-sky-100 text-sky-700 border-sky-200"
+                className="text-[var(--accent-secondary)] tabular"
                 icon={<Plus className="w-4 h-4" />}
               >
                 +{amount} ml
@@ -110,22 +128,32 @@ export default function WaterTrackerPage() {
         </Card>
 
         {/* Today's Intake Log History */}
-        <Card className="p-6 space-y-3 bg-white/95">
-          <h4 className="text-sm font-extrabold text-[#2A1D22]">Today&apos;s Intake Logs</h4>
+        <Card className="p-6 space-y-3.5">
+          <div className="flex items-center gap-2">
+            <div className="neu-section-bar-teal" />
+            <h4 className="text-base font-bold text-[var(--text-primary)] font-heading">
+              Today&apos;s Intake Logs
+            </h4>
+          </div>
           {logs.length === 0 ? (
-            <p className="text-xs text-[#66545B] italic py-2">No water logged yet today.</p>
+            <p className="text-xs text-[var(--text-muted)] italic py-2">
+              No water logged yet today.
+            </p>
           ) : (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {logs.map((log) => (
                 <div
                   key={log.id}
-                  className="flex items-center justify-between p-3 rounded-[14px] bg-[#FFF3F5] text-xs font-bold"
+                  className="flex items-center justify-between p-3 rounded-[12px] neu-well text-xs font-bold"
                 >
-                  <span className="text-sky-700 flex items-center gap-1.5">
+                  <span className="text-[var(--accent-secondary)] flex items-center gap-1.5 tabular">
                     <Droplets className="w-3.5 h-3.5" /> +{log.amount_ml} ml
                   </span>
-                  <span className="text-[#66545B] text-[11px]">
-                    {new Date(log.logged_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  <span className="text-[var(--text-muted)] text-[11px] tabular">
+                    {new Date(log.logged_at).toLocaleTimeString([], {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
                   </span>
                 </div>
               ))}

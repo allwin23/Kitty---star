@@ -1,176 +1,426 @@
 'use client';
-import React, { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+
+import React, { useEffect, useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppShell } from '@/components/layout/AppShell';
-import { HeaderTitleCard } from '@/components/ui/HeaderTitleCard';
-import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { Modal } from '@/components/ui/Modal';
+import { Card } from '@/components/ui/Card';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorState } from '@/components/ui/ErrorState';
+import { HeaderTitleCard } from '@/components/ui/HeaderTitleCard';
 import { Loading } from '@/components/ui/Loading';
-import { useAuthStore } from '@/stores';
-import { journeyService } from '@/services/journey.service';
-import { reportService } from '@/services/backend';
-import { Trophy, Gift, Sparkles, Check, Lock, Star } from 'lucide-react';
-import confetti from 'canvas-confetti';
-import clsx from 'clsx';
+import {
+  JourneyHeader,
+  JourneyHistoryCard,
+  JourneyNode,
+  JourneyProgressCard,
+  JourneyViewSwitcher,
+  LockedRewardCard,
+  PartnerRewardEditor,
+  RewardRevealModal,
+  UnlockedRewardCard,
+} from '@/features/journey/components';
+import { queryKeys } from '@/lib/query-keys';
+import {
+  journeyService,
+  type AttachChallengeInput,
+  type EditMilestoneInput,
+  type MilestoneWithChallenge,
+} from '@/services/journey.service';
+import {
+  getDailyActivity,
+  getPartnerIdForCurrentUser,
+  getUserStats,
+} from '@/services/statistics.service';
+import { useAuthStore } from '@/stores/auth-store';
+import { emitCompanionEvent } from '@/stores/companion-store';
 
-export default function JourneyRoadmapPage() {
+export default function JourneyPage() {
+  const { user } = useAuthStore();
   const queryClient = useQueryClient();
-  const { user, profile } = useAuthStore();
-  const [selectedReward, setSelectedReward] = useState<any | null>(null);
 
-  const statsQ = useQuery({
-    queryKey: ['user-stats'],
-    queryFn: () => reportService.stats(),
+  const [viewMode, setViewMode] = useState<'my' | 'partner'>('my');
+  const [selectedMilestoneId, setSelectedMilestoneId] = useState<string | null>(null);
+  const [revealMilestoneId, setRevealMilestoneId] = useState<string | null>(null);
+  const [editingMilestoneId, setEditingMilestoneId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const partnerIdQuery = useQuery({
+    queryKey: queryKeys.statsPartnerId,
+    queryFn: getPartnerIdForCurrentUser,
     enabled: !!user,
+    staleTime: 60_000,
   });
 
-  const stats = statsQ.data as any;
-  const currentXp = stats?.xp ?? 0;
+  const partnerId = partnerIdQuery.data ?? null;
+  const targetUserId = viewMode === 'partner' ? partnerId : (user?.id ?? null);
 
-  // Duolingo-style XP Milestones
-  const milestones = [
-    { targetXp: 100, title: 'First Steps', reward: '☕ Study Break Coffee on Partner', emoji: '🌱' },
-    { targetXp: 300, title: 'Consistency Rising', reward: '🍩 Sweet Treat Reward', emoji: '⚡' },
-    { targetXp: 600, title: 'Pomodoro Master', reward: '🎬 Movie Night Pick by Partner', emoji: '🍅' },
-    { targetXp: 1000, title: 'Century Scholar', reward: '🍕 Special Dinner Treat', emoji: '🏆' },
-    { targetXp: 1500, title: 'Unstoppable Focus', reward: '🎁 Surprise Wishlist Item', emoji: '🚀' },
-    { targetXp: 2500, title: 'Legendary Partner', reward: '👑 Partner Grants 1 Free Study Pass', emoji: '👑' },
-  ];
+  const journeyQuery = useQuery({
+    queryKey: targetUserId ? queryKeys.journey(targetUserId) : ['journey', 'none'],
+    queryFn: () => journeyService.getOrCreateJourney(targetUserId!),
+    enabled: !!targetUserId,
+    staleTime: 30_000,
+  });
 
-  const handleClaim = (milestone: any) => {
-    setSelectedReward(milestone);
-    try {
-      confetti({
-        particleCount: 100,
-        spread: 70,
-        origin: { y: 0.6 },
+  const journey = journeyQuery.data ?? null;
+
+  const milestonesQuery = useQuery({
+    queryKey: journey ? queryKeys.journeyMilestones(journey.id) : ['journey-milestones', 'none'],
+    queryFn: () => journeyService.getMilestones(journey!.id),
+    enabled: !!journey?.id,
+    staleTime: 10_000,
+  });
+
+  const eventsQuery = useQuery({
+    queryKey: journey ? queryKeys.journeyEvents(journey.id) : ['journey-events', 'none'],
+    queryFn: () => journeyService.getEvents(journey!.id),
+    enabled: !!journey?.id,
+    staleTime: 20_000,
+  });
+
+  const userStatsQuery = useQuery({
+    queryKey: targetUserId ? queryKeys.statsUserStats(targetUserId) : ['stats-user-stats', 'none'],
+    queryFn: () => getUserStats(targetUserId!),
+    enabled: !!targetUserId,
+    staleTime: 30_000,
+  });
+
+  const activityQuery = useQuery({
+    queryKey: ['stats', 'today-xp', targetUserId],
+    queryFn: () => getDailyActivity(targetUserId!, 'day'),
+    enabled: !!targetUserId,
+    staleTime: 30_000,
+  });
+
+  // Realtime sync across journeys, milestones, challenges, and events
+  useEffect(() => {
+    if (!journey?.id) return;
+    const channel = journeyService.subscribeToJourney(journey.id, () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.journey(targetUserId!) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.journeyMilestones(journey.id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.journeyEvents(journey.id) });
+    });
+    return () => {
+      channel.unsubscribe();
+    };
+  }, [journey?.id, targetUserId, queryClient]);
+
+  const milestones = useMemo(() => milestonesQuery.data ?? [], [milestonesQuery.data]);
+  const currentXP = userStatsQuery.data?.xp ?? 0;
+  const currentLevel = userStatsQuery.data?.level ?? 1;
+  const todayXP = (activityQuery.data ?? []).reduce((s, r) => s + r.xp_earned, 0);
+
+  // Auto-select first unlocked unclaimed milestone, or first milestone
+  useEffect(() => {
+    if (milestones.length === 0) {
+      setSelectedMilestoneId(null);
+      return;
+    }
+    const stillExists = milestones.some((m) => m.id === selectedMilestoneId);
+    if (!selectedMilestoneId || !stillExists) {
+      const unclaimedUnlocked = milestones.find((m) => m.is_unlocked && !m.is_claimed);
+      setSelectedMilestoneId((unclaimedUnlocked ?? milestones[0]).id);
+    }
+  }, [milestones, selectedMilestoneId]);
+
+  const selectedMilestone = useMemo(
+    () => milestones.find((m) => m.id === selectedMilestoneId) ?? null,
+    [milestones, selectedMilestoneId]
+  );
+  const revealMilestone = useMemo(
+    () => milestones.find((m) => m.id === revealMilestoneId) ?? null,
+    [milestones, revealMilestoneId]
+  );
+  const editingMilestone = useMemo(
+    () => milestones.find((m) => m.id === editingMilestoneId) ?? null,
+    [milestones, editingMilestoneId]
+  );
+
+  // Next checkpoint math matching original Expo app/(app)/journey.tsx
+  const nextMilestone = useMemo(
+    () => milestones.find((m) => !m.is_unlocked) ?? null,
+    [milestones]
+  );
+  const unlockedMilestones = useMemo(
+    () => milestones.filter((m) => m.is_unlocked),
+    [milestones]
+  );
+  const prevMilestoneXP =
+    unlockedMilestones.length > 0
+      ? unlockedMilestones[unlockedMilestones.length - 1].required_xp
+      : 0;
+  const nextMilestoneXP =
+    nextMilestone?.required_xp ??
+    (milestones.length > 0 ? milestones[milestones.length - 1].required_xp : 100);
+  const remainingXP = Math.max(0, nextMilestoneXP - currentXP);
+
+  // Mutations
+  const claimMutation = useMutation({
+    mutationFn: (milestoneId: string) => journeyService.claimReward(milestoneId),
+    onSuccess: (data) => {
+      setActionError(null);
+      if (targetUserId) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.journey(targetUserId) });
+      }
+      if (journey?.id) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.journeyMilestones(journey.id) });
+        queryClient.invalidateQueries({ queryKey: queryKeys.journeyEvents(journey.id) });
+      }
+      setRevealMilestoneId(null);
+      emitCompanionEvent('PartnerSentAward', {
+        headline: 'Reward Claimed!',
+        subtext: `Claimed "${data.reward_title}" at ${data.required_xp} XP!`,
       });
-    } catch {}
+    },
+    onError: (err) => {
+      setActionError(err instanceof Error ? err.message : 'Failed to claim reward.');
+    },
+  });
+
+  const editMutation = useMutation({
+    mutationFn: (input: EditMilestoneInput) => journeyService.editMilestone(input),
+    onSuccess: () => {
+      setActionError(null);
+      if (journey?.id) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.journeyMilestones(journey.id) });
+      }
+    },
+    onError: (err) => {
+      setActionError(err instanceof Error ? err.message : 'Failed to update milestone.');
+    },
+  });
+
+  const attachChallengeMutation = useMutation({
+    mutationFn: (input: AttachChallengeInput) => journeyService.attachChallenge(input),
+    onSuccess: () => {
+      setActionError(null);
+      if (journey?.id) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.journeyMilestones(journey.id) });
+        queryClient.invalidateQueries({ queryKey: queryKeys.journeyEvents(journey.id) });
+      }
+    },
+    onError: (err) => {
+      setActionError(err instanceof Error ? err.message : 'Failed to attach challenge.');
+    },
+  });
+
+  const expandMutation = useMutation({
+    mutationFn: () => journeyService.expandJourney(journey!.id, 5),
+    onSuccess: () => {
+      setActionError(null);
+      if (journey?.id) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.journeyMilestones(journey.id) });
+        queryClient.invalidateQueries({ queryKey: queryKeys.journeyEvents(journey.id) });
+      }
+    },
+    onError: (err) => {
+      setActionError(err instanceof Error ? err.message : 'Failed to add more checkpoints.');
+    },
+  });
+
+  const handleNodePress = (m: MilestoneWithChallenge) => {
+    setSelectedMilestoneId(m.id);
+    if (viewMode === 'my' && m.is_unlocked && !m.is_claimed) {
+      setRevealMilestoneId(m.id);
+    } else if (viewMode === 'partner') {
+      setEditingMilestoneId(m.id);
+    }
   };
 
   return (
     <AppShell>
-      <div className="max-w-2xl mx-auto space-y-6">
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <HeaderTitleCard
-          title="XP Journey Roadmap"
-          subtitle="Duolingo-inspired milestones & surprise partner rewards"
+          title="XP Journey"
+          subtitle="Every step unlocks a surprise milestone reward"
+          backUrl="/home"
         />
 
-        {/* Current XP Progress Banner */}
-        <Card className="p-6 bg-gradient-to-r from-white/95 via-[#FFF3F5]/95 to-[#FFE4EB]/95 border-[#FAD7E0] space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="text-2xl">🌟</span>
-              <div>
-                <h3 className="text-base font-extrabold text-[#2A1D22]">Lifetime XP Level</h3>
-                <p className="text-xs text-[#66545B]">Earn XP from Pomodoros and approved daily plans</p>
-              </div>
-            </div>
-            <span className="text-lg font-black text-[#C73A57]">{currentXp} XP</span>
-          </div>
+        <JourneyViewSwitcher
+          viewMode={viewMode}
+          hasPartner={!!partnerId}
+          onChange={(mode) => {
+            setViewMode(mode);
+            setSelectedMilestoneId(null);
+            setActionError(null);
+          }}
+        />
+      </div>
+
+      {actionError && (
+        <div className="neu-card rounded-[16px] p-3 border border-[var(--semantic-danger)]/40 text-xs font-semibold text-[var(--semantic-danger)]">
+          {actionError}
+        </div>
+      )}
+
+      {viewMode === 'partner' && !partnerId ? (
+        <Card>
+          <EmptyState
+            title="No partner linked yet"
+            description="Connect with a partner from your profile to manage their rewards."
+          />
         </Card>
+      ) : journeyQuery.error ? (
+        <Card>
+          <ErrorState
+            message={
+              journeyQuery.error instanceof Error
+                ? journeyQuery.error.message
+                : 'Failed to load journey.'
+            }
+            onRetry={() => journeyQuery.refetch()}
+          />
+        </Card>
+      ) : (journeyQuery.isLoading || milestonesQuery.isLoading) && milestones.length === 0 ? (
+        <Loading message="Loading journey path..." />
+      ) : (
+        <div className="space-y-5">
+          <JourneyHeader
+            currentXP={currentXP}
+            level={currentLevel}
+            todayXP={todayXP}
+            nextMilestoneXP={nextMilestoneXP}
+            remainingXP={remainingXP}
+            isPartnerView={viewMode === 'partner'}
+          />
 
-        {/* Vertical Journey Path */}
-        <div className="relative py-4 space-y-8">
-          {/* Vertical linking line */}
-          <div className="absolute left-8 sm:left-1/2 -translate-x-1/2 top-4 bottom-4 w-1.5 bg-[#FFE4EB] rounded-full" />
+          {nextMilestone && (
+            <JourneyProgressCard
+              currentXP={currentXP}
+              prevXP={prevMilestoneXP}
+              nextXP={nextMilestone.required_xp}
+            />
+          )}
 
-          {milestones.map((m, idx) => {
-            const isUnlocked = currentXp >= m.targetXp;
-            const isNext = !isUnlocked && (idx === 0 || currentXp >= milestones[idx - 1].targetXp);
-
-            return (
-              <div
-                key={m.targetXp}
-                className={clsx(
-                  'relative flex items-center gap-4 sm:gap-6',
-                  idx % 2 === 0 ? 'sm:flex-row' : 'sm:flex-row-reverse'
-                )}
-              >
-                {/* Node icon */}
-                <div
-                  className={clsx(
-                    'w-16 h-16 rounded-[24px] flex items-center justify-center text-2xl font-black shrink-0 z-10 shadow-md transition-transform hover:scale-105',
-                    isUnlocked
-                      ? 'bg-gradient-to-tr from-[#C73A57] to-[#E84D72] text-white ring-4 ring-rose-200'
-                      : isNext
-                      ? 'bg-white border-2 border-[#E84D72] text-[#E84D72] ring-4 ring-pink-100 animate-pulse'
-                      : 'bg-white border-2 border-[#BFAFB5] text-[#BFAFB5] opacity-70'
-                  )}
-                >
-                  {isUnlocked ? m.emoji : <Lock className="w-6 h-6 text-[#BFAFB5]" />}
-                </div>
-
-                {/* Milestone Info Card */}
-                <Card
-                  className={clsx(
-                    'flex-1 p-5 transition-all',
-                    isUnlocked ? 'bg-white/95 border-[#FAD7E0]' : 'bg-white/75 opacity-80'
-                  )}
-                >
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-[11px] font-black uppercase tracking-wider text-[#C73A57]">
-                      {m.targetXp} XP Milestone
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* Reward Path Timeline */}
+            <div className="lg:col-span-6">
+              <Card>
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="neu-section-bar bg-[var(--accent-tertiary)]" />
+                      <h2 className="text-base font-bold text-[var(--text-primary)] font-heading">
+                        Reward Path
+                      </h2>
+                    </div>
+                    <span className="text-[11px] font-medium text-[var(--text-muted)]">
+                      Tap any milestone to inspect{viewMode === 'partner' ? ' or edit' : ''}
                     </span>
-                    {isUnlocked ? (
-                      <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
-                        <Check className="w-3 h-3" /> Unlocked
-                      </span>
-                    ) : (
-                      <span className="text-xs font-bold text-[#66545B]">
-                        {m.targetXp - currentXp} XP away
-                      </span>
-                    )}
                   </div>
 
-                  <h4 className="text-sm font-extrabold text-[#2A1D22] mb-1">{m.title}</h4>
-                  <p className="text-xs text-[#66545B] flex items-center gap-1.5 mb-3">
-                    <Gift className="w-3.5 h-3.5 text-[#E84D72] shrink-0" />
-                    <span>Reward: {m.reward}</span>
-                  </p>
-
-                  {isUnlocked && (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => handleClaim(m)}
-                      className="w-full text-xs"
-                    >
-                      🎉 Reveal & Claim Reward
-                    </Button>
+                  {milestones.length === 0 ? (
+                    <EmptyState
+                      title="No milestones yet"
+                      description="Expand checkpoints to start your reward journey."
+                    />
+                  ) : (
+                    <div className="relative py-2 flex flex-col items-center">
+                      <div
+                        aria-hidden="true"
+                        className="absolute top-8 bottom-8 w-1 rounded-full bg-[var(--surface-recessed)]"
+                      />
+                      <div className="relative z-10 w-full flex flex-col items-center gap-2">
+                        {milestones.map((m) => (
+                          <JourneyNode
+                            key={m.id}
+                            milestone={m}
+                            isNextTarget={nextMilestone?.id === m.id}
+                            isSelected={selectedMilestone?.id === m.id}
+                            isPartner={viewMode === 'partner'}
+                            onPress={() => handleNodePress(m)}
+                            onEdit={
+                              viewMode === 'partner'
+                                ? () => setEditingMilestoneId(m.id)
+                                : undefined
+                            }
+                          />
+                        ))}
+                      </div>
+                    </div>
                   )}
-                </Card>
-              </div>
-            );
-          })}
-        </div>
 
-        {/* Reward Claim Modal */}
-        <Modal
-          isOpen={!!selectedReward}
-          onClose={() => setSelectedReward(null)}
-          title="Milestone Reward Unlocked! 🎉"
-        >
-          <div className="text-center space-y-4 py-2">
-            <div className="w-20 h-20 rounded-[24px] bg-gradient-to-tr from-[#C73A57] to-[#E84D72] text-white text-4xl flex items-center justify-center mx-auto shadow-lg animate-float">
-              {selectedReward?.emoji || '🎁'}
+                  {viewMode === 'my' && journey && (
+                    <div className="pt-2 flex justify-center">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => expandMutation.mutate()}
+                        loading={expandMutation.isPending}
+                      >
+                        {expandMutation.isPending ? 'Expanding...' : '+ Add 5 More Checkpoints'}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </Card>
             </div>
-            <h3 className="text-xl font-extrabold text-[#2A1D22] font-heading italic">
-              {selectedReward?.title}
-            </h3>
-            <div className="p-4 rounded-[18px] bg-[#FFF3F5] border border-[#FFE4EB]">
-              <p className="text-xs font-black uppercase text-[#C73A57] mb-1">Your Partner Reward:</p>
-              <p className="text-sm font-bold text-[#2A1D22]">{selectedReward?.reward}</p>
+
+            {/* Selected Milestone Detail & History */}
+            <div className="lg:col-span-6 space-y-5">
+              {selectedMilestone && (
+                <>
+                  {!selectedMilestone.is_unlocked && viewMode === 'my' ? (
+                    <LockedRewardCard milestone={selectedMilestone} currentXP={currentXP} />
+                  ) : (
+                    <UnlockedRewardCard
+                      milestone={selectedMilestone}
+                      onClaim={
+                        viewMode === 'my'
+                          ? () => claimMutation.mutate(selectedMilestone.id)
+                          : undefined
+                      }
+                      isClaiming={claimMutation.isPending}
+                      isPartnerView={viewMode === 'partner'}
+                      onEdit={
+                        viewMode === 'partner'
+                          ? () => setEditingMilestoneId(selectedMilestone.id)
+                          : undefined
+                      }
+                    />
+                  )}
+                </>
+              )}
+
+              <JourneyHistoryCard events={eventsQuery.data ?? []} />
             </div>
-            <p className="text-xs text-[#66545B]">
-              Share this milestone with your study partner to redeem your reward!
-            </p>
-            <Button size="lg" className="w-full" onClick={() => setSelectedReward(null)}>
-              Awesome, Got It!
-            </Button>
           </div>
-        </Modal>
+        </div>
+      )}
+
+      <RewardRevealModal
+        milestone={revealMilestone}
+        isOpen={!!revealMilestone}
+        onClose={() => setRevealMilestoneId(null)}
+        onClaim={() => {
+          if (revealMilestone) {
+            claimMutation.mutate(revealMilestone.id);
+          }
+        }}
+        isClaiming={claimMutation.isPending}
+      />
+
+      <PartnerRewardEditor
+        milestone={editingMilestone}
+        isOpen={!!editingMilestone}
+        onClose={() => setEditingMilestoneId(null)}
+        onSave={async (data) => {
+          if (!editingMilestone) return;
+          await editMutation.mutateAsync({
+            milestone_id: editingMilestone.id,
+            ...data,
+          });
+        }}
+        onAttachChallenge={async (challengeData) => {
+          if (!editingMilestone) return;
+          await attachChallengeMutation.mutateAsync({
+            milestone_id: editingMilestone.id,
+            ...challengeData,
+          });
+        }}
+        isSaving={editMutation.isPending || attachChallengeMutation.isPending}
+      />
       </div>
     </AppShell>
   );

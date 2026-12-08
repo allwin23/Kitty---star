@@ -1,16 +1,13 @@
 'use client';
 import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { AppShell } from '@/components/layout/AppShell';
 import { HeaderTitleCard } from '@/components/ui/HeaderTitleCard';
-import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { useFlashcardStore } from '@/stores/flashcard-store';
-import { flashcardService } from '@/services/backend';
-import { Zap, RotateCw, Check, Plus, FolderPlus, Sparkles, BookOpen } from 'lucide-react';
+import { emitCompanionEvent } from '@/stores/companion-store';
+import { RotateCw, Plus, Zap } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import clsx from 'clsx';
 
 // Default starter flashcards
 const DEFAULT_CARDS = [
@@ -21,7 +18,7 @@ const DEFAULT_CARDS = [
 ];
 
 export default function FlashcardsPage() {
-  const { localSchedules, reviewCardLocally } = useFlashcardStore();
+  const { reviewCardLocally } = useFlashcardStore();
   const [cards, setCards] = useState(DEFAULT_CARDS);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
@@ -40,6 +37,7 @@ export default function FlashcardsPage() {
       setCurrentIndex(currentIndex + 1);
     } else {
       setCurrentIndex(0);
+      emitCompanionEvent('ToolFlashcardRevised');
       try {
         confetti({
           particleCount: 80,
@@ -70,7 +68,7 @@ export default function FlashcardsPage() {
   return (
     <AppShell>
       <div className="max-w-2xl mx-auto space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3">
           <HeaderTitleCard
             title="Spaced Repetition (SM-2)"
             subtitle="Review flashcards at mathematically optimized intervals"
@@ -85,7 +83,7 @@ export default function FlashcardsPage() {
         </div>
 
         {/* Progress Counter */}
-        <div className="flex items-center justify-between text-xs font-bold text-white drop-shadow-xs px-1">
+        <div className="flex items-center justify-between micro-label-canvas tabular px-1">
           <span>Card {currentIndex + 1} of {cards.length}</span>
           <span>Spaced Interval Engine</span>
         </div>
@@ -93,19 +91,33 @@ export default function FlashcardsPage() {
         {/* Flip Flashcard Stage */}
         <div
           onClick={() => setIsFlipped(!isFlipped)}
-          className="relative min-h-[300px] sm:min-h-[340px] rounded-[28px] bg-white/95 border-2 border-[#FAD7E0] hover:border-[#E84D72] shadow-xl p-8 flex flex-col justify-between items-center text-center cursor-pointer transition-all duration-300 hover:scale-[1.01] backdrop-blur-md select-none"
+          className="relative overflow-hidden min-h-[300px] sm:min-h-[340px] rounded-[24px] neu-card neu-lift p-8 flex flex-col justify-between items-center text-center cursor-pointer select-none"
         >
-          <span className="text-xs font-black uppercase tracking-widest text-[#E84D72] bg-[#FFE4EB] px-3 py-1 rounded-full border border-[#FAD7E0]">
+          {/* Corner Watermark */}
+          <div className="absolute -right-4 -bottom-4 pointer-events-none opacity-[0.07]">
+            <Zap className="w-28 h-28 text-[var(--accent-secondary)]" />
+          </div>
+          <span
+            className="text-[11px] font-bold uppercase tracking-[0.08em] px-3.5 py-1 rounded-full"
+            style={{
+              backgroundColor: isFlipped
+                ? 'var(--accent-tertiary)'
+                : 'var(--accent-primary-soft)',
+              color: isFlipped
+                ? 'var(--accent-tertiary-ink)'
+                : 'var(--accent-signal-text)',
+            }}
+          >
             {isFlipped ? 'Answer (Click to Flip)' : 'Question (Click to Reveal)'}
           </span>
 
-          <div className="my-auto max-w-md">
-            <h3 className="text-xl sm:text-2xl font-black text-[#2A1D22] font-heading italic leading-relaxed">
+          <div className="my-auto max-w-md py-4">
+            <h3 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)] font-heading leading-relaxed">
               {isFlipped ? currentCard.answer : currentCard.question}
             </h3>
           </div>
 
-          <p className="text-xs font-semibold text-[#BFAFB5] flex items-center gap-1">
+          <p className="text-xs font-semibold text-[var(--text-faint)] flex items-center gap-1.5">
             <RotateCw className="w-3.5 h-3.5" />
             <span>Tap anywhere on card to flip</span>
           </p>
@@ -113,43 +125,39 @@ export default function FlashcardsPage() {
 
         {/* SM-2 Quality Rating Buttons */}
         {isFlipped && (
-          <div className="space-y-2 animate-in fade-in slide-in-from-bottom-2 duration-150">
-            <p className="text-center text-xs font-black uppercase tracking-wider text-white drop-shadow-xs">
-              Rate Retrieval Ease (SM-2 Calculation):
+          <div className="space-y-3 neu-fade-up">
+            <p className="text-center micro-label-canvas">
+              Rate Retrieval Ease (SM-2 Calculation)
             </p>
-            <div className="grid grid-cols-4 gap-2">
-              <Button
-                variant="secondary"
-                size="sm"
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <button
                 onClick={() => handleRating(1)}
-                className="!bg-rose-100 hover:!bg-rose-200 text-[#D94C61] border-rose-300"
+                className="py-2.5 px-3 rounded-[12px] neu-raised-sm neu-lift text-xs font-bold tabular"
+                style={{ color: 'var(--semantic-danger)' }}
               >
                 Again (1)
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
+              </button>
+              <button
                 onClick={() => handleRating(3)}
-                className="!bg-amber-100 hover:!bg-amber-200 text-amber-800 border-amber-300"
+                className="py-2.5 px-3 rounded-[12px] neu-raised-sm neu-lift text-xs font-bold tabular"
+                style={{ color: 'var(--semantic-warning)' }}
               >
                 Hard (3)
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
+              </button>
+              <button
                 onClick={() => handleRating(4)}
-                className="!bg-blue-100 hover:!bg-blue-200 text-blue-800 border-blue-300"
+                className="py-2.5 px-3 rounded-[12px] neu-raised-sm neu-lift text-xs font-bold tabular"
+                style={{ color: 'var(--accent-secondary)' }}
               >
                 Good (4)
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
+              </button>
+              <button
                 onClick={() => handleRating(5)}
-                className="!bg-emerald-100 hover:!bg-emerald-200 text-emerald-800 border-emerald-300"
+                className="py-2.5 px-3 rounded-[12px] neu-raised-sm neu-lift text-xs font-bold tabular"
+                style={{ color: 'var(--semantic-success)' }}
               >
                 Easy (5)
-              </Button>
+              </button>
             </div>
           </div>
         )}
@@ -161,31 +169,39 @@ export default function FlashcardsPage() {
           title="Create New Flashcard"
         >
           <form onSubmit={handleAddCard} className="space-y-4">
-            <div className="space-y-1">
-              <label className="block text-xs font-bold text-[#2A1D22]">Front / Question</label>
+            <div className="space-y-1.5">
+              <label className="block micro-label">Front / Question</label>
               <textarea
                 rows={3}
                 placeholder="Enter prompt or question…"
                 value={newQuestion}
                 onChange={(e) => setNewQuestion(e.target.value)}
-                className="w-full bg-[#FFF3F5] rounded-[16px] p-3 text-sm border border-[#FAD7E0] outline-none"
+                className="w-full neu-input rounded-[12px] p-3 text-sm"
                 required
               />
             </div>
-            <div className="space-y-1">
-              <label className="block text-xs font-bold text-[#2A1D22]">Back / Answer</label>
+            <div className="space-y-1.5">
+              <label className="block micro-label">Back / Answer</label>
               <textarea
                 rows={3}
                 placeholder="Enter accurate explanation or answer…"
                 value={newAnswer}
                 onChange={(e) => setNewAnswer(e.target.value)}
-                className="w-full bg-[#FFF3F5] rounded-[16px] p-3 text-sm border border-[#FAD7E0] outline-none"
+                className="w-full neu-input rounded-[12px] p-3 text-sm"
                 required
               />
             </div>
-            <Button type="submit" size="lg" className="w-full">
-              Save Flashcard
-            </Button>
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <Button
+                type="button"
+                variant="secondary"
+                inOverlay
+                onClick={() => setNewModalOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit">Save Flashcard</Button>
+            </div>
           </form>
         </Modal>
       </div>

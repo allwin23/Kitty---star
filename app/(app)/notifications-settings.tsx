@@ -7,8 +7,6 @@ import {
   Text,
   TextInput,
   View,
-  Platform,
-  NativeModules,
   ActivityIndicator,
   Modal,
 } from 'react-native';
@@ -18,9 +16,13 @@ import {
   Bell,
   BookOpen,
   Bot,
+  CheckCircle2,
   Droplets,
   Flame,
+  LayoutGrid,
   Moon,
+  Play,
+  RefreshCw,
   Smartphone,
   TrendingUp,
   Trophy,
@@ -35,13 +37,21 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, HeaderTitleCard, Loading, Screen } from '@/components/ui';
 import { NotificationEngine } from '@/features/notifications/engine';
 import type { NotificationPreferences } from '@/features/notifications/types';
-import { useAuthStore, useAppBlockStore, useChromeBlockerStore, usePomodoroStore } from '@/stores';
+import { useAuthStore, useChromeBlockerStore, usePomodoroStore } from '@/stores';
 import { useNotificationStore } from '@/stores/notification-store';
 import { palette, radius, spacing } from '@/theme';
 import { focusProfilesService, type FocusProfile } from '@/lib/focus-profiles-service';
 import { focusLockSyncService } from '@/lib/focus-lock-sync';
-
-const { AppBlocker } = NativeModules;
+import { queryKeys } from '@/lib/query-keys';
+import { todayIso } from '@/lib/supabase-helpers';
+import { getCurrentPlan } from '@/services/planner-read.service';
+import {
+  getWidgetSupportStatus,
+  refreshWidgetFromCurrentPlan,
+  requestPinTodoWidget,
+  type WidgetSupportStatus,
+} from '@/lib/widget-bridge';
+import { buildWidgetTasksPayload } from '@/lib/widget-payload';
 
 export default function NotificationSettingsScreen() {
   const router = useRouter();
@@ -51,14 +61,69 @@ export default function NotificationSettingsScreen() {
   const { preferences, fetchPreferences, updatePreferences } = useNotificationStore();
 
   const [testingPush, setTestingPush] = useState(false);
+  const [widgetBusy, setWidgetBusy] = useState(false);
+  const [widgetStatus, setWidgetStatus] = useState<WidgetSupportStatus>({
+    supported: false,
+    canPin: false,
+    widgetCount: 0,
+  });
 
-  const { blockedPackages, isBlockerEnabled, setBlockedPackages, setBlockerEnabled } =
-    useAppBlockStore();
-  const [apps, setApps] = useState<{ name: string; packageName: string }[]>([]);
-  const [search, setSearch] = useState('');
-  const [usagePermission, setUsagePermission] = useState(false);
-  const [overlayPermission, setOverlayPermission] = useState(false);
-  const [loadingApps, setLoadingApps] = useState(false);
+  const today = todayIso();
+  const todayPlanQ = useQuery({
+    queryKey: queryKeys.currentPlan(today),
+    queryFn: () => getCurrentPlan(today),
+    enabled: !!user,
+  });
+
+  const previewTasks = buildWidgetTasksPayload(
+    ((todayPlanQ.data as { current_tasks?: any[] } | null)?.current_tasks ?? []) as any[],
+    3,
+  );
+
+  useEffect(() => {
+    void getWidgetSupportStatus().then(setWidgetStatus);
+  }, []);
+
+  const handleAddWidget = async () => {
+    setWidgetBusy(true);
+    try {
+      const result = await requestPinTodoWidget();
+      if (result.status === 'requested') {
+        Alert.alert(
+          'Add Widget',
+          'Confirm on the Android prompt to place "Today\'s To-Do & Focus" anywhere on your phone home screen.',
+        );
+        setTimeout(() => {
+          void getWidgetSupportStatus().then(setWidgetStatus);
+        }, 1000);
+      } else {
+        Alert.alert(
+          'Add Widget from Home Screen',
+          'Long-press an empty space on your phone\'s Home Screen → tap Widgets → select "Kitty & Star" → drag "Today\'s To-Do & Focus" onto your home screen.',
+        );
+      }
+    } finally {
+      setWidgetBusy(false);
+    }
+  };
+
+  const handleSyncWidgetNow = async () => {
+    setWidgetBusy(true);
+    try {
+      await todayPlanQ.refetch();
+      const ok = await refreshWidgetFromCurrentPlan(today);
+      const nextStatus = await getWidgetSupportStatus();
+      setWidgetStatus(nextStatus);
+      Alert.alert(
+        ok ? 'Widget Synced' : 'Preview Updated',
+        ok
+          ? "Today's tasks are updated on your home-screen widget."
+          : 'Tasks refreshed. Rebuild the Android APK to enable native home-screen widget syncing.',
+      );
+    } finally {
+      setWidgetBusy(false);
+    }
+  };
 
   // Chrome Blocker settings state
   const {
@@ -149,58 +214,6 @@ export default function NotificationSettingsScreen() {
       void queryClient.invalidateQueries({ queryKey: ['focus_profiles'] });
     },
   });
-
-  useEffect(() => {
-    if (Platform.OS !== 'android' || !AppBlocker) return;
-
-    let active = true;
-    const checkPermissionsAndLoad = async (isFirstCheck = false) => {
-      try {
-        const hasUsage = await AppBlocker.isUsageStatsPermissionGranted();
-        const hasOverlay = await AppBlocker.isOverlayPermissionGranted();
-
-        if (active) {
-          setUsagePermission(hasUsage);
-          setOverlayPermission(hasOverlay);
-
-          if (hasUsage && hasOverlay) {
-            if (isBlockerEnabled) {
-              setLoadingApps(true);
-              const installed = await AppBlocker.getInstalledApps();
-              const sorted = installed.sort((a: any, b: any) => a.name.localeCompare(b.name));
-              setApps(sorted);
-              setLoadingApps(false);
-            }
-          } else if (isFirstCheck && isBlockerEnabled) {
-            // Automatically prompt permissions on enabling blocker settings if missing
-            if (!hasUsage) {
-              AppBlocker.requestUsageStatsPermission();
-            } else if (!hasOverlay) {
-              AppBlocker.requestOverlayPermission();
-            }
-          }
-        }
-      } catch (err) {
-        console.error('Error loading blocker settings:', err);
-      }
-    };
-
-    void checkPermissionsAndLoad(true);
-
-    const interval = setInterval(() => checkPermissionsAndLoad(false), 2000);
-    return () => {
-      active = false;
-      clearInterval(interval);
-    };
-  }, [isBlockerEnabled]);
-
-  const togglePackage = (packageName: string) => {
-    if (blockedPackages.includes(packageName)) {
-      setBlockedPackages(blockedPackages.filter((pkg) => pkg !== packageName));
-    } else {
-      setBlockedPackages([...blockedPackages, packageName]);
-    }
-  };
 
   useEffect(() => {
     if (user?.id) {
@@ -311,9 +324,195 @@ export default function NotificationSettingsScreen() {
         <View style={{ gap: spacing.lg, paddingBottom: 120 }}>
           {/* Header */}
           <HeaderTitleCard
-            title="Notification Preferences"
-            subtitle="Manage your alert delivery channels & notification rules"
+            title="App & Widget Settings"
+            subtitle="Home screen widget, notification channels & focus rules"
           />
+
+          {/* Section 0: Android Home Screen To-Do Widget */}
+          <Card>
+            <View style={{ gap: spacing.md }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+                  <LayoutGrid size={16} color={palette.danger} strokeWidth={2.4} />
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      fontWeight: '800',
+                      color: palette.danger,
+                      letterSpacing: 0.8,
+                      textTransform: 'uppercase',
+                    }}
+                  >
+                    ADDING WIDGET — HOME SCREEN TO-DO
+                  </Text>
+                </View>
+
+                <View
+                  style={{
+                    backgroundColor:
+                      widgetStatus.widgetCount > 0
+                        ? 'rgba(22, 163, 74, 0.14)'
+                        : 'rgba(232, 77, 114, 0.12)',
+                    borderRadius: 999,
+                    paddingHorizontal: 10,
+                    paddingVertical: 3,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 11,
+                      fontWeight: '800',
+                      color: widgetStatus.widgetCount > 0 ? '#15803d' : palette.danger,
+                    }}
+                  >
+                    {widgetStatus.widgetCount > 0
+                      ? `${widgetStatus.widgetCount} Placed`
+                      : 'Ready to Add'}
+                  </Text>
+                </View>
+              </View>
+
+              <Text style={{ fontSize: 12, color: palette.textSecondary, lineHeight: 17 }}>
+                Pin your top daily To-Do list directly on your phone home screen. Tap a checkbox to
+                finish a task, or tap ▶ to launch Pomodoro in Full-Screen Focus right away.
+              </Text>
+
+              {/* Live Widget Preview */}
+              <View
+                style={{
+                  backgroundColor: '#FFF6DC',
+                  borderRadius: radius.md,
+                  borderWidth: 1,
+                  borderColor: 'rgba(8, 98, 136, 0.25)',
+                  padding: spacing.sm,
+                  gap: 6,
+                }}
+              >
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    marginBottom: 2,
+                  }}
+                >
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: '#086288' }}>
+                    Today&apos;s To-Do (Preview)
+                  </Text>
+                  <View
+                    style={{
+                      backgroundColor: '#086288',
+                      borderRadius: 8,
+                      paddingHorizontal: 8,
+                      paddingVertical: 3,
+                    }}
+                  >
+                    <Text style={{ fontSize: 10, fontWeight: '800', color: '#FFEFC4' }}>
+                      Focus ▶
+                    </Text>
+                  </View>
+                </View>
+
+                {previewTasks.length === 0 ? (
+                  <Text style={{ fontSize: 12, color: '#2E5E76', paddingVertical: 6 }}>
+                    No tasks scheduled for today yet — tasks added in Today&apos;s Plan will appear
+                    here automatically.
+                  </Text>
+                ) : (
+                  previewTasks.map((task) => {
+                    const done = task.status === 'completed';
+                    return (
+                      <View
+                        key={task.id}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          backgroundColor: '#FFEFC4',
+                          borderRadius: 10,
+                          paddingHorizontal: 10,
+                          paddingVertical: 6,
+                          gap: 8,
+                        }}
+                      >
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                          <CheckCircle2
+                            size={15}
+                            color={done ? '#187958' : '#086288'}
+                            strokeWidth={2.3}
+                          />
+                          <Text
+                            numberOfLines={1}
+                            style={{
+                              flex: 1,
+                              fontSize: 12,
+                              fontWeight: '700',
+                              color: done ? '#5D8296' : '#063B54',
+                              textDecorationLine: done ? 'line-through' : 'none',
+                            }}
+                          >
+                            {task.title}
+                          </Text>
+                        </View>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                          <Text style={{ fontSize: 10, fontWeight: '700', color: '#2E5E76' }}>
+                            {task.estimatedMinutes}m
+                          </Text>
+                          <View
+                            style={{
+                              backgroundColor: '#086288',
+                              borderRadius: 7,
+                              paddingHorizontal: 6,
+                              paddingVertical: 3,
+                            }}
+                          >
+                            <Play size={10} color="#FFEFC4" fill="#FFEFC4" />
+                          </View>
+                        </View>
+                      </View>
+                    );
+                  })
+                )}
+              </View>
+
+              <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+                <Button
+                  variant="primary"
+                  onPress={() => void handleAddWidget()}
+                  disabled={widgetBusy}
+                  style={{ flex: 1 }}
+                >
+                  {widgetBusy ? 'Adding…' : 'Add a Widget'}
+                </Button>
+                <Pressable
+                  onPress={() => void handleSyncWidgetNow()}
+                  disabled={widgetBusy}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 5,
+                    backgroundColor: 'rgba(255, 243, 245, 0.85)',
+                    borderColor: palette.danger,
+                    borderWidth: 1.5,
+                    borderRadius: radius.md,
+                    paddingHorizontal: 12,
+                  }}
+                >
+                  <RefreshCw size={14} color={palette.danger} strokeWidth={2.4} />
+                  <Text style={{ color: palette.danger, fontWeight: '800', fontSize: 12 }}>
+                    Sync
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          </Card>
 
           {/* Section 1: Main Channels */}
           <Card>
@@ -578,278 +777,6 @@ export default function NotificationSettingsScreen() {
               </View>
             </View>
           </Card>
-
-          {Platform.OS === 'android' && (
-            <Card>
-              <View style={{ gap: spacing.md }}>
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                  }}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
-                    <View
-                      style={{
-                        width: 36,
-                        height: 36,
-                        borderRadius: 12,
-                        backgroundColor: 'rgba(232, 77, 114, 0.12)',
-                        borderColor: 'rgba(232, 77, 114, 0.25)',
-                        borderWidth: 1,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <Smartphone size={18} color={palette.danger} strokeWidth={2.2} />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ color: palette.textPrimary, fontWeight: '800', fontSize: 15 }}>
-                        App Blocker (Focus Mode)
-                      </Text>
-                      <Text style={{ color: palette.textSecondary, fontSize: 12, marginTop: 2 }}>
-                        Banned apps will be blocked during Pomodoro focus sessions.
-                      </Text>
-                    </View>
-                  </View>
-                  <Switch
-                    value={isBlockerEnabled}
-                    onValueChange={(val) => {
-                      if (val && (Platform.OS !== 'android' || !AppBlocker)) {
-                        Alert.alert(
-                          'Custom Build Required',
-                          'App Blocker requires custom Android native code. Please build and run a Custom Development Build using "npx expo run:android" or compile a new APK to test.',
-                        );
-                        return;
-                      }
-                      setBlockerEnabled(val);
-                    }}
-                    trackColor={{ false: 'rgba(250, 215, 224, 0.85)', true: palette.danger }}
-                    thumbColor="#ffffff"
-                  />
-                </View>
-
-                {isBlockerEnabled && (
-                  <View style={{ gap: spacing.sm, marginTop: spacing.xs }}>
-                    {(!usagePermission || !overlayPermission) && (
-                      <View
-                        style={{
-                          backgroundColor: '#FFFBEB',
-                          borderColor: '#FDE68A',
-                          borderWidth: 1.5,
-                          borderRadius: radius.md,
-                          padding: spacing.md,
-                          gap: spacing.sm,
-                        }}
-                      >
-                        <Text style={{ color: '#B45309', fontWeight: '800', fontSize: 13 }}>
-                          Required Permissions
-                        </Text>
-                        <Text style={{ color: '#B45309', fontSize: 12, lineHeight: 18 }}>
-                          To block other apps, Kitty & Star needs Usage Access (to check which app
-                          is open) and Display Over Other Apps (to block them).
-                        </Text>
-
-                        {!usagePermission && (
-                          <Pressable
-                            onPress={() => {
-                              if (Platform.OS !== 'android' || !AppBlocker) {
-                                Alert.alert(
-                                  'Custom Build Required',
-                                  'App Blocker requires custom Android native code. Please build and run a Custom Development Build using "npx expo run:android" or compile a new APK.',
-                                );
-                                return;
-                              }
-                              AppBlocker.requestUsageStatsPermission();
-                            }}
-                            style={{
-                              backgroundColor: '#B45309',
-                              borderRadius: radius.sm,
-                              paddingVertical: 8,
-                              alignItems: 'center',
-                            }}
-                          >
-                            <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 12 }}>
-                              Grant Usage Access Permission
-                            </Text>
-                          </Pressable>
-                        )}
-
-                        {!overlayPermission && (
-                          <Pressable
-                            onPress={() => {
-                              if (Platform.OS !== 'android' || !AppBlocker) {
-                                Alert.alert(
-                                  'Custom Build Required',
-                                  'App Blocker requires custom Android native code. Please build and run a Custom Development Build using "npx expo run:android" or compile a new APK.',
-                                );
-                                return;
-                              }
-                              AppBlocker.requestOverlayPermission();
-                            }}
-                            style={{
-                              backgroundColor: '#B45309',
-                              borderRadius: radius.sm,
-                              paddingVertical: 8,
-                              alignItems: 'center',
-                            }}
-                          >
-                            <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 12 }}>
-                              Grant Draw Over Other Apps Permission
-                            </Text>
-                          </Pressable>
-                        )}
-                      </View>
-                    )}
-
-                    {usagePermission && overlayPermission && (
-                      <>
-                        <Text
-                          style={{
-                            color: palette.textPrimary,
-                            fontWeight: '800',
-                            fontSize: 13,
-                            marginTop: spacing.xs,
-                          }}
-                        >
-                          Select Apps to Block
-                        </Text>
-
-                        <TextInput
-                          style={{
-                            borderColor: 'rgba(250, 215, 224, 0.85)',
-                            borderWidth: 1.5,
-                            borderRadius: radius.md,
-                            color: palette.textPrimary,
-                            paddingHorizontal: spacing.md,
-                            paddingVertical: 8,
-                            fontSize: 14,
-                            backgroundColor: '#FFFFFF',
-                          }}
-                          placeholder="Search apps..."
-                          placeholderTextColor={palette.textSecondary}
-                          value={search}
-                          onChangeText={setSearch}
-                        />
-
-                        {loadingApps ? (
-                          <Text
-                            style={{
-                              color: palette.textSecondary,
-                              fontSize: 12,
-                              fontStyle: 'italic',
-                              textAlign: 'center',
-                              marginVertical: spacing.md,
-                            }}
-                          >
-                            Loading installed apps...
-                          </Text>
-                        ) : (
-                          <ScrollView
-                            style={{
-                              maxHeight: 200,
-                              borderWidth: 1,
-                              borderColor: 'rgba(250, 215, 224, 0.85)',
-                              borderRadius: radius.md,
-                              backgroundColor: '#FFFDFD',
-                            }}
-                            nestedScrollEnabled
-                          >
-                            {apps
-                              .filter((app) =>
-                                app.name.toLowerCase().includes(search.toLowerCase()),
-                              )
-                              .map((app) => {
-                                const isBlocked = blockedPackages.includes(app.packageName);
-                                return (
-                                  <Pressable
-                                    key={app.packageName}
-                                    onPress={() => togglePackage(app.packageName)}
-                                    style={{
-                                      flexDirection: 'row',
-                                      alignItems: 'center',
-                                      justifyContent: 'space-between',
-                                      paddingVertical: 10,
-                                      paddingHorizontal: spacing.md,
-                                      borderBottomWidth: 1,
-                                      borderBottomColor: 'rgba(250, 215, 224, 0.40)',
-                                    }}
-                                  >
-                                    <View style={{ flex: 1, marginRight: spacing.sm }}>
-                                      <Text
-                                        style={{
-                                          color: palette.textPrimary,
-                                          fontWeight: '700',
-                                          fontSize: 13,
-                                        }}
-                                      >
-                                        {app.name}
-                                      </Text>
-                                      <Text style={{ color: palette.textSecondary, fontSize: 11 }}>
-                                        {app.packageName}
-                                      </Text>
-                                    </View>
-                                    <View
-                                      style={{
-                                        width: 20,
-                                        height: 20,
-                                        borderRadius: 6,
-                                        borderWidth: 2,
-                                        borderColor: isBlocked ? palette.danger : palette.textMuted,
-                                        backgroundColor: isBlocked ? palette.danger : 'transparent',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                      }}
-                                    >
-                                      {isBlocked && (
-                                        <Text
-                                          style={{
-                                            color: '#FFFFFF',
-                                            fontSize: 11,
-                                            fontWeight: '900',
-                                          }}
-                                        >
-                                          ✓
-                                        </Text>
-                                      )}
-                                    </View>
-                                  </Pressable>
-                                );
-                              })}
-                            {apps.filter((app) =>
-                              app.name.toLowerCase().includes(search.toLowerCase()),
-                            ).length === 0 && (
-                              <Text
-                                style={{
-                                  color: palette.textSecondary,
-                                  fontSize: 12,
-                                  textAlign: 'center',
-                                  padding: spacing.md,
-                                }}
-                              >
-                                No apps found.
-                              </Text>
-                            )}
-                          </ScrollView>
-                        )}
-
-                        <Text
-                          style={{
-                            color: palette.textSecondary,
-                            fontSize: 11,
-                            fontStyle: 'italic',
-                          }}
-                        >
-                          Selected: {blockedPackages.length} app(s) to block.
-                        </Text>
-                      </>
-                    )}
-                  </View>
-                )}
-              </View>
-            </Card>
-          )}
 
           {/* Chrome Focus Lock Card */}
           <Card>

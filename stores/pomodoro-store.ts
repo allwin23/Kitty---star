@@ -4,7 +4,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export type PomodoroSessionType = 'focus' | 'short_break' | 'long_break';
 
-interface PomodoroState {
+export const POMODORO_STALE_MS = 2 * 60 * 60 * 1000; // 2 hours
+export const POMODORO_MAX_SESSION_AGE_MS = 4 * 60 * 60 * 1000; // 4 hours
+
+export interface PersistedPomodoroSlice {
   durationMinutes: number;
   timerSeconds: number;
   isRunning: boolean;
@@ -13,9 +16,13 @@ interface PomodoroState {
   selectedTaskId: string | null;
   startedAt: string | null;
   targetEndTime: number | null;
-  isFullScreen: boolean;
   scheduledNotifId: string | null;
   hasAutoOpened: boolean;
+  lastActiveDate: string | null;
+}
+
+interface PomodoroState extends PersistedPomodoroSlice {
+  isFullScreen: boolean;
 
   // Actions
   setDurationMinutes: (mins: number) => void;
@@ -32,6 +39,174 @@ interface PomodoroState {
   setScheduledNotifId: (id: string | null) => void;
   syncBackgroundTime: () => void;
   checkAndLogExpiredTimer: () => Promise<void>;
+}
+
+/** Local calendar date string (YYYY-MM-DD) without external date-fns runtime dependency in store helpers. */
+export function getLocalDateString(nowMs = Date.now()): string {
+  const d = new Date(nowMs);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function getDefaultDurationForType(type: PomodoroSessionType): number {
+  if (type === 'short_break') return 5;
+  if (type === 'long_break') return 15;
+  return 25;
+}
+
+export function sanitizeDurationMinutes(mins: unknown, fallback = 25): number {
+  const n = Number(mins);
+  if (!Number.isFinite(n) || n < 1) return fallback;
+  return Math.min(180, Math.round(n));
+}
+
+export function sanitizeTimerSeconds(secs: unknown, fallbackSeconds: number): number {
+  const n = Number(secs);
+  if (!Number.isFinite(n) || n < 0) return fallbackSeconds;
+  return Math.floor(n);
+}
+
+export function sanitizeSessionType(type: unknown): PomodoroSessionType {
+  if (type === 'focus' || type === 'short_break' || type === 'long_break') {
+    return type;
+  }
+  return 'focus';
+}
+
+/**
+ * Determines whether a persisted Pomodoro session is stale (e.g. left running/paused
+ * days ago, corrupted timestamps, or orphaned without targetEndTime).
+ */
+export function isStalePomodoroSession(
+  state: Partial<PersistedPomodoroSlice>,
+  nowMs = Date.now(),
+): boolean {
+  const today = getLocalDateString(nowMs);
+
+  // 1. Validate targetEndTime if present
+  if (state.targetEndTime !== null && state.targetEndTime !== undefined) {
+    if (!Number.isFinite(state.targetEndTime)) return true;
+    if (nowMs - state.targetEndTime > POMODORO_STALE_MS) return true;
+  }
+
+  // 2. Validate startedAt if present
+  if (state.startedAt !== null && state.startedAt !== undefined) {
+    const startedMs = Date.parse(state.startedAt);
+    if (Number.isNaN(startedMs)) return true;
+    if (nowMs - startedMs > POMODORO_MAX_SESSION_AGE_MS) return true;
+    if (state.isPaused && getLocalDateString(startedMs) !== today) return true;
+  }
+
+  // 3. Running & unpaused without a valid targetEndTime is orphaned/corrupted unless just started
+  if (state.isRunning && !state.isPaused && !state.targetEndTime) {
+    if (!state.startedAt) return true;
+    const startedMs = Date.parse(state.startedAt);
+    if (Number.isNaN(startedMs) || nowMs - startedMs > POMODORO_STALE_MS) return true;
+  }
+
+  // 4. Active session with no startedAt & no targetEndTime is invalid
+  if (state.isRunning && !state.startedAt && !state.targetEndTime) {
+    return true;
+  }
+
+  return false;
+}
+
+/**
+ * Sanitizes and self-heals persisted Pomodoro state on rehydration or date rollover.
+ * Purges zombie timers (>2h expired or from days ago), clears cross-day task IDs,
+ * and replaces any NaN/corrupted numeric fields with safe defaults.
+ */
+export function sanitizePersistedPomodoroState(
+  rawState: Partial<PersistedPomodoroSlice> | undefined,
+  nowMs = Date.now(),
+): PersistedPomodoroSlice & { isFullScreen: false } {
+  const today = getLocalDateString(nowMs);
+  const sessionType = sanitizeSessionType(rawState?.sessionType);
+  const durationMinutes = sanitizeDurationMinutes(
+    rawState?.durationMinutes,
+    getDefaultDurationForType(sessionType),
+  );
+  const defaultSeconds = durationMinutes * 60;
+
+  if (!rawState || isStalePomodoroSession(rawState, nowMs)) {
+    return {
+      durationMinutes,
+      timerSeconds: defaultSeconds,
+      isRunning: false,
+      isPaused: false,
+      sessionType,
+      selectedTaskId: null,
+      startedAt: null,
+      targetEndTime: null,
+      scheduledNotifId: null,
+      hasAutoOpened: false,
+      lastActiveDate: today,
+      isFullScreen: false,
+    };
+  }
+
+  const isRunning = Boolean(rawState.isRunning);
+  const isPaused = isRunning && Boolean(rawState.isPaused);
+  const targetEndTime =
+    isRunning && !isPaused && typeof rawState.targetEndTime === 'number' && Number.isFinite(rawState.targetEndTime)
+      ? rawState.targetEndTime
+      : null;
+
+  let timerSeconds = sanitizeTimerSeconds(rawState.timerSeconds, defaultSeconds);
+  if (isRunning && !isPaused && targetEndTime !== null) {
+    timerSeconds = Math.max(0, Math.ceil((targetEndTime - nowMs) / 1000));
+  } else if (!isRunning) {
+    // Idle timer should never hold 0 or NaN seconds
+    timerSeconds = timerSeconds > 0 ? timerSeconds : defaultSeconds;
+  }
+
+  // Clear selectedTaskId from previous calendar days when no active focus session is running
+  const prevDate = typeof rawState.lastActiveDate === 'string' ? rawState.lastActiveDate : null;
+  const selectedTaskId =
+    !isRunning && prevDate && prevDate !== today
+      ? null
+      : typeof rawState.selectedTaskId === 'string' && rawState.selectedTaskId.length > 0
+        ? rawState.selectedTaskId
+        : null;
+
+  return {
+    durationMinutes,
+    timerSeconds,
+    isRunning,
+    isPaused,
+    sessionType,
+    selectedTaskId,
+    startedAt: typeof rawState.startedAt === 'string' && isRunning ? rawState.startedAt : null,
+    targetEndTime,
+    scheduledNotifId:
+      typeof rawState.scheduledNotifId === 'string' && isRunning ? rawState.scheduledNotifId : null,
+    hasAutoOpened: isRunning ? Boolean(rawState.hasAutoOpened) : false,
+    lastActiveDate: today,
+    isFullScreen: false,
+  };
+}
+
+/**
+ * Validates that a selectedTaskId belongs to the given plan's tasks; if not (e.g., stale
+ * task ID from a previous day), falls back to the first pending or first available task.
+ */
+export function resolvePomodoroTaskId(
+  sessionType: PomodoroSessionType,
+  selectedTaskId: string | null,
+  tasks: { id: string; status?: string }[],
+): string | undefined {
+  if (sessionType !== 'focus') return undefined;
+  if (!Array.isArray(tasks) || tasks.length === 0) return undefined;
+
+  if (selectedTaskId && tasks.some((t) => t.id === selectedTaskId)) {
+    return selectedTaskId;
+  }
+
+  const firstPending = tasks.find((t) => t.status !== 'completed');
+  return firstPending?.id ?? tasks[0]?.id;
 }
 
 const getStorage = () => AsyncStorage;
@@ -52,54 +227,65 @@ export const usePomodoroStore = create<PomodoroState>()(
       isFullScreen: false,
       scheduledNotifId: null,
       hasAutoOpened: false,
+      lastActiveDate: getLocalDateString(),
 
       setDurationMinutes: (mins) =>
         set((state) => {
           if (state.isRunning) return {};
+          const safeMins = sanitizeDurationMinutes(mins, state.durationMinutes);
           return {
-            durationMinutes: mins,
-            timerSeconds: mins * 60,
+            durationMinutes: safeMins,
+            timerSeconds: safeMins * 60,
+            lastActiveDate: getLocalDateString(),
           };
         }),
 
       setSelectedTaskId: (taskId) =>
         set((state) => {
           if (state.isRunning && state.sessionType === 'focus') return {};
-          return { selectedTaskId: taskId };
+          return {
+            selectedTaskId: taskId,
+            lastActiveDate: getLocalDateString(),
+          };
         }),
 
       setSessionType: (type) =>
         set((state) => {
           if (state.isRunning) return {};
-          let defaultMins = 25;
-          if (type === 'short_break') defaultMins = 5;
-          if (type === 'long_break') defaultMins = 15;
+          const safeType = sanitizeSessionType(type);
+          const defaultMins = getDefaultDurationForType(safeType);
 
           return {
-            sessionType: type,
+            sessionType: safeType,
             durationMinutes: defaultMins,
             timerSeconds: defaultMins * 60,
+            lastActiveDate: getLocalDateString(),
           };
         }),
 
       startTimer: () =>
         set((state) => {
           if (state.isRunning) return {};
-          const targetEndTime = Date.now() + state.timerSeconds * 1000;
+          const safeDuration = sanitizeDurationMinutes(state.durationMinutes);
+          const safeSeconds = Math.max(1, sanitizeTimerSeconds(state.timerSeconds, safeDuration * 60));
+          const nowMs = Date.now();
+          const targetEndTime = nowMs + safeSeconds * 1000;
           return {
             isRunning: true,
             isPaused: false,
-            startedAt: new Date().toISOString(),
+            timerSeconds: safeSeconds,
+            startedAt: new Date(nowMs).toISOString(),
             targetEndTime,
             hasAutoOpened: false,
+            lastActiveDate: getLocalDateString(nowMs),
           };
         }),
 
       pauseTimer: () =>
         set((state) => {
           if (!state.isRunning || state.isPaused) return {};
-          let remaining = state.timerSeconds;
-          if (state.targetEndTime) {
+          let remaining = sanitizeTimerSeconds(state.timerSeconds, 0);
+          if (state.targetEndTime && Number.isFinite(state.targetEndTime)) {
             remaining = Math.max(0, Math.ceil((state.targetEndTime - Date.now()) / 1000));
           }
           return {
@@ -112,84 +298,102 @@ export const usePomodoroStore = create<PomodoroState>()(
       resumeTimer: () =>
         set((state) => {
           if (!state.isRunning || !state.isPaused) return {};
-          const targetEndTime = Date.now() + state.timerSeconds * 1000;
+          const safeDuration = sanitizeDurationMinutes(state.durationMinutes);
+          const safeSeconds = Math.max(1, sanitizeTimerSeconds(state.timerSeconds, safeDuration * 60));
+          const nowMs = Date.now();
+          const targetEndTime = nowMs + safeSeconds * 1000;
           return {
             isPaused: false,
+            timerSeconds: safeSeconds,
             targetEndTime,
+            lastActiveDate: getLocalDateString(nowMs),
           };
         }),
 
       resetTimer: () =>
-        set((state) => ({
-          isRunning: false,
-          isPaused: false,
-          timerSeconds: state.durationMinutes * 60,
-          startedAt: null,
-          targetEndTime: null,
-          isFullScreen: false,
-          scheduledNotifId: null,
-          hasAutoOpened: false,
-        })),
-
-      tick: () =>
         set((state) => {
-          if (!state.isRunning || state.isPaused) return {};
-
-          let remaining = state.timerSeconds - 1;
-          if (state.targetEndTime) {
-            remaining = Math.max(0, Math.ceil((state.targetEndTime - Date.now()) / 1000));
-          }
-
-          if (remaining <= 0) {
-            return {
-              timerSeconds: 0,
-              targetEndTime: null,
-            };
-          }
-          return { timerSeconds: remaining };
-        }),
-
-      setTimerSeconds: (seconds) =>
-        set((state) => {
-          if (state.isRunning) return {};
-          return { timerSeconds: seconds };
-        }),
-
-      setFullScreen: (full) => set({ isFullScreen: full }),
-
-      setHasAutoOpened: (autoOpened) => set({ hasAutoOpened: autoOpened }),
-
-      setScheduledNotifId: (id) => set({ scheduledNotifId: id }),
-
-      syncBackgroundTime: () => {
-        const { isRunning, isPaused, targetEndTime, durationMinutes, checkAndLogExpiredTimer } = get();
-        if (isRunning && !isPaused && targetEndTime) {
-          const remaining = Math.max(0, Math.ceil((targetEndTime - Date.now()) / 1000));
-          if (remaining <= 0) {
-            if (!isLoggingExpiredTimer) {
-              void checkAndLogExpiredTimer();
-            }
-          } else {
-            set({ timerSeconds: remaining });
-          }
-        }
-        // Safety: if timer expired while in background, auto-reset to prevent crash loop
-        if (isRunning && !isPaused && !targetEndTime) {
-          set({
+          const safeDuration = sanitizeDurationMinutes(state.durationMinutes);
+          return {
             isRunning: false,
             isPaused: false,
-            timerSeconds: durationMinutes * 60,
+            durationMinutes: safeDuration,
+            timerSeconds: safeDuration * 60,
             startedAt: null,
             targetEndTime: null,
             isFullScreen: false,
             scheduledNotifId: null,
             hasAutoOpened: false,
-          });
+            lastActiveDate: getLocalDateString(),
+          };
+        }),
+
+      tick: () =>
+        set((state) => {
+          if (!state.isRunning || state.isPaused) return {};
+
+          let remaining = sanitizeTimerSeconds(state.timerSeconds, 1) - 1;
+          if (state.targetEndTime && Number.isFinite(state.targetEndTime)) {
+            remaining = Math.max(0, Math.ceil((state.targetEndTime - Date.now()) / 1000));
+          }
+
+          // Keep targetEndTime intact when remaining reaches 0 so staleness checks
+          // still have an anchor timestamp if the OS terminates the app mid-completion.
+          return { timerSeconds: Math.max(0, remaining) };
+        }),
+
+      setTimerSeconds: (seconds) =>
+        set((state) => {
+          if (state.isRunning) return {};
+          const safeDuration = sanitizeDurationMinutes(state.durationMinutes);
+          return { timerSeconds: sanitizeTimerSeconds(seconds, safeDuration * 60) };
+        }),
+
+      setFullScreen: (full) => set({ isFullScreen: Boolean(full) }),
+
+      setHasAutoOpened: (autoOpened) => set({ hasAutoOpened: Boolean(autoOpened) }),
+
+      setScheduledNotifId: (id) => set({ scheduledNotifId: id }),
+
+      syncBackgroundTime: () => {
+        const state = get();
+        const nowMs = Date.now();
+        const today = getLocalDateString(nowMs);
+
+        // Day rollover cleanup for idle state
+        if (!state.isRunning && state.lastActiveDate && state.lastActiveDate !== today) {
+          set({ selectedTaskId: null, lastActiveDate: today });
+          return;
+        }
+
+        // Purge any stale/corrupted running or paused session (>2h expired or from days ago)
+        if (state.isRunning && isStalePomodoroSession(state, nowMs)) {
+          console.log('[PomodoroStore] Purging stale session during syncBackgroundTime');
+          get().resetTimer();
+          set({ selectedTaskId: null });
+          return;
+        }
+
+        if (state.isRunning && !state.isPaused && state.targetEndTime) {
+          const remaining = Math.max(0, Math.ceil((state.targetEndTime - nowMs) / 1000));
+          if (remaining <= 0) {
+            if (!isLoggingExpiredTimer) {
+              void get().checkAndLogExpiredTimer();
+            }
+          } else {
+            set({ timerSeconds: remaining });
+          }
+          return;
+        }
+
+        // Safety: if timer is running & unpaused without targetEndTime and expired/invalid
+        if (state.isRunning && !state.isPaused && !state.targetEndTime) {
+          get().resetTimer();
         }
       },
 
       checkAndLogExpiredTimer: async () => {
         if (isLoggingExpiredTimer) return;
+        const state = get();
         const {
           isRunning,
           isPaused,
@@ -200,34 +404,42 @@ export const usePomodoroStore = create<PomodoroState>()(
           durationMinutes,
           resetTimer,
           scheduledNotifId,
-        } = get();
-        if (!isRunning || isPaused || !targetEndTime) return;
+        } = state;
 
-        const now = Date.now();
-        if (now < targetEndTime) return;
+        if (!isRunning || isPaused) return;
 
-        // Staleness guard: If targetEndTime is older than 2 hours (or from a previous day),
-        // don't attempt to log a zombie session — silently purge and reset.
-        const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
-        if (now - targetEndTime > TWO_HOURS_MS) {
-          console.log('[PomodoroStore] Purging expired stale timer (>2h old)');
+        const nowMs = Date.now();
+
+        // Purge stale or orphaned sessions before attempting any Supabase calls
+        if (isStalePomodoroSession(state, nowMs) || !targetEndTime) {
+          console.log('[PomodoroStore] Purging expired/stale timer');
           resetTimer();
+          set({ selectedTaskId: null });
           return;
         }
 
+        if (nowMs < targetEndTime) return;
+
         isLoggingExpiredTimer = true;
 
-        // Set running state to false and targetEndTime to null immediately to prevent duplicate runs
-        set({
-          isRunning: false,
-          isPaused: false,
-          targetEndTime: null,
-          timerSeconds: 0,
-        });
-
         try {
+          // Wait until auth has finished initializing on cold start (avoid premature Supabase calls)
+          const { useAuthStore } = await import('./auth-store');
+          const auth = useAuthStore.getState();
+          if (auth.loading || !auth.user) {
+            return;
+          }
+
+          // Immediately clear running flags so duplicate triggers cannot fire
+          set({
+            isRunning: false,
+            isPaused: false,
+            targetEndTime: null,
+            timerSeconds: 0,
+          });
+
           const { getCurrentPlan } = await import('@/services/planner-read.service');
-          const { pomodoroService } = await import('@/services/backend');
+          const { pomodoroService, plannerService } = await import('@/services/backend');
           const { todayIso } = await import('@/lib/supabase-helpers');
           const { queryClient } = await import('@/lib/query-client');
           const { queryKeys } = await import('@/lib/query-keys');
@@ -238,20 +450,22 @@ export const usePomodoroStore = create<PomodoroState>()(
           const { Platform } = await import('react-native');
 
           const today = todayIso();
-          let targetPlan = (await getCurrentPlan(today)) as any;
+          let targetPlan = (await getCurrentPlan(today)) as {
+            id: string;
+            status?: string;
+            current_tasks?: { id: string; title: string; status?: string }[];
+          } | null;
 
           if (!targetPlan) {
-            // Try auto-creating today's plan if draft exists
             try {
-              const { plannerService } = await import('@/services/backend');
               await plannerService.createDailyPlans(today);
-              targetPlan = (await getCurrentPlan(today)) as any;
+              targetPlan = (await getCurrentPlan(today)) as typeof targetPlan;
             } catch (e) {
-              // Ignore
+              // Ignore if draft does not exist or day is finalized
             }
           }
 
-          if (!targetPlan) {
+          if (!targetPlan || (targetPlan.status && targetPlan.status !== 'editing' && targetPlan.status !== 'submitted')) {
             console.warn('[PomodoroStore] No active plan found for today.');
             if (scheduledNotifId && Platform.OS !== 'web') {
               try {
@@ -262,31 +476,40 @@ export const usePomodoroStore = create<PomodoroState>()(
             return;
           }
 
-          let finalTaskId = selectedTaskId;
-          if (sessionType === 'focus' && !finalTaskId && targetPlan.current_tasks.length > 0) {
-            const firstTask =
-              targetPlan.current_tasks.find((t: any) => t.status !== 'completed') ||
-              targetPlan.current_tasks[0];
-            if (firstTask) {
-              finalTaskId = firstTask.id;
-              set({ selectedTaskId: finalTaskId });
+          const planTasks = Array.isArray(targetPlan.current_tasks) ? targetPlan.current_tasks : [];
+          const resolvedTaskId = resolvePomodoroTaskId(sessionType, selectedTaskId, planTasks);
+
+          if (sessionType === 'focus' && !resolvedTaskId) {
+            console.warn('[PomodoroStore] Active plan has no tasks; skipping focus log.');
+            if (scheduledNotifId && Platform.OS !== 'web') {
+              try {
+                await Notifications.cancelScheduledNotificationAsync(scheduledNotifId);
+              } catch (e) {}
             }
+            resetTimer();
+            return;
           }
 
-          const loggedDuration = durationMinutes;
-          const pStartedAt = startedAt ?? new Date(now - loggedDuration * 60000).toISOString();
+          if (resolvedTaskId && resolvedTaskId !== selectedTaskId) {
+            set({ selectedTaskId: resolvedTaskId });
+          }
+
+          const loggedDuration = sanitizeDurationMinutes(durationMinutes);
+          const parsedStarted = startedAt ? Date.parse(startedAt) : NaN;
+          const pStartedAt = Number.isNaN(parsedStarted)
+            ? new Date(nowMs - loggedDuration * 60000).toISOString()
+            : new Date(parsedStarted).toISOString();
           const pEndedAt = new Date(targetEndTime).toISOString();
 
           await pomodoroService.complete({
             planId: targetPlan.id,
-            taskId: sessionType === 'focus' ? finalTaskId || targetPlan.current_tasks[0]?.id : undefined,
+            taskId: resolvedTaskId,
             duration: loggedDuration,
             sessionType,
             startedAt: pStartedAt,
             endedAt: pEndedAt,
           });
 
-          // Handle focus sync if enabled
           const isChromeSyncEnabled = useChromeBlockerStore.getState().isChromeSyncEnabled;
           if (sessionType === 'focus' && isChromeSyncEnabled) {
             try {
@@ -296,19 +519,17 @@ export const usePomodoroStore = create<PomodoroState>()(
             }
           }
 
-          // Trigger growth xp
           try {
             useGrowthAnimStore.getState().queuePomodoro();
             useGrowthAnimStore.getState().queueXp(2);
           } catch (e) {}
 
-          // Emit global notification event if possible
           try {
             const { useAuthStore } = await import('./auth-store');
             const user = useAuthStore.getState().user;
             if (user?.id) {
               const { EventBus } = await import('@/features/notifications/event-bus');
-              const activeTask = targetPlan.current_tasks.find((t: any) => t.id === finalTaskId);
+              const activeTask = planTasks.find((t) => t.id === resolvedTaskId);
               EventBus.emit({
                 type: sessionType === 'focus' ? 'SessionEnded' : 'BreakReminder',
                 userId: user.id,
@@ -330,17 +551,12 @@ export const usePomodoroStore = create<PomodoroState>()(
 
           resetTimer();
 
-          // NOTE: Do not call Alert.alert() directly from store to prevent WindowManager BadTokenException on Android
-          // The completion event was dispatched to EventBus for UI handling.
-
-          // Invalidate queries to update tasks list, dashboard, stats, achievements
           void queryClient.invalidateQueries({ queryKey: queryKeys.currentPlan(today) });
           void queryClient.invalidateQueries({ queryKey: queryKeys.partnerPlan(today) });
           void queryClient.invalidateQueries({ queryKey: queryKeys.reports });
           void queryClient.invalidateQueries({ queryKey: queryKeys.userStats });
           void queryClient.invalidateQueries({ queryKey: queryKeys.achievements });
           void queryClient.invalidateQueries({ queryKey: queryKeys.notifications });
-
         } catch (error) {
           console.error('[PomodoroStore] Error auto-logging background pomodoro completion:', error);
           if (scheduledNotifId) {
@@ -360,7 +576,14 @@ export const usePomodoroStore = create<PomodoroState>()(
     }),
     {
       name: 'pomodoro-timer-storage',
+      version: 2,
       storage: createJSONStorage(() => getStorage()),
+      migrate: (persistedState: unknown) => {
+        const sanitized = sanitizePersistedPomodoroState(
+          persistedState as Partial<PersistedPomodoroSlice> | undefined,
+        );
+        return sanitized as unknown as PomodoroState;
+      },
       partialize: (state) => ({
         durationMinutes: state.durationMinutes,
         timerSeconds: state.timerSeconds,
@@ -372,49 +595,13 @@ export const usePomodoroStore = create<PomodoroState>()(
         targetEndTime: state.targetEndTime,
         scheduledNotifId: state.scheduledNotifId,
         hasAutoOpened: state.hasAutoOpened,
+        lastActiveDate: state.lastActiveDate,
       }),
       onRehydrateStorage: () => (state) => {
         if (!state) return;
 
-        const now = Date.now();
-        const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
-
-        // Auto-heal stale sessions (>2h old): Purge zombie state from days ago
-        if (state.targetEndTime && now - state.targetEndTime > TWO_HOURS_MS) {
-          console.log('[PomodoroStore] Rehydrated stale timer (>2h old), auto-healing state...');
-          usePomodoroStore.setState({
-            isRunning: false,
-            isPaused: false,
-            timerSeconds: state.durationMinutes * 60,
-            startedAt: null,
-            targetEndTime: null,
-            isFullScreen: false,
-            scheduledNotifId: null,
-            hasAutoOpened: false,
-          });
-          return;
-        }
-
-        // On app startup: if the persisted state has isRunning=true but timerSeconds<=0,
-        // it means the app was killed mid-session after the timer expired. Log the completed session.
-        if (state.isRunning && state.timerSeconds <= 0) {
-          setTimeout(() => {
-            void usePomodoroStore.getState().checkAndLogExpiredTimer();
-          }, 300);
-          return;
-        }
-
-        // Also check: if targetEndTime is in the past (< 2 hours), compute remaining or log
-        if (state.isRunning && !state.isPaused && state.targetEndTime) {
-          const remaining = Math.max(0, Math.ceil((state.targetEndTime - now) / 1000));
-          if (remaining <= 0) {
-            setTimeout(() => {
-              void usePomodoroStore.getState().checkAndLogExpiredTimer();
-            }, 300);
-          } else {
-            usePomodoroStore.setState({ timerSeconds: remaining });
-          }
-        }
+        const sanitized = sanitizePersistedPomodoroState(state);
+        usePomodoroStore.setState(sanitized);
       },
     },
   ),

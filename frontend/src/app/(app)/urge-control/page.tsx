@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { playChime } from '@/lib/audio';
 import urgeData from '@/data/urge.json';
-import { ShieldAlert, Play, RotateCcw, Sparkles, CheckCircle2 } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import clsx from 'clsx';
 
 export default function UrgeControlPage() {
@@ -76,18 +76,22 @@ export default function UrgeControlPage() {
         />
 
         {/* Main Dice Roller Stage */}
-        <Card className="p-8 text-center space-y-6 bg-white/95">
-          <div className="space-y-2">
+        <Card className="p-8 text-center space-y-6">
+          <div className="space-y-3">
             <div
               className={clsx(
-                'w-20 h-20 rounded-[24px] bg-gradient-to-tr from-[#C73A57] to-[#E84D72] text-white text-4xl flex items-center justify-center mx-auto shadow-lg cursor-pointer select-none transition-transform',
+                'w-20 h-20 rounded-[20px] neu-raised-sm neu-lift text-4xl flex items-center justify-center mx-auto cursor-pointer select-none transition-transform',
                 isRolling && 'animate-spin'
               )}
+              style={{
+                backgroundColor: 'var(--accent-secondary)',
+                color: 'var(--sidebar-text)',
+              }}
               onClick={handleRollDice}
             >
               🎲
             </div>
-            <p className="text-xs font-bold text-[#66545B]">
+            <p className="text-xs font-semibold text-[var(--text-muted)]">
               Feeling an urge to procrastinate or scroll? Roll the dice!
             </p>
           </div>
@@ -98,23 +102,23 @@ export default function UrgeControlPage() {
 
           {/* Selected Micro-Action */}
           {selectedActivity && (
-            <div className="p-6 rounded-[22px] bg-[#FFF3F5] border border-[#FAD7E0] space-y-4 animate-in fade-in duration-200 text-left">
+            <div className="p-6 rounded-[18px] neu-well space-y-4 neu-fade-up text-left">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-black uppercase tracking-wider text-[#C73A57]">
+                <span className="micro-label text-[var(--accent-secondary)]">
                   {selectedActivity.focus}
                 </span>
-                <span className="text-xs font-bold text-[#66545B]">
+                <span className="text-xs font-bold text-[var(--text-muted)] tabular">
                   {selectedActivity.duration_minutes} min reset
                 </span>
               </div>
 
-              <h3 className="text-base sm:text-lg font-black text-[#2A1D22] font-heading italic">
+              <h3 className="text-base sm:text-lg font-bold text-[var(--text-primary)] font-heading leading-snug">
                 {selectedActivity.activity}
               </h3>
 
               {/* Countdown Timer */}
-              <div className="flex items-center justify-between pt-2 border-t border-[#FFE4EB]">
-                <span className="text-3xl font-black font-mono text-[#C73A57]">
+              <div className="flex items-center justify-between pt-3 border-t border-[var(--border-hairline)]">
+                <span className="text-3xl font-bold font-mono tabular text-[var(--accent-primary-text)]">
                   {timeFormatted}
                 </span>
 
@@ -129,6 +133,7 @@ export default function UrgeControlPage() {
                   <Button
                     size="sm"
                     variant="secondary"
+                    aria-label="Reset activity timer"
                     onClick={() => {
                       setTimerActive(false);
                       setTimerSeconds(selectedActivity.duration_minutes * 60);
@@ -143,7 +148,7 @@ export default function UrgeControlPage() {
 
           {/* Psychology Quote */}
           {quote && (
-            <p className="text-xs italic text-[#66545B] max-w-md mx-auto pt-2">
+            <p className="text-xs italic text-[var(--text-muted)] max-w-md mx-auto pt-2 leading-relaxed">
               &quot;{quote}&quot;
             </p>
           )}

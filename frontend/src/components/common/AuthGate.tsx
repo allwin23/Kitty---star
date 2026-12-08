@@ -3,6 +3,7 @@ import React, { useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuthStore } from '@/stores';
 import { Loading } from '@/components/ui/Loading';
+import { CherryBackground } from '@/components/ui/CherryBackground';
 
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -53,8 +54,11 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F63E5F]">
-        <Loading message="Starting StudyPartner…" />
+      <div className="min-h-screen flex items-center justify-center relative">
+        <CherryBackground />
+        <div className="relative z-10">
+          <Loading message="Starting StudyPartner…" />
+        </div>
       </div>
     );
   }

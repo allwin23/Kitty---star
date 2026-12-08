@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores';
 import { Loading } from '@/components/ui/Loading';
+import { CherryBackground } from '@/components/ui/CherryBackground';
 
 export default function RootPage() {
   const router = useRouter();
@@ -19,8 +20,11 @@ export default function RootPage() {
   }, [session, loading, router]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F63E5F]">
-      <Loading message="Entering Study Space…" />
+    <div className="min-h-screen flex items-center justify-center relative">
+      <CherryBackground />
+      <div className="relative z-10">
+        <Loading message="Entering Study Space…" />
+      </div>
     </div>
   );
 }

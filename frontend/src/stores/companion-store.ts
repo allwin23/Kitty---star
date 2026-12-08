@@ -1,119 +1,136 @@
 import { create } from 'zustand';
+import urgeData from '../data/urge.json';
+import {
+  CAT_SCENARIOS,
+  DYNAMIC_IDLE_POOL,
+  getDefaultTimeBasedScenario,
+  isRoutineValid,
+  resolveCompanionEvent,
+  type CompanionScenario,
+  type CompanionTag,
+} from './companion-scenarios';
 
-export interface CompanionScenario {
-  id: string;
-  tag: '[TOOL]' | '[NOTIFICATION]' | '[PARTNER]' | '[ROUTINE]' | '[IDLE]';
-  headline: string;
-  subtext: string;
-  imageSrc: string;
-  emotion: 'happy' | 'focused' | 'proud' | 'sleepy' | 'strict';
-}
+export { type CompanionScenario, type CompanionTag };
 
-const DEFAULT_SCENARIOS: CompanionScenario[] = [
-  {
-    id: 'welcome-cat',
-    tag: '[ROUTINE]',
-    headline: 'Welcome back to StudyPartner!',
-    subtext: 'Kitty is ready to study with you today. What are your focus goals?',
-    imageSrc: '/assets/images/companion/cat_studying_pomodoro.png',
-    emotion: 'happy',
-  },
-  {
-    id: 'focus-cat',
-    tag: '[TOOL]',
-    headline: 'Deep Work Session',
-    subtext: 'Time to put distractions aside and lock in for a 25-minute Pomodoro sprint.',
-    imageSrc: '/assets/images/companion/Screenshot 2026-08-01 174940.png',
-    emotion: 'focused',
-  },
-  {
-    id: 'partner-cat',
-    tag: '[PARTNER]',
-    headline: 'Partner Accountability Check',
-    subtext: 'Study together, submit your daily evidence, and keep the streak burning!',
-    imageSrc: '/assets/images/companion/Screenshot 2026-08-01 175031.png',
-    emotion: 'proud',
-  },
-  {
-    id: 'hydration-cat',
-    tag: '[ROUTINE]',
-    headline: 'Hydration Reminder',
-    subtext: 'Stay hydrated while you study. Log your water intake to keep your mind energized.',
-    imageSrc: '/assets/images/companion/Screenshot 2026-08-01 174946.png',
-    emotion: 'happy',
-  },
-  {
-    id: 'flashcard-cat',
-    tag: '[TOOL]',
-    headline: 'Spaced Repetition SM-2',
-    subtext: 'Quick flashcard revisions solidify memories right before you forget them.',
-    imageSrc: '/assets/images/companion/Screenshot 2026-08-01 175012.png',
-    emotion: 'focused',
-  },
-  {
-    id: 'writing-cat',
-    tag: '[TOOL]',
-    headline: 'Daily English & AI Writing',
-    subtext: 'Practice grammar quizzes and write sample essays evaluated by Gemini AI.',
-    imageSrc: '/assets/images/companion/Screenshot 2026-08-01 174956.png',
-    emotion: 'happy',
-  },
-  {
-    id: 'practice-cat',
-    tag: '[TOOL]',
-    headline: 'PYQ Mock Exams',
-    subtext: 'Timed previous year question simulations give you genuine exam stamina.',
-    imageSrc: '/assets/images/companion/Screenshot 2026-08-01 175001.png',
-    emotion: 'strict',
-  },
-  {
-    id: 'urge-cat',
-    tag: '[ROUTINE]',
-    headline: 'Dopamine Detox & Urge Control',
-    subtext: 'Feeling distracted? Roll the 3D dice for a quick reset exercise.',
-    imageSrc: '/assets/images/companion/Screenshot 2026-08-01 180447.png',
-    emotion: 'happy',
-  },
-];
-
-interface CompanionStore {
+interface CompanionQueueStore {
   activeScenario: CompanionScenario;
-  scenarioIndex: number;
-  scenarios: CompanionScenario[];
+  queue: CompanionScenario[];
+  idleIndex: number;
+
+  /** Push a companion action/event into the queue (swaps immediately if idle/routine) */
+  enqueueEvent: (eventType: string, customText?: { headline?: string; subtext?: string }) => void;
+
+  /** Dequeue next valid scenario, or rotate time-based routine / idle tips when empty */
   nextScenario: () => void;
-  prevScenario: () => void;
-  setScenarioByTag: (tag: CompanionScenario['tag']) => void;
+
+  /** Clear queued events and return to ambient time-based state */
+  clearQueue: () => void;
 }
 
-export const useCompanionStore = create<CompanionStore>((set, get) => ({
-  activeScenario: DEFAULT_SCENARIOS[0],
-  scenarioIndex: 0,
-  scenarios: DEFAULT_SCENARIOS,
+const MOTIVATION_QUOTES = Array.isArray(urgeData.motivation_quotes)
+  ? urgeData.motivation_quotes
+  : [];
+
+export const useCompanionStore = create<CompanionQueueStore>((set, get) => ({
+  activeScenario: getDefaultTimeBasedScenario(new Date().getHours(), MOTIVATION_QUOTES),
+  queue: [],
+  idleIndex: 0,
+
+  enqueueEvent: (eventType, customText) => {
+    const scenario = resolveCompanionEvent(eventType, customText);
+
+    // Discard expired time-window routine items
+    if (scenario.tag === '[ROUTINE]' && !isRoutineValid(scenario)) {
+      return;
+    }
+
+    set((state) => {
+      // Immediately replace ambient idle/routine with active tool/partner/notification event
+      if (state.activeScenario.tag === '[IDLE]' || state.activeScenario.tag === '[ROUTINE]') {
+        return { activeScenario: scenario };
+      }
+
+      // Avoid stacking identical consecutive active/queued events
+      const lastInQueue = state.queue[state.queue.length - 1];
+      if (
+        (lastInQueue && lastInQueue.eventType === scenario.eventType && lastInQueue.subtext === scenario.subtext) ||
+        (state.queue.length === 0 &&
+          state.activeScenario.eventType === scenario.eventType &&
+          state.activeScenario.subtext === scenario.subtext)
+      ) {
+        return {};
+      }
+
+      return { queue: [...state.queue, scenario] };
+    });
+  },
 
   nextScenario: () => {
-    const { scenarios, scenarioIndex } = get();
-    const nextIdx = (scenarioIndex + 1) % scenarios.length;
-    set({
-      scenarioIndex: nextIdx,
-      activeScenario: scenarios[nextIdx],
-    });
-  },
+    const { queue, idleIndex } = get();
+    if (queue.length === 0) {
+      const currentHour = new Date().getHours();
+      const routine = getDefaultTimeBasedScenario(currentHour, MOTIVATION_QUOTES);
+      if (routine.tag === '[ROUTINE]') {
+        set({ activeScenario: routine });
+        return;
+      }
 
-  prevScenario: () => {
-    const { scenarios, scenarioIndex } = get();
-    const prevIdx = (scenarioIndex - 1 + scenarios.length) % scenarios.length;
-    set({
-      scenarioIndex: prevIdx,
-      activeScenario: scenarios[prevIdx],
-    });
-  },
+      const template = DYNAMIC_IDLE_POOL[idleIndex % DYNAMIC_IDLE_POOL.length];
+      const quote =
+        MOTIVATION_QUOTES.length > 0
+          ? MOTIVATION_QUOTES[Math.floor(Math.random() * MOTIVATION_QUOTES.length)]
+          : template.subtext;
 
-  setScenarioByTag: (tag) => {
-    const { scenarios } = get();
-    const match = scenarios.find((s) => s.tag === tag);
-    if (match) {
-      const idx = scenarios.indexOf(match);
-      set({ activeScenario: match, scenarioIndex: idx });
+      set({
+        activeScenario: {
+          ...template,
+          subtext: quote,
+        },
+        idleIndex: (idleIndex + 1) % DYNAMIC_IDLE_POOL.length,
+      });
+      return;
+    }
+
+    // Pop next non-expired scenario from queue
+    let nextIdx = 0;
+    while (nextIdx < queue.length) {
+      const candidate = queue[nextIdx];
+      if (candidate.tag === '[ROUTINE]' && !isRoutineValid(candidate)) {
+        nextIdx += 1;
+      } else {
+        break;
+      }
+    }
+
+    if (nextIdx >= queue.length) {
+      set({
+        queue: [],
+        activeScenario: getDefaultTimeBasedScenario(new Date().getHours(), MOTIVATION_QUOTES),
+      });
+    } else {
+      set({
+        activeScenario: queue[nextIdx],
+        queue: queue.slice(nextIdx + 1),
+      });
     }
   },
+
+  clearQueue: () => {
+    set({
+      queue: [],
+      activeScenario: getDefaultTimeBasedScenario(new Date().getHours(), MOTIVATION_QUOTES),
+    });
+  },
 }));
+
+/** Lightweight event emitter helper matching Expo CompanionBus.emit behavior */
+export function emitCompanionEvent(
+  eventType: keyof typeof CAT_SCENARIOS | string,
+  customText?: { headline?: string; subtext?: string },
+): void {
+  try {
+    useCompanionStore.getState().enqueueEvent(eventType, customText);
+  } catch (err) {
+    console.warn('[CompanionStore] Event enqueue warning:', err);
+  }
+}

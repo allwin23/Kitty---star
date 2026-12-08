@@ -92,14 +92,6 @@ export const plannerService = {
     return throwIfError(data, error);
   },
 
-  async toggleTask(taskId: string, completed: boolean) {
-    const { data, error } = await supabase.rpc('toggle_task_completion' as any, {
-      p_task_id: taskId,
-      p_completed: completed,
-    });
-    return throwIfError(data, error);
-  },
-
   async addTask(task: CurrentTaskInput) {
     const { data, error } = await supabase.from('current_tasks').insert(task).select().single();
     return throwIfError(data, error);
