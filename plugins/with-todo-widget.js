@@ -489,8 +489,8 @@ class TodoWidgetProvider : AppWidgetProvider() {
 
 const XML_STRINGS = `<?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="todo_widget_name">Today\'s To-Do &amp; Focus</string>
-  <string name="todo_widget_description">Top tasks from today\'s plan with instant Full-Screen Pomodoro launch.</string>
+  <string name="todo_widget_name">Today\\'s To-Do &amp; Focus</string>
+  <string name="todo_widget_description">Top tasks from today\\'s plan with instant Full-Screen Pomodoro launch.</string>
 </resources>
 `;
 
