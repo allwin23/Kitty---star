@@ -43,3 +43,9 @@ yarn-error.*
 
 supabase/.temp
 needed thing/
+*.apk
+frontend/out/
+android-timer23/.gradle/
+android-timer23/build/
+android-timer23/app/build/
+android-timer23/app/src/main/assets/web/

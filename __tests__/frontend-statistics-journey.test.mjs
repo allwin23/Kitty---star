@@ -222,7 +222,7 @@ test('Tools page offers Adding Widget for mobile home screen without left-edge d
   assert.ok(!appShell.includes('LeftEdgeTodoWidget'), 'AppShell must not pin any widget to the left edge');
   assert.ok(!profilePage.includes('Left Edge'), 'Tools/Settings Adding Widget must target mobile home screen, not left edge');
   assert.ok(profilePage.includes('Adding Widget') && profilePage.includes('beforeinstallprompt') && profilePage.includes('/pomodoro?taskId='), 'Tools page must provide Adding Widget for mobile home screen and per-task Pomodoro launch');
-  assert.ok(manifest.includes('/pomodoro?autoStart=1&fullScreen=1'), 'Web manifest must configure mobile home screen focus shortcut');
+  assert.ok(manifest.includes('/pomodoro/?autoStart=1&fullScreen=1'), 'Web manifest must configure mobile home screen focus shortcut');
   assert.ok(pomodoroPage.includes('SwissPomodoroTakeover') && pomodoroPage.includes('resolveWebWidgetPomodoroLaunch'), 'Web Pomodoro page must render SwissPomodoroTakeover and resolve widget task params');
   assert.ok(swissTakeover.includes('#F5F3EE') && swissTakeover.includes('#111111') && swissTakeover.includes('#D92B2B'), 'Web full-screen takeover must use Classic Swiss Paper Editorial design');
   assert.ok(expoPomodoro.includes('#F5F3EE') && expoPomodoro.includes('#111111') && expoPomodoro.includes('#D92B2B'), 'Expo full-screen Modal must also use Classic Swiss Paper Editorial design');
@@ -245,4 +245,18 @@ test('Expo mobile app mirrors Coastal Ocean & Buttercream theme, 5th Tools tab w
   assert.ok(profile.includes('Adding Widget') && profile.includes('requestPinTodoWidget'), 'Expo Tools tab must expose Adding Widget for Android home screen');
   assert.ok(!stats.includes('#f97316') || !stats.includes('bg-[var(--accent-tertiary)]'), 'Expo stats toggles use ocean/buttercream');
   assert.ok(stats.includes('#064D6B') && stats.includes('#FFF6DC'), 'Expo stats toggles must use coastal ocean tray and light-beige active pill');
+});
+
+test('Timer23 Android APK shell wraps Next.js static export with WebViewAssetLoader and native home-screen widget bridge', () => {
+  const nextConfig = readRel('frontend', 'next.config.mjs');
+  const bridge = readRel('frontend', 'src', 'lib', 'android-widget-bridge.ts');
+  const stringsXml = readRel('android-timer23', 'app', 'src', 'main', 'res', 'values', 'strings.xml');
+  const mainActivity = readRel('android-timer23', 'app', 'src', 'main', 'java', 'com', 'studypartner', 'timer23', 'MainActivity.kt');
+  const widgetProvider = readRel('android-timer23', 'app', 'src', 'main', 'java', 'com', 'studypartner', 'timer23', 'TodoWidgetProvider.kt');
+
+  assert.ok(nextConfig.includes("output: 'export'") && nextConfig.includes('trailingSlash: true'), 'Next.js must export statically for Timer23 Android bundling');
+  assert.ok(bridge.includes('Timer23Android') && bridge.includes('requestAndroidPinWidget'), 'Frontend must bridge native Android widget pin and sync');
+  assert.ok(stringsXml.includes('<string name="app_name">Timer23</string>'), 'Android app name must be Timer23');
+  assert.ok(mainActivity.includes('Timer23AndroidBridge') && mainActivity.includes('timer23'), 'MainActivity must serve static Next.js assets and handle timer23:// widget deep links');
+  assert.ok(widgetProvider.includes('timer23://pomodoro?taskId=') && widgetProvider.includes('fullScreen=1'), 'Widget provider must deep-link tapped tasks straight into Swiss full-screen Pomodoro');
 });

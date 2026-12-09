@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Timer23</string>
+    <string name="todo_widget_name">Timer23 To-Do &amp; Focus</string>
+    <string name="todo_widget_description">Top tasks from today\'s plan with instant Swiss Full-Screen Pomodoro launch.</string>
+</resources>

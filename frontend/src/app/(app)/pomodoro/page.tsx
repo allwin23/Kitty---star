@@ -29,6 +29,10 @@ import {
   isScreenWakeLockActive,
 } from '@/lib/wake-lock';
 import {
+  setNativeScreenKeepAwake,
+  syncAndroidWidgetTasks,
+} from '@/lib/android-widget-bridge';
+import {
   Play,
   Pause,
   RotateCcw,
@@ -226,6 +230,12 @@ export default function PomodoroPage() {
     0,
   );
 
+  // Keep Android home-screen widget synced with today's tasks
+  useEffect(() => {
+    if (!currentPlan) return;
+    void syncAndroidWidgetTasks(tasks, today);
+  }, [currentPlan, tasks, today]);
+
   // Clear stale or completed selectedTaskId when idle
   useEffect(() => {
     if (!currentPlan) return;
@@ -279,18 +289,19 @@ export default function PomodoroPage() {
     if (typeof document === 'undefined') return;
     if (isRunning) {
       const modeLabel = sessionType === 'focus' ? 'Focus' : 'Break';
-      document.title = `${timeFormatted} • ${modeLabel} — Kitty & Star`;
+      document.title = `${timeFormatted} • ${modeLabel} — Timer23`;
     } else {
-      document.title = 'Kitty & Star — StudyPartner';
+      document.title = 'Timer23 — StudyPartner';
     }
     return () => {
-      document.title = 'Kitty & Star — StudyPartner';
+      document.title = 'Timer23 — StudyPartner';
     };
   }, [isRunning, timeFormatted, sessionType]);
 
   // Keep phone/screen awake whenever Full-Screen Immersion Mode is active or timer is running
   const keepAwakeNeeded = shouldKeepScreenAwake({ isFullScreen, isRunning, isPaused });
   useEffect(() => {
+    setNativeScreenKeepAwake(keepAwakeNeeded);
     if (typeof document === 'undefined') return;
     let cancelled = false;
 

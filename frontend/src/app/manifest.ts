@@ -1,11 +1,13 @@
 import type { MetadataRoute } from 'next';
 
+export const dynamic = 'force-static';
+
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Kitty & Star — StudyPartner',
-    short_name: 'Kitty & Star',
+    name: 'Timer23',
+    short_name: 'Timer23',
     description: 'Daily To-Do & Swiss Focus Pomodoro Study Companion',
-    start_url: '/home',
+    start_url: '/home/',
     display: 'standalone',
     background_color: '#086288',
     theme_color: '#086288',
@@ -20,7 +22,7 @@ export default function manifest(): MetadataRoute.Manifest {
       {
         name: 'Quick Swiss Focus',
         short_name: 'Focus Now',
-        url: '/pomodoro?autoStart=1&fullScreen=1',
+        url: '/pomodoro/?autoStart=1&fullScreen=1',
       },
     ],
   };
