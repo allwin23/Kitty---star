@@ -2,7 +2,7 @@
   "expo": {
     "name": "Timer23",
     "slug": "kitty-and-the-star",
-    "version": "1.0.0",
+    "version": "2.5.0",
     "orientation": "portrait",
     "scheme": "studypartner",
     "icon": "./assets/icon.png",
@@ -11,7 +11,8 @@
       "supportsTablet": true
     },
     "android": {
-      "package": "com.studypartner.app",
+      "package": "com.timer23.studyapp",
+      "versionCode": 250,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",

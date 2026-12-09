@@ -154,7 +154,7 @@ import android.graphics.Paint
 import android.net.Uri
 import android.view.View
 import android.widget.RemoteViews
-import com.studypartner.app.R
+import __APP_R_PACKAGE__.R
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.OutputStreamWriter
@@ -785,13 +785,17 @@ function withTodoWidgetFiles(config) {
   return withDangerousMod(config, [
     'android',
     async (cfg) => {
+      const appPkg = cfg.android?.package || 'com.studypartner.app';
       const mainDir = path.join(cfg.modRequest.platformProjectRoot, 'app', 'src', 'main');
       const widgetJavaDir = path.join(mainDir, 'java', 'com', 'studypartner', 'app', 'widget');
       const resDir = path.join(mainDir, 'res');
 
       writeFileIfChanged(path.join(widgetJavaDir, 'TodoWidgetPackage.kt'), TODO_WIDGET_PACKAGE_KT);
       writeFileIfChanged(path.join(widgetJavaDir, 'TodoWidgetModule.kt'), TODO_WIDGET_MODULE_KT);
-      writeFileIfChanged(path.join(widgetJavaDir, 'TodoWidgetProvider.kt'), TODO_WIDGET_PROVIDER_KT);
+      writeFileIfChanged(
+        path.join(widgetJavaDir, 'TodoWidgetProvider.kt'),
+        TODO_WIDGET_PROVIDER_KT.replace('__APP_R_PACKAGE__', appPkg),
+      );
 
       writeFileIfChanged(path.join(resDir, 'values', 'widget_strings.xml'), XML_STRINGS);
       writeFileIfChanged(path.join(resDir, 'xml', 'todo_widget_info.xml'), XML_WIDGET_INFO);

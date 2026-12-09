@@ -125,9 +125,17 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [
         {
-          flexDirection: 'row' as const,
-          alignItems: 'center' as const,
-          justifyContent: 'center' as const,
+          opacity: disabled ? 0.55 : pressed ? 0.88 : 1,
+          transform: [{ scale: pressed && !disabled ? 0.97 : 1 }],
+        },
+        style,
+      ]}
+    >
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
           borderRadius: 20,
           backgroundColor: bg,
           borderColor: borderClr,
@@ -135,31 +143,28 @@ export function Button({
           elevation: elev,
           paddingVertical: pV,
           paddingHorizontal: pH,
-          opacity: disabled ? 0.55 : pressed ? 0.88 : 1,
-          transform: [{ scale: pressed && !disabled ? 0.97 : 1 }],
-        },
-        style,
-      ]}
-    >
-      {typeof children === 'string' || typeof children === 'number' ? (
-        <Text
-          style={[
-            {
-              color: textClr,
-              fontWeight: textWt,
-              fontSize: fSize,
-              lineHeight: lHeight,
-              letterSpacing: 0.2,
-              textAlign: 'center' as const,
-            },
-            textStyle,
-          ]}
-        >
-          {children}
-        </Text>
-      ) : (
-        children
-      )}
+        }}
+      >
+        {typeof children === 'string' || typeof children === 'number' ? (
+          <Text
+            style={[
+              {
+                color: textClr,
+                fontWeight: textWt,
+                fontSize: fSize,
+                lineHeight: lHeight,
+                letterSpacing: 0.2,
+                textAlign: 'center',
+              },
+              textStyle,
+            ]}
+          >
+            {children}
+          </Text>
+        ) : (
+          children
+        )}
+      </View>
     </Pressable>
   );
 }

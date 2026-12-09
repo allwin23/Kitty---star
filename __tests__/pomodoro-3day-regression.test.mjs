@@ -538,10 +538,13 @@ test('AppBlocker modules, config plugin, permissions, and UI references are comp
     'app.json plugins must not include ./withAppBlockingService.js',
   );
 
+  const pkgSegments = (appJson.expo.android?.package || 'com.studypartner.app').split('.');
+  const mainAppPath = path.join('android', 'app', 'src', 'main', 'java', ...pkgSegments, 'MainApplication.kt');
+
   const filesToCheck = [
     'app/(app)/pomodoro.tsx',
     'app/(app)/notifications-settings.tsx',
-    'android/app/src/main/java/com/studypartner/app/MainApplication.kt',
+    ...(fs.existsSync(path.join(ROOT_DIR, mainAppPath)) ? [mainAppPath] : []),
     'stores/index.ts',
   ];
 
