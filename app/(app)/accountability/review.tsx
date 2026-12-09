@@ -280,8 +280,8 @@ export default function ReviewScreen() {
               {submission.status === 'pending' ? (
                 <View
                   style={{
-                    backgroundColor: 'rgba(232, 77, 114, 0.12)',
-                    borderColor: 'rgba(232, 77, 114, 0.30)',
+                    backgroundColor: 'rgba(8, 98, 136, 0.12)',
+                    borderColor: 'rgba(8, 98, 136, 0.30)',
                     borderWidth: 1,
                     borderRadius: radius.md,
                     paddingHorizontal: 12,
@@ -358,7 +358,7 @@ export default function ReviewScreen() {
                     key={t.id}
                     style={{
                       borderBottomWidth: 1,
-                      borderBottomColor: 'rgba(250, 215, 224, 0.60)',
+                      borderBottomColor: 'rgba(242, 223, 172, 0.60)',
                       paddingVertical: 6,
                     }}
                   >
@@ -398,7 +398,7 @@ export default function ReviewScreen() {
                       key={task.id}
                       style={{
                         backgroundColor: 'rgba(255, 255, 255, 0.70)',
-                        borderColor: 'rgba(250, 215, 224, 0.90)',
+                        borderColor: 'rgba(242, 223, 172, 0.90)',
                         borderRadius: radius.md,
                         borderWidth: 1.5,
                         padding: spacing.sm,
@@ -412,7 +412,7 @@ export default function ReviewScreen() {
                             height: 20,
                             borderRadius: 4,
                             borderWidth: 2,
-                            borderColor: isDone ? palette.cherryBloom : 'rgba(232, 77, 114, 0.35)',
+                            borderColor: isDone ? palette.cherryBloom : 'rgba(8, 98, 136, 0.35)',
                             backgroundColor: isDone ? palette.cherryBloom : 'transparent',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -477,7 +477,7 @@ export default function ReviewScreen() {
                                         height: 64,
                                         borderRadius: 8,
                                         borderWidth: 1,
-                                        borderColor: 'rgba(250, 215, 224, 0.90)',
+                                        borderColor: 'rgba(242, 223, 172, 0.90)',
                                       }}
                                     />
                                   ) : (
@@ -588,8 +588,8 @@ export default function ReviewScreen() {
                     </Text>
                     <TextInput
                       style={{
-                        backgroundColor: 'rgba(255, 243, 245, 0.85)',
-                        borderColor: 'rgba(250, 215, 224, 0.90)',
+                        backgroundColor: 'rgba(255, 246, 220, 0.85)',
+                        borderColor: 'rgba(242, 223, 172, 0.90)',
                         borderRadius: radius.input,
                         borderWidth: 1.5,
                         color: palette.textPrimary,
@@ -638,7 +638,7 @@ export default function ReviewScreen() {
                       disabled={reviewMutation.isPending}
                       style={{
                         flex: 1,
-                        backgroundColor: 'rgba(217, 76, 97, 0.15)',
+                        backgroundColor: 'rgba(8, 98, 136, 0.15)',
                         borderColor: palette.danger,
                         borderWidth: 1,
                         borderRadius: radius.button,
@@ -679,8 +679,8 @@ export default function ReviewScreen() {
 
 const styles = {
   pinkGlassCard: {
-    backgroundColor: 'rgba(255, 243, 245, 0.85)',
-    borderColor: 'rgba(250, 215, 224, 0.90)',
+    backgroundColor: 'rgba(255, 246, 220, 0.85)',
+    borderColor: 'rgba(242, 223, 172, 0.90)',
     borderRadius: 24,
     padding: spacing.md,
   },

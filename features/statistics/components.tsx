@@ -52,12 +52,12 @@ export function PartnerToggle({ viewingPartner, hasPartner, onToggle }: PartnerT
     <View
       style={{
         flexDirection: 'row',
-        backgroundColor: palette.surface,
+        backgroundColor: '#064D6B',
         borderRadius: radius.full,
         borderWidth: 1,
-        borderColor: palette.border,
-        padding: 3,
-        gap: 2,
+        borderColor: 'rgba(255, 239, 196, 0.20)',
+        padding: 4,
+        gap: 4,
       }}
     >
       {options.map((opt) => {
@@ -69,19 +69,19 @@ export function PartnerToggle({ viewingPartner, hasPartner, onToggle }: PartnerT
             onPress={() => !disabled && onToggle(opt.value)}
             style={{
               flex: 1,
-              paddingVertical: spacing.xs,
+              paddingVertical: 7,
               paddingHorizontal: spacing.sm,
               borderRadius: radius.full,
               alignItems: 'center',
-              backgroundColor: active ? palette.primary : 'transparent',
+              backgroundColor: active ? '#FFF6DC' : 'transparent',
               opacity: disabled ? 0.4 : 1,
             }}
           >
             <Text
               style={{
-                fontSize: 13,
-                fontWeight: '600',
-                color: active ? palette.primaryText : palette.mutedText,
+                fontSize: 12,
+                fontWeight: '800',
+                color: active ? '#086288' : '#FFEFC4',
               }}
             >
               {opt.label}
@@ -108,9 +108,18 @@ const TIME_FILTERS: { label: string; value: TimeFilter }[] = [
 ];
 
 export function TimeFilterBar({ value, onChange }: TimeFilterBarProps) {
-  const palette = usePalette();
   return (
-    <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        backgroundColor: '#064D6B',
+        borderRadius: 16,
+        borderWidth: 1,
+        borderColor: 'rgba(255, 239, 196, 0.20)',
+        padding: 5,
+        gap: 5,
+      }}
+    >
       {TIME_FILTERS.map((f) => {
         const active = f.value === value;
         return (
@@ -119,19 +128,17 @@ export function TimeFilterBar({ value, onChange }: TimeFilterBarProps) {
             onPress={() => onChange(f.value)}
             style={{
               flex: 1,
-              paddingVertical: 6,
-              borderRadius: radius.md,
+              paddingVertical: 7,
+              borderRadius: 12,
               alignItems: 'center',
-              backgroundColor: active ? palette.primary : palette.surface,
-              borderWidth: 1,
-              borderColor: active ? palette.primary : palette.border,
+              backgroundColor: active ? '#FFF6DC' : 'transparent',
             }}
           >
             <Text
               style={{
                 fontSize: 12,
-                fontWeight: active ? '700' : '500',
-                color: active ? palette.primaryText : palette.mutedText,
+                fontWeight: active ? '800' : '600',
+                color: active ? '#086288' : '#FFEFC4',
               }}
             >
               {f.label}
@@ -319,7 +326,7 @@ export function OverviewSection({
       value: (displayMinutes / 60).toFixed(1),
       emoji: '🕐',
     },
-    { label: 'Pomodoros', value: displayPomodoros, emoji: '🍅' },
+    { label: 'Focus Time', value: `${(displayMinutes / 60).toFixed(1)}h`, emoji: '🕐' },
     {
       label: 'Current Streak',
       value: `${userStats.current_streak}d`,
@@ -429,24 +436,23 @@ export interface PomodoroSectionProps {
 }
 
 export function PomodoroSection({ stats, isLoading, error, onRetry }: PomodoroSectionProps) {
-  if (isLoading && !stats) return <StatisticsSection title="Pomodoro" emoji="🍅" isLoading />;
+  if (isLoading && !stats) return <StatisticsSection title="Focus Hours" emoji="⏱️" isLoading />;
   if (error && !stats)
-    return <StatisticsSection title="Pomodoro" emoji="🍅" error={error} onRetry={onRetry} />;
-  if (!stats || stats.pomodorosCompleted === 0) {
+    return <StatisticsSection title="Focus Hours" emoji="⏱️" error={error} onRetry={onRetry} />;
+  if (!stats || stats.focusMinutes === 0) {
     return (
-      <StatisticsSection title="Pomodoro" emoji="🍅">
+      <StatisticsSection title="Focus Hours" emoji="⏱️">
         <EmptyState
-          title="No sessions yet"
-          description="Complete a Pomodoro session to see stats."
+          title="No focus hours yet"
+          description="Complete a focus session to log hours."
         />
       </StatisticsSection>
     );
   }
 
   const metrics = [
-    { label: 'Completed', value: stats.pomodorosCompleted, emoji: '🍅' },
-    { label: 'Focus Time', value: `${stats.focusMinutes}m`, emoji: '⏱️' },
-    { label: 'Focus Hours', value: (stats.focusMinutes / 60).toFixed(1), emoji: '🕐' },
+    { label: 'Focus Hours', value: `${(stats.focusMinutes / 60).toFixed(1)}h`, emoji: '🕐' },
+    { label: 'Focus Minutes', value: `${stats.focusMinutes}m`, emoji: '⏱️' },
     { label: 'Avg/Day', value: `${stats.avgSessionMinutes}m`, emoji: '📊' },
     ...(stats.mostProductiveDay
       ? [
@@ -460,7 +466,7 @@ export function PomodoroSection({ stats, isLoading, error, onRetry }: PomodoroSe
   ];
 
   return (
-    <StatisticsSection title="Pomodoro" emoji="🍅">
+    <StatisticsSection title="Focus Hours" emoji="⏱️">
       <MetricGrid metrics={metrics} />
     </StatisticsSection>
   );
@@ -850,8 +856,8 @@ export function CalendarHeatmap({ activityRows }: CalendarHeatmapProps) {
               row.flashcards_reviewed > 0 ||
               row.grammar_questions > 0;
             const bg = hasActivity
-              ? `rgba(79, 70, 229, ${0.2 + intensity * 0.8})`
-              : palette.surface;
+              ? `rgba(8, 98, 136, ${0.22 + intensity * 0.78})`
+              : '#FFEFC4';
             return (
               <View
                 key={row.date}
@@ -942,8 +948,7 @@ export function DailyActivitySection({
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
               {[
-                row.study_minutes > 0 && `⏱️ ${row.study_minutes}m`,
-                row.pomodoros_completed > 0 && `🍅 ${row.pomodoros_completed}`,
+                row.study_minutes > 0 && `⏱️ ${(row.study_minutes / 60).toFixed(1)}h`,
                 row.completed_tasks > 0 && `✅ ${row.completed_tasks} tasks`,
                 row.flashcards_reviewed > 0 && `⚡ ${row.flashcards_reviewed}`,
                 row.vocabulary_words > 0 && `📖 ${row.vocabulary_words}`,

@@ -203,8 +203,8 @@ export default function NotificationsScreen() {
                   style={[
                     styles.filterChip,
                     {
-                      backgroundColor: active ? palette.danger : 'rgba(255, 243, 245, 0.85)',
-                      borderColor: active ? palette.danger : 'rgba(250, 215, 224, 0.85)',
+                      backgroundColor: active ? palette.danger : 'rgba(255, 246, 220, 0.85)',
+                      borderColor: active ? palette.danger : 'rgba(242, 223, 172, 0.85)',
                     },
                   ]}
                 >
@@ -272,8 +272,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   headerSettingsBtn: {
-    backgroundColor: 'rgba(255, 243, 245, 0.85)',
-    borderColor: 'rgba(250, 215, 224, 0.85)',
+    backgroundColor: 'rgba(255, 246, 220, 0.85)',
+    borderColor: 'rgba(242, 223, 172, 0.85)',
     borderWidth: 1.5,
     borderRadius: radius.full,
     paddingHorizontal: spacing.md,
@@ -294,8 +294,8 @@ const styles = StyleSheet.create({
   },
   actionBtn: {
     flex: 1,
-    backgroundColor: 'rgba(255, 243, 245, 0.85)',
-    borderColor: 'rgba(250, 215, 224, 0.85)',
+    backgroundColor: 'rgba(255, 246, 220, 0.85)',
+    borderColor: 'rgba(242, 223, 172, 0.85)',
     borderWidth: 1.5,
     borderRadius: radius.md,
     paddingVertical: 12,
@@ -313,8 +313,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   emptyContainer: {
-    backgroundColor: 'rgba(255, 243, 245, 0.85)',
-    borderColor: 'rgba(250, 215, 224, 0.85)',
+    backgroundColor: 'rgba(255, 246, 220, 0.85)',
+    borderColor: 'rgba(242, 223, 172, 0.85)',
     borderWidth: 1.5,
     borderRadius: 24,
     padding: spacing.md,

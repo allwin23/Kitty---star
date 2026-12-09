@@ -371,7 +371,7 @@ export default function SubmitScreen() {
                         key={t.id}
                         style={{
                           borderBottomWidth: 1,
-                          borderBottomColor: 'rgba(250, 215, 224, 0.60)',
+                          borderBottomColor: 'rgba(242, 223, 172, 0.60)',
                           paddingVertical: 6,
                         }}
                       >
@@ -413,7 +413,7 @@ export default function SubmitScreen() {
                           key={task.id}
                           style={{
                             backgroundColor: 'rgba(255, 255, 255, 0.70)',
-                            borderColor: 'rgba(250, 215, 224, 0.90)',
+                            borderColor: 'rgba(242, 223, 172, 0.90)',
                             borderRadius: radius.md,
                             borderWidth: 1.5,
                             padding: spacing.sm,
@@ -431,7 +431,7 @@ export default function SubmitScreen() {
                                 borderWidth: 2,
                                 borderColor: isDone
                                   ? palette.cherryBloom
-                                  : 'rgba(232, 77, 114, 0.35)',
+                                  : 'rgba(8, 98, 136, 0.35)',
                                 backgroundColor: isDone ? palette.cherryBloom : 'transparent',
                                 alignItems: 'center',
                                 justifyContent: 'center',
@@ -502,7 +502,7 @@ export default function SubmitScreen() {
                                             height: 54,
                                             borderRadius: 8,
                                             borderWidth: 1,
-                                            borderColor: 'rgba(250, 215, 224, 0.90)',
+                                            borderColor: 'rgba(242, 223, 172, 0.90)',
                                           }}
                                         />
                                       ) : (
@@ -580,8 +580,8 @@ export default function SubmitScreen() {
                                 flexDirection: 'row',
                                 alignItems: 'center',
                                 gap: 4,
-                                backgroundColor: 'rgba(232, 77, 114, 0.10)',
-                                borderColor: 'rgba(232, 77, 114, 0.25)',
+                                backgroundColor: 'rgba(8, 98, 136, 0.10)',
+                                borderColor: 'rgba(8, 98, 136, 0.25)',
                                 borderWidth: 1,
                                 borderRadius: radius.pill,
                                 paddingHorizontal: 10,
@@ -624,8 +624,8 @@ export default function SubmitScreen() {
                     <Text style={styles.sectionTitleText}>Notes & Reflection</Text>
                     <TextInput
                       style={{
-                        backgroundColor: 'rgba(255, 243, 245, 0.85)',
-                        borderColor: 'rgba(250, 215, 224, 0.90)',
+                        backgroundColor: 'rgba(255, 246, 220, 0.85)',
+                        borderColor: 'rgba(242, 223, 172, 0.90)',
                         borderRadius: radius.input,
                         borderWidth: 1.5,
                         color: palette.textPrimary,
@@ -662,8 +662,8 @@ export default function SubmitScreen() {
                     {pickedImages.length === 0 ? (
                       <View
                         style={{
-                          backgroundColor: 'rgba(232, 77, 114, 0.10)',
-                          borderColor: 'rgba(232, 77, 114, 0.30)',
+                          backgroundColor: 'rgba(8, 98, 136, 0.10)',
+                          borderColor: 'rgba(8, 98, 136, 0.30)',
                           borderRadius: radius.md,
                           borderWidth: 1,
                           padding: spacing.sm,
@@ -687,7 +687,7 @@ export default function SubmitScreen() {
                     ) : (
                       <View
                         style={{
-                          backgroundColor: 'rgba(232, 77, 114, 0.10)',
+                          backgroundColor: 'rgba(8, 98, 136, 0.10)',
                           borderRadius: radius.md,
                           padding: spacing.sm,
                           flexDirection: 'row',
@@ -732,7 +732,7 @@ export default function SubmitScreen() {
                           justifyContent: 'center',
                           gap: 8,
                           width: '100%',
-                          backgroundColor: '#C73A57',
+                          backgroundColor: '#086288',
                           borderRadius: 20,
                           borderWidth: 1,
                           borderColor: 'rgba(255, 255, 255, 0.30)',
@@ -778,8 +778,8 @@ export default function SubmitScreen() {
 
 const styles = {
   pinkGlassCard: {
-    backgroundColor: 'rgba(255, 243, 245, 0.85)',
-    borderColor: 'rgba(250, 215, 224, 0.90)',
+    backgroundColor: 'rgba(255, 246, 220, 0.85)',
+    borderColor: 'rgba(242, 223, 172, 0.90)',
     borderRadius: 24,
     padding: spacing.md,
   },

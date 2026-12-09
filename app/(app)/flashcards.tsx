@@ -600,7 +600,7 @@ export default function FlashcardsScreen() {
             <HeaderTitleCard title="Review Complete" showWavingHand={false} />
             <Text
               style={{
-                color: '#66545B',
+                color: '#2E5E76',
                 fontSize: 14,
                 fontWeight: '600',
                 textAlign: 'center',
@@ -618,7 +618,7 @@ export default function FlashcardsScreen() {
               { marginBottom: spacing.md, gap: spacing.md },
             ]}
           >
-            <Text style={{ fontWeight: '800', fontSize: 16, color: '#2A1D22' }}>
+            <Text style={{ fontWeight: '800', fontSize: 16, color: '#063B54' }}>
               Today&apos;s Session Stats
             </Text>
 
@@ -627,27 +627,27 @@ export default function FlashcardsScreen() {
                 <Text style={[styles.statValue, { color: palette.danger }]}>
                   {totalSessionCards}
                 </Text>
-                <Text style={{ fontSize: 12, color: '#2A1D22', fontWeight: '700' }}>
+                <Text style={{ fontSize: 12, color: '#063B54', fontWeight: '700' }}>
                   Cards Revised
                 </Text>
               </View>
               <View style={styles.summaryStatItem}>
                 <Text style={[styles.statValue, { color: '#16a34a' }]}>{sessionAccuracy}%</Text>
-                <Text style={{ fontSize: 12, color: '#2A1D22', fontWeight: '700' }}>Accuracy</Text>
+                <Text style={{ fontSize: 12, color: '#063B54', fontWeight: '700' }}>Accuracy</Text>
               </View>
               <View style={styles.summaryStatItem}>
                 <Text style={[styles.statValue, { color: '#FF9F1C' }]}>
                   {userStats?.current_streak ?? 0}
                 </Text>
-                <Text style={{ fontSize: 12, color: '#2A1D22', fontWeight: '700' }}>
+                <Text style={{ fontSize: 12, color: '#063B54', fontWeight: '700' }}>
                   Day Streak
                 </Text>
               </View>
             </View>
 
-            <View style={[styles.divider, { backgroundColor: 'rgba(250, 215, 224, 0.90)' }]} />
+            <View style={[styles.divider, { backgroundColor: 'rgba(242, 223, 172, 0.90)' }]} />
 
-            <Text style={{ fontWeight: '800', fontSize: 14, color: '#2A1D22' }}>
+            <Text style={{ fontWeight: '800', fontSize: 14, color: '#063B54' }}>
               Rating Breakdowns
             </Text>
 
@@ -666,7 +666,7 @@ export default function FlashcardsScreen() {
                     alignItems: 'center',
                   }}
                 >
-                  <Text style={{ color: '#2A1D22', fontSize: 13, fontWeight: '700' }}>
+                  <Text style={{ color: '#063B54', fontSize: 13, fontWeight: '700' }}>
                     {item.label}
                   </Text>
                   <Text style={{ fontWeight: '800', color: item.color }}>{item.count}</Text>
@@ -750,7 +750,7 @@ export default function FlashcardsScreen() {
               <Text
                 style={{
                   textAlign: 'center',
-                  color: '#2A1D22',
+                  color: '#063B54',
                   fontSize: 13,
                   fontWeight: '800',
                   marginBottom: 4,
@@ -796,13 +796,13 @@ export default function FlashcardsScreen() {
                   paddingVertical: 10,
                   borderRadius: radius.md,
                   alignItems: 'center',
-                  backgroundColor: isAct ? palette.cherryBloom : 'rgba(255, 243, 245, 0.75)',
+                  backgroundColor: isAct ? palette.cherryBloom : 'rgba(255, 246, 220, 0.75)',
                   borderWidth: 1.5,
-                  borderColor: isAct ? palette.cherryBloom : 'rgba(250, 215, 224, 0.90)',
+                  borderColor: isAct ? palette.cherryBloom : 'rgba(242, 223, 172, 0.90)',
                 }}
               >
                 <Text
-                  style={{ fontWeight: '800', color: isAct ? '#FFFFFF' : '#2A1D22', fontSize: 12 }}
+                  style={{ fontWeight: '800', color: isAct ? '#FFFFFF' : '#063B54', fontSize: 12 }}
                 >
                   {t.label}
                 </Text>
@@ -824,7 +824,7 @@ export default function FlashcardsScreen() {
               {/* Statistics Card */}
               <View style={[glassCardStyle, styles.pinkGlassCard]}>
                 <View style={{ gap: spacing.md }}>
-                  <Text style={{ fontWeight: '800', fontSize: 16, color: '#2A1D22' }}>
+                  <Text style={{ fontWeight: '800', fontSize: 16, color: '#063B54' }}>
                     Your Retention Stats
                   </Text>
 
@@ -856,7 +856,7 @@ export default function FlashcardsScreen() {
                   </View>
 
                   <View
-                    style={[styles.divider, { backgroundColor: 'rgba(250, 215, 224, 0.90)' }]}
+                    style={[styles.divider, { backgroundColor: 'rgba(242, 223, 172, 0.90)' }]}
                   />
 
                   <View
@@ -866,13 +866,13 @@ export default function FlashcardsScreen() {
                       alignItems: 'center',
                     }}
                   >
-                    <Text style={{ fontSize: 13, color: '#2A1D22', fontWeight: '700' }}>
+                    <Text style={{ fontSize: 13, color: '#063B54', fontWeight: '700' }}>
                       XP Level:{' '}
                       <Text style={{ color: palette.danger, fontWeight: '800' }}>
                         Level {userStats?.level ?? 1}
                       </Text>
                     </Text>
-                    <Text style={{ fontSize: 13, color: '#2A1D22', fontWeight: '700' }}>
+                    <Text style={{ fontSize: 13, color: '#063B54', fontWeight: '700' }}>
                       Total XP:{' '}
                       <Text style={{ color: palette.danger, fontWeight: '800' }}>
                         {userStats?.xp ?? 0} XP
@@ -895,7 +895,7 @@ export default function FlashcardsScreen() {
                   <Text
                     style={{
                       fontWeight: '800',
-                      color: '#2A1D22',
+                      color: '#063B54',
                       fontSize: 16,
                       marginBottom: spacing.xs,
                     }}
@@ -910,12 +910,12 @@ export default function FlashcardsScreen() {
                         { alignItems: 'center', padding: spacing.lg, gap: spacing.sm },
                       ]}
                     >
-                      <Text style={{ fontWeight: '800', color: '#2A1D22', fontSize: 16 }}>
+                      <Text style={{ fontWeight: '800', color: '#063B54', fontSize: 16 }}>
                         All Custom Flashcards
                       </Text>
                       <Text
                         style={{
-                          color: '#66545B',
+                          color: '#2E5E76',
                           fontSize: 13,
                           textAlign: 'center',
                           lineHeight: 18,
@@ -957,14 +957,14 @@ export default function FlashcardsScreen() {
                       alignItems: 'center',
                     }}
                   >
-                    <Text style={{ fontWeight: '800', color: '#2A1D22', fontSize: 16 }}>
+                    <Text style={{ fontWeight: '800', color: '#063B54', fontSize: 16 }}>
                       {selectedBuiltInSubject} topics
                     </Text>
                     <Pressable
                       onPress={() => setSelectedBuiltInSubject(null)}
                       style={styles.outlineBtn}
                     >
-                      <Text style={{ color: '#2A1D22', fontSize: 12, fontWeight: '800' }}>
+                      <Text style={{ color: '#063B54', fontSize: 12, fontWeight: '800' }}>
                         Back
                       </Text>
                     </Pressable>
@@ -997,11 +997,11 @@ export default function FlashcardsScreen() {
                     }}
                   >
                     <View style={{ flex: 1, marginRight: spacing.sm }}>
-                      <Text style={{ fontWeight: '800', color: '#2A1D22', fontSize: 16 }}>
+                      <Text style={{ fontWeight: '800', color: '#063B54', fontSize: 16 }}>
                         {selectedBuiltInTopic}
                       </Text>
                       <Text
-                        style={{ color: '#66545B', fontSize: 12, fontWeight: '600', marginTop: 2 }}
+                        style={{ color: '#2E5E76', fontSize: 12, fontWeight: '600', marginTop: 2 }}
                       >
                         {getBuiltInActiveCards().length} flashcards in this topic
                       </Text>
@@ -1011,7 +1011,7 @@ export default function FlashcardsScreen() {
                         onPress={() => setSelectedBuiltInTopic(null)}
                         style={styles.outlineBtn}
                       >
-                        <Text style={{ color: '#2A1D22', fontSize: 12, fontWeight: '800' }}>
+                        <Text style={{ color: '#063B54', fontSize: 12, fontWeight: '800' }}>
                           Back
                         </Text>
                       </Pressable>
@@ -1035,7 +1035,7 @@ export default function FlashcardsScreen() {
                     {getBuiltInActiveCards().map((card) => (
                       <View key={card.id} style={[glassCardStyle, styles.pinkGlassCard]}>
                         <View style={{ gap: 4 }}>
-                          <Text style={{ fontWeight: '800', color: '#2A1D22', fontSize: 14 }}>
+                          <Text style={{ fontWeight: '800', color: '#063B54', fontSize: 14 }}>
                             Q: {card.front}
                           </Text>
                           <Text style={{ color: palette.danger, fontSize: 13, fontWeight: '700' }}>
@@ -1060,8 +1060,8 @@ export default function FlashcardsScreen() {
             {/* Folder Actions row */}
             <View style={{ flexDirection: 'row', gap: spacing.xs, marginBottom: spacing.sm }}>
               <Pressable onPress={handleOpenCreateFolder} style={styles.outlineBtn}>
-                <FolderPlus size={15} color="#2A1D22" strokeWidth={2.2} />
-                <Text style={{ color: '#2A1D22', fontWeight: '800', fontSize: 13 }}>
+                <FolderPlus size={15} color="#063B54" strokeWidth={2.2} />
+                <Text style={{ color: '#063B54', fontWeight: '800', fontSize: 13 }}>
                   Create Folder
                 </Text>
               </Pressable>
@@ -1080,7 +1080,7 @@ export default function FlashcardsScreen() {
               onChangeText={setSearchQuery}
               placeholder="Search cards in this folder..."
               style={styles.searchInput}
-              placeholderTextColor="#66545B"
+              placeholderTextColor="#2E5E76"
             />
 
             <ScrollView showsVerticalScrollIndicator={false}>
@@ -1092,7 +1092,7 @@ export default function FlashcardsScreen() {
                       style={{
                         fontWeight: '800',
                         fontSize: 12,
-                        color: '#2A1D22',
+                        color: '#063B54',
                         letterSpacing: 0.5,
                       }}
                     >
@@ -1124,7 +1124,7 @@ export default function FlashcardsScreen() {
                     style={{
                       fontWeight: '800',
                       fontSize: 12,
-                      color: '#2A1D22',
+                      color: '#063B54',
                       letterSpacing: 0.5,
                     }}
                   >
@@ -1165,7 +1165,7 @@ export default function FlashcardsScreen() {
       <Modal visible={folderModalVisible} transparent animationType="fade">
         <View style={styles.modalOverlay}>
           <View style={[glassCardStyle, styles.pinkGlassCard, { width: '85%', gap: spacing.md }]}>
-            <Text style={{ fontWeight: '800', fontSize: 18, color: '#2A1D22' }}>
+            <Text style={{ fontWeight: '800', fontSize: 18, color: '#063B54' }}>
               {folderMode === 'create' ? 'Create Folder' : 'Rename Folder'}
             </Text>
 
@@ -1174,13 +1174,13 @@ export default function FlashcardsScreen() {
               onChangeText={setFolderInputName}
               placeholder="Enter folder name..."
               style={styles.modalInput}
-              placeholderTextColor="#66545B"
+              placeholderTextColor="#2E5E76"
               autoFocus
             />
 
             <View style={{ flexDirection: 'row', gap: spacing.sm, justifyContent: 'flex-end' }}>
               <Pressable style={styles.outlineBtn} onPress={() => setFolderModalVisible(false)}>
-                <Text style={{ color: '#2A1D22', fontWeight: '800' }}>Cancel</Text>
+                <Text style={{ color: '#063B54', fontWeight: '800' }}>Cancel</Text>
               </Pressable>
               <Pressable style={styles.primaryBtn} onPress={handleSubmitFolder}>
                 <Text style={{ color: '#FFFFFF', fontWeight: '800' }}>Save</Text>
@@ -1217,8 +1217,8 @@ export default function FlashcardsScreen() {
 
 const styles = StyleSheet.create({
   pinkGlassCard: {
-    backgroundColor: 'rgba(255, 243, 245, 0.85)',
-    borderColor: 'rgba(250, 215, 224, 0.90)',
+    backgroundColor: 'rgba(255, 246, 220, 0.85)',
+    borderColor: 'rgba(242, 223, 172, 0.90)',
     borderRadius: 24,
     padding: spacing.md,
   },
@@ -1229,11 +1229,11 @@ const styles = StyleSheet.create({
   searchInput: {
     borderRadius: radius.md,
     borderWidth: 1.5,
-    borderColor: 'rgba(250, 215, 224, 0.90)',
+    borderColor: 'rgba(242, 223, 172, 0.90)',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     fontSize: 14,
-    color: '#2A1D22',
+    color: '#063B54',
     backgroundColor: 'rgba(255, 255, 255, 0.85)',
     marginBottom: spacing.md,
     fontWeight: '600',
@@ -1247,10 +1247,10 @@ const styles = StyleSheet.create({
   modalInput: {
     borderRadius: radius.md,
     borderWidth: 1.5,
-    borderColor: 'rgba(250, 215, 224, 0.90)',
+    borderColor: 'rgba(242, 223, 172, 0.90)',
     padding: spacing.md,
     fontSize: 14,
-    color: '#2A1D22',
+    color: '#063B54',
     backgroundColor: 'rgba(255, 255, 255, 0.85)',
     fontWeight: '600',
   },
@@ -1299,7 +1299,7 @@ const styles = StyleSheet.create({
   },
   statsLabel: {
     fontSize: 11,
-    color: '#2A1D22',
+    color: '#063B54',
     fontWeight: '700',
     textAlign: 'center',
   },

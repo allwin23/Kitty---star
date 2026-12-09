@@ -21,10 +21,13 @@ type ButtonProps = PropsWithChildren<{
   textStyle?: StyleProp<TextStyle>;
 }>;
 
-// Hardcoded color constants to guarantee they survive minification/tree-shaking
-const CHERRY = '#C73A57';
+// Coastal Ocean Palette constants matching web UI
+const OCEAN_BLUE = '#086288';
+const BUTTERCREAM = '#FFF6DC';
+const BUTTERCREAM_WELL = '#FFEFC4';
+const OCEAN_INK = '#063B54';
+const DANGER = '#B43228';
 const WHITE = '#FFFFFF';
-const DANGER = '#D94C61';
 
 export function Button({
   children,
@@ -45,27 +48,27 @@ export function Button({
 
   switch (variant) {
     case 'white':
-      bg = WHITE;
-      borderClr = 'rgba(232, 77, 114, 0.40)';
+      bg = BUTTERCREAM;
+      borderClr = 'rgba(6, 59, 84, 0.18)';
       borderW = 1.5;
       elev = 3;
-      textClr = CHERRY;
+      textClr = OCEAN_INK;
       textWt = '800';
       break;
     case 'secondary':
-      bg = 'rgba(255, 243, 245, 0.95)';
-      borderClr = 'rgba(232, 77, 114, 0.35)';
+      bg = BUTTERCREAM_WELL;
+      borderClr = 'rgba(6, 59, 84, 0.16)';
       borderW = 1.5;
-      elev = 0;
-      textClr = CHERRY;
+      elev = 1;
+      textClr = OCEAN_INK;
       textWt = '700';
       break;
     case 'tertiary':
-      bg = 'rgba(255, 255, 255, 0.20)';
-      borderClr = 'rgba(255, 255, 255, 0.40)';
+      bg = 'rgba(255, 246, 220, 0.22)';
+      borderClr = 'rgba(255, 239, 196, 0.45)';
       borderW = 1;
       elev = 0;
-      textClr = WHITE;
+      textClr = BUTTERCREAM_WELL;
       textWt = '700';
       break;
     case 'destructive':
@@ -78,11 +81,11 @@ export function Button({
       break;
     default:
       // primary
-      bg = CHERRY;
-      borderClr = 'rgba(255, 255, 255, 0.30)';
+      bg = OCEAN_BLUE;
+      borderClr = 'rgba(255, 239, 196, 0.24)';
       borderW = 1;
       elev = 3;
-      textClr = WHITE;
+      textClr = BUTTERCREAM_WELL;
       textWt = '800';
       break;
   }

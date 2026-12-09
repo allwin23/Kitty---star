@@ -252,30 +252,31 @@ export default function JourneyScreen() {
             <View
               style={{
                 flexDirection: 'row',
-                borderRadius: radius.button,
-                backgroundColor: 'rgba(255, 243, 245, 0.90)',
-                borderColor: 'rgba(250, 215, 224, 0.90)',
-                borderWidth: 1.5,
+                borderRadius: 999,
+                backgroundColor: '#064D6B',
+                borderColor: 'rgba(255, 239, 196, 0.20)',
+                borderWidth: 1,
                 padding: 4,
+                gap: 4,
               }}
             >
               <Pressable
                 onPress={() => setViewingPartner(false)}
                 style={{
                   flex: 1,
-                  paddingVertical: 10,
+                  paddingVertical: 8,
                   alignItems: 'center',
                   justifyContent: 'center',
-                  borderRadius: radius.button,
-                  backgroundColor: !viewingPartner ? palette.cherryBloom : 'transparent',
-                  elevation: !viewingPartner ? 3 : 0,
+                  borderRadius: 999,
+                  backgroundColor: !viewingPartner ? '#FFF6DC' : 'transparent',
+                  elevation: !viewingPartner ? 2 : 0,
                 }}
               >
                 <Text
                   style={{
-                    color: !viewingPartner ? '#FFFFFF' : palette.cherryBloom,
+                    color: !viewingPartner ? '#086288' : '#FFEFC4',
                     fontWeight: '800',
-                    fontSize: 13,
+                    fontSize: 12,
                   }}
                 >
                   {'My Journey Path'}
@@ -286,19 +287,19 @@ export default function JourneyScreen() {
                 onPress={() => setViewingPartner(true)}
                 style={{
                   flex: 1,
-                  paddingVertical: 10,
+                  paddingVertical: 8,
                   alignItems: 'center',
                   justifyContent: 'center',
-                  borderRadius: radius.button,
-                  backgroundColor: viewingPartner ? palette.cherryBloom : 'transparent',
-                  elevation: viewingPartner ? 3 : 0,
+                  borderRadius: 999,
+                  backgroundColor: viewingPartner ? '#FFF6DC' : 'transparent',
+                  elevation: viewingPartner ? 2 : 0,
                 }}
               >
                 <Text
                   style={{
-                    color: viewingPartner ? '#FFFFFF' : palette.cherryBloom,
+                    color: viewingPartner ? '#086288' : '#FFEFC4',
                     fontWeight: '800',
-                    fontSize: 13,
+                    fontSize: 12,
                   }}
                 >
                   {"Manage Partner's Rewards"}
@@ -338,8 +339,8 @@ export default function JourneyScreen() {
                 style={[
                   glassCardStyle,
                   {
-                    backgroundColor: 'rgba(255, 243, 245, 0.85)',
-                    borderColor: 'rgba(250, 215, 224, 0.90)',
+                    backgroundColor: 'rgba(255, 246, 220, 0.85)',
+                    borderColor: 'rgba(242, 223, 172, 0.90)',
                     borderRadius: 24,
                     padding: spacing[16],
                     position: 'relative',
@@ -351,7 +352,7 @@ export default function JourneyScreen() {
                 <View pointerEvents="none" style={StyleSheet.absoluteFill}>
                   <Gift
                     size={68}
-                    color="rgba(232, 77, 114, 0.08)"
+                    color="rgba(8, 98, 136, 0.08)"
                     style={{
                       position: 'absolute',
                       top: -12,
@@ -361,7 +362,7 @@ export default function JourneyScreen() {
                   />
                   <Gift
                     size={84}
-                    color="rgba(232, 77, 114, 0.07)"
+                    color="rgba(8, 98, 136, 0.07)"
                     style={{
                       position: 'absolute',
                       top: '22%',
@@ -371,7 +372,7 @@ export default function JourneyScreen() {
                   />
                   <Gift
                     size={58}
-                    color="rgba(232, 77, 114, 0.08)"
+                    color="rgba(8, 98, 136, 0.08)"
                     style={{
                       position: 'absolute',
                       top: '48%',
@@ -381,7 +382,7 @@ export default function JourneyScreen() {
                   />
                   <Gift
                     size={76}
-                    color="rgba(232, 77, 114, 0.07)"
+                    color="rgba(8, 98, 136, 0.07)"
                     style={{
                       position: 'absolute',
                       top: '70%',
@@ -391,7 +392,7 @@ export default function JourneyScreen() {
                   />
                   <Gift
                     size={62}
-                    color="rgba(232, 77, 114, 0.08)"
+                    color="rgba(8, 98, 136, 0.08)"
                     style={{
                       position: 'absolute',
                       bottom: -12,
@@ -438,7 +439,7 @@ export default function JourneyScreen() {
                                 height: 28,
                                 backgroundColor: m.is_unlocked
                                   ? palette.cherryBloom
-                                  : 'rgba(250, 215, 224, 0.90)',
+                                  : 'rgba(242, 223, 172, 0.90)',
                               }}
                             />
                           ) : null}

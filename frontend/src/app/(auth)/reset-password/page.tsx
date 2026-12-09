@@ -5,11 +5,13 @@ import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { supabase } from '@/lib/supabase';
+import { useAuthStore } from '@/stores';
 import { CherryBackground } from '@/components/ui/CherryBackground';
 import { Lock } from 'lucide-react';
 
 export default function ResetPasswordPage() {
   const router = useRouter();
+  const clearPasswordRecovery = useAuthStore((s) => s.clearPasswordRecovery);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -36,6 +38,7 @@ export default function ResetPasswordPage() {
     if (updateError) {
       setError(updateError.message);
     } else {
+      clearPasswordRecovery();
       setMessage('Password updated successfully! Redirecting to login…');
       setTimeout(() => router.push('/login'), 1500);
     }

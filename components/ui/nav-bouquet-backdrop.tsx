@@ -81,10 +81,11 @@ function FloatingParticle({
       style={[styles.particle, { left: `${initialX}%`, top: initialY }, animatedStyle]}
     >
       {type === 'heart' && (
-        <Svg width="11" height="11" viewBox="0 0 24 24" fill="none">
+        <Svg width="10" height="10" viewBox="0 0 24 24" fill="none">
           <Path
-            d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
-            fill="#A61F45"
+            d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z"
+            fill="#4D8DBA"
+            opacity={0.45}
           />
         </Svg>
       )}
@@ -93,7 +94,7 @@ function FloatingParticle({
         <Svg width="10" height="10" viewBox="0 0 24 24" fill="none">
           <Path
             d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"
-            fill="#FFD07B"
+            fill="#F2DFAC"
           />
         </Svg>
       )}
@@ -102,17 +103,17 @@ function FloatingParticle({
         <Svg width="12" height="12" viewBox="0 0 24 24" fill="none">
           <Defs>
             <LinearGradient id="catParticleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <Stop offset="0%" stopColor="#C73A57" />
-              <Stop offset="100%" stopColor="#A61F45" />
+              <Stop offset="0%" stopColor="#086288" />
+              <Stop offset="100%" stopColor="#4D8DBA" />
             </LinearGradient>
           </Defs>
           <Path
             d="M12 5C7.58 5 4 8.58 4 13c0 3.5 2.2 6.5 5.5 7.6L12 21l2.5-.4C17.8 19.5 20 16.5 20 13c0-4.42-3.58-8-8-8z"
             fill="url(#catParticleGrad)"
-            opacity={0.8}
+            opacity={0.35}
           />
-          <Path d="M4 11L1 4l7 3" fill="url(#catParticleGrad)" />
-          <Path d="M20 11l3-7-7 3" fill="url(#catParticleGrad)" />
+          <Path d="M4 11L1 4l7 3" fill="url(#catParticleGrad)" opacity={0.35} />
+          <Path d="M20 11l3-7-7 3" fill="url(#catParticleGrad)" opacity={0.35} />
         </Svg>
       )}
 
@@ -120,8 +121,8 @@ function FloatingParticle({
         <Svg width="8" height="8" viewBox="0 0 24 24" fill="none">
           <Path
             d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"
-            fill="#A61F45"
-            opacity={0.5}
+            fill="#086288"
+            opacity={0.30}
           />
         </Svg>
       )}
@@ -168,7 +169,7 @@ const styles = StyleSheet.create({
     right: '1%',
     bottom: 2,
     borderRadius: 999,
-    backgroundColor: 'rgba(166, 31, 69, 0.08)',
+    backgroundColor: 'rgba(8, 98, 136, 0.05)',
   },
   particle: {
     position: 'absolute',

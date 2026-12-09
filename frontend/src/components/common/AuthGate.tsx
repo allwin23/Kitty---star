@@ -8,7 +8,7 @@ import { CherryBackground } from '@/components/ui/CherryBackground';
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { session, profile, loading, initialize } = useAuthStore();
+  const { session, profile, loading, passwordRecovery, initialize } = useAuthStore();
 
   useEffect(() => {
     void initialize();
@@ -25,11 +25,24 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (loading) return;
 
+    const urlRecovery =
+      typeof window !== 'undefined' &&
+      `${window.location.search}${window.location.hash}`.includes('type=recovery');
+
+    if ((passwordRecovery || urlRecovery) && !pathname.startsWith('/reset-password')) {
+      router.replace('/reset-password');
+      return;
+    }
+
     // Not authenticated -> redirect to /login
     if (!session) {
       if (!isAuthRoute && pathname !== '/') {
         router.replace('/login');
       }
+      return;
+    }
+
+    if (pathname.startsWith('/reset-password')) {
       return;
     }
 
@@ -50,7 +63,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         router.replace('/home');
       }
     }
-  }, [loading, session, profile, pathname, router, isAuthRoute]);
+  }, [loading, session, profile, passwordRecovery, pathname, router, isAuthRoute]);
 
   if (loading) {
     return (

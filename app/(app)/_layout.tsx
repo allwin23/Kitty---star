@@ -69,9 +69,9 @@ export default function AppLayout() {
       alignSelf: 'center',
       height: 62,
       borderRadius: 31,
-      backgroundColor: '#FFFFFF',
+      backgroundColor: '#FFF6DC',
       borderWidth: 1.5,
-      borderColor: 'rgba(232, 77, 114, 0.35)',
+      borderColor: 'rgba(249, 115, 22, 0.35)',
       paddingHorizontal: 8,
       paddingBottom: 0,
       paddingTop: 0,
@@ -158,11 +158,18 @@ export default function AppLayout() {
           tabBarIcon: ({ focused }) => <AnimatedTabIcon name="statistics" focused={focused} />,
         }}
       />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: 'Tools',
+          tabBarIcon: ({ focused }) => <AnimatedTabIcon name="profile" focused={focused} />,
+        }}
+      />
 
       {/* Hidden tabs */}
+      <Tabs.Screen name="campaign" options={{ href: null }} />
       <Tabs.Screen name="journey" options={{ href: null }} />
       <Tabs.Screen name="planner" options={{ href: null }} />
-      <Tabs.Screen name="profile" options={{ href: null }} />
       <Tabs.Screen name="achievements" options={{ href: null }} />
       <Tabs.Screen name="testing" options={{ href: null }} />
       <Tabs.Screen name="dashboard" options={{ href: null }} />

@@ -2,7 +2,7 @@
  * Achievement feature components.
  *
  * Presentational components for achievements, gallery, history, and details.
- * All titles, category pills, and section headers use crisp black (#2A1D22) for maximum legibility!
+ * All titles, category pills, and section headers use crisp black (#063B54) for maximum legibility!
  */
 
 import React, { useEffect, useState } from 'react';
@@ -81,7 +81,7 @@ export function ContextualAchievementIcon({
 }) {
   let Icon: LucideIcon = Trophy;
   let type: AchievementAnimType = 'trophy';
-  let color = '#D94C61';
+  let color = '#086288';
 
   const c = code.toLowerCase();
 
@@ -128,7 +128,7 @@ export function ContextualAchievementIcon({
   } else if (c.startsWith('secret_')) {
     Icon = HelpCircle;
     type = 'secret';
-    color = '#2A1D22';
+    color = '#063B54';
   }
 
   if (customIcon) Icon = customIcon;
@@ -522,14 +522,14 @@ export function ContextualAchievementIcon({
 export function CategoryPill({ category }: { category: AchievementCategory }) {
   const isAward = category === 'partner_award';
   const label = isAward ? 'Partner Award' : 'System Badge';
-  const bg = isAward ? 'rgba(236, 72, 153, 0.15)' : 'rgba(232, 77, 114, 0.15)';
-  const iconColor = isAward ? '#EC4899' : '#D94C61';
+  const bg = isAward ? 'rgba(236, 72, 153, 0.15)' : 'rgba(8, 98, 136, 0.15)';
+  const iconColor = isAward ? '#EC4899' : '#086288';
 
   return (
     <View
       style={{
         backgroundColor: bg,
-        borderColor: isAward ? 'rgba(236, 72, 153, 0.30)' : 'rgba(232, 77, 114, 0.30)',
+        borderColor: isAward ? 'rgba(236, 72, 153, 0.30)' : 'rgba(8, 98, 136, 0.30)',
         borderWidth: 1.5,
         borderRadius: radius.sm,
         paddingHorizontal: 8,
@@ -545,7 +545,7 @@ export function CategoryPill({ category }: { category: AchievementCategory }) {
         customColor={iconColor}
         size={12}
       />
-      <Text style={{ fontSize: 11, fontWeight: '800', color: '#2A1D22' }}>{label}</Text>
+      <Text style={{ fontSize: 11, fontWeight: '800', color: '#063B54' }}>{label}</Text>
     </View>
   );
 }
@@ -573,7 +573,7 @@ export function AchievementSummaryCard({
   return (
     <View style={[glassCardStyle, styles.pinkGlassCard]}>
       <View style={{ gap: spacing.md }}>
-        <Text style={{ color: '#2A1D22', fontWeight: '800', fontSize: 16 }}>
+        <Text style={{ color: '#063B54', fontWeight: '800', fontSize: 16 }}>
           Achievement Progress
         </Text>
 
@@ -582,24 +582,24 @@ export function AchievementSummaryCard({
             <Text style={{ fontWeight: '800', fontSize: 22, color: palette.danger }}>
               {unlockedCount}/{totalBadges}
             </Text>
-            <Text style={{ color: '#2A1D22', fontSize: 11, fontWeight: '800' }}>Unlocked</Text>
+            <Text style={{ color: '#063B54', fontSize: 11, fontWeight: '800' }}>Unlocked</Text>
           </View>
 
           <View style={{ alignItems: 'center', minWidth: 70 }}>
             <Text style={{ fontWeight: '800', fontSize: 22, color: '#16a34a' }}>
               {completionPct}%
             </Text>
-            <Text style={{ color: '#2A1D22', fontSize: 11, fontWeight: '800' }}>Completion</Text>
+            <Text style={{ color: '#063B54', fontSize: 11, fontWeight: '800' }}>Completion</Text>
           </View>
 
           <View style={{ alignItems: 'center', minWidth: 70 }}>
             <Text style={{ fontWeight: '800', fontSize: 22, color: '#FF9F1C' }}>Lvl {level}</Text>
-            <Text style={{ color: '#2A1D22', fontSize: 11, fontWeight: '800' }}>Level</Text>
+            <Text style={{ color: '#063B54', fontSize: 11, fontWeight: '800' }}>Level</Text>
           </View>
 
           <View style={{ alignItems: 'center', minWidth: 70 }}>
             <Text style={{ fontWeight: '800', fontSize: 22, color: '#EC4899' }}>{xp}</Text>
-            <Text style={{ color: '#2A1D22', fontSize: 11, fontWeight: '800' }}>Total XP</Text>
+            <Text style={{ color: '#063B54', fontSize: 11, fontWeight: '800' }}>Total XP</Text>
           </View>
         </View>
 
@@ -611,7 +611,7 @@ export function AchievementSummaryCard({
             borderRadius: radius.full,
             overflow: 'hidden',
             borderWidth: 1,
-            borderColor: 'rgba(250, 215, 224, 0.90)',
+            borderColor: 'rgba(242, 223, 172, 0.90)',
           }}
         >
           <View
@@ -634,7 +634,7 @@ export function AchievementSummaryCard({
               padding: spacing.xs,
               borderRadius: radius.md,
               borderWidth: 1.5,
-              borderColor: 'rgba(250, 215, 224, 0.90)',
+              borderColor: 'rgba(242, 223, 172, 0.90)',
             }}
           >
             <View
@@ -642,7 +642,7 @@ export function AchievementSummaryCard({
                 width: 34,
                 height: 34,
                 borderRadius: 10,
-                backgroundColor: 'rgba(232, 77, 114, 0.12)',
+                backgroundColor: 'rgba(8, 98, 136, 0.12)',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
@@ -650,14 +650,14 @@ export function AchievementSummaryCard({
               <ContextualAchievementIcon code={latestAchievement.achievements.code} size={20} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ color: '#2A1D22', fontSize: 11, fontWeight: '700' }}>
+              <Text style={{ color: '#063B54', fontSize: 11, fontWeight: '700' }}>
                 Latest Unlock
               </Text>
-              <Text style={{ color: '#2A1D22', fontWeight: '800', fontSize: 14 }}>
+              <Text style={{ color: '#063B54', fontWeight: '800', fontSize: 14 }}>
                 {latestAchievement.achievements.name}
               </Text>
             </View>
-            <Text style={{ color: '#2A1D22', fontSize: 11, fontWeight: '800' }}>
+            <Text style={{ color: '#063B54', fontSize: 11, fontWeight: '800' }}>
               {format(new Date(latestAchievement.unlocked_at), 'dd MMM')}
             </Text>
           </View>
@@ -691,8 +691,8 @@ export function AchievementCard({ item, onPress }: AchievementCardProps) {
               width: 48,
               height: 48,
               borderRadius: 24,
-              backgroundColor: 'rgba(232, 77, 114, 0.14)',
-              borderColor: 'rgba(232, 77, 114, 0.30)',
+              backgroundColor: 'rgba(8, 98, 136, 0.14)',
+              borderColor: 'rgba(8, 98, 136, 0.30)',
               borderWidth: 1.5,
               alignItems: 'center',
               justifyContent: 'center',
@@ -703,12 +703,12 @@ export function AchievementCard({ item, onPress }: AchievementCardProps) {
 
           <View style={{ flex: 1, gap: 2 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-              <Text style={{ color: '#2A1D22', fontWeight: '800', fontSize: 15 }}>{ach.name}</Text>
+              <Text style={{ color: '#063B54', fontWeight: '800', fontSize: 15 }}>{ach.name}</Text>
               <CategoryPill category={category} />
             </View>
 
             <Text
-              style={{ color: '#2A1D22', fontSize: 12, lineHeight: 16, fontWeight: '600' }}
+              style={{ color: '#063B54', fontSize: 12, lineHeight: 16, fontWeight: '600' }}
               numberOfLines={2}
             >
               {ach.description}
@@ -720,8 +720,8 @@ export function AchievementCard({ item, onPress }: AchievementCardProps) {
               <Text style={{ color: palette.danger, fontWeight: '800', fontSize: 12 }}>
                 +{xpReward} XP
               </Text>
-              <Text style={{ color: '#2A1D22', fontSize: 11, fontWeight: '700' }}>•</Text>
-              <Text style={{ color: '#2A1D22', fontSize: 11, fontWeight: '800' }}>
+              <Text style={{ color: '#063B54', fontSize: 11, fontWeight: '700' }}>•</Text>
+              <Text style={{ color: '#063B54', fontSize: 11, fontWeight: '800' }}>
                 Unlocked {format(new Date(item.unlocked_at), 'dd MMM yyyy')}
               </Text>
             </View>
@@ -750,10 +750,10 @@ export function BadgeCard({ badge, unlocked, unlockedAt, onPress }: BadgeCardPro
     <Pressable onPress={onPress} style={{ width: '48%', marginBottom: 12 }}>
       <View
         style={{
-          backgroundColor: 'rgba(255, 243, 245, 0.85)',
+          backgroundColor: 'rgba(255, 246, 220, 0.85)',
           borderRadius: radius.md,
           borderWidth: 1.5,
-          borderColor: unlocked ? palette.cherryBloom : 'rgba(250, 215, 224, 0.90)',
+          borderColor: unlocked ? palette.cherryBloom : 'rgba(242, 223, 172, 0.90)',
           padding: spacing.sm,
           gap: spacing.xs,
           opacity: unlocked ? 1 : 0.75,
@@ -768,7 +768,7 @@ export function BadgeCard({ badge, unlocked, unlockedAt, onPress }: BadgeCardPro
               width: 40,
               height: 40,
               borderRadius: 20,
-              backgroundColor: unlocked ? 'rgba(232, 77, 114, 0.14)' : 'rgba(0, 0, 0, 0.05)',
+              backgroundColor: unlocked ? 'rgba(8, 98, 136, 0.14)' : 'rgba(0, 0, 0, 0.05)',
               alignItems: 'center',
               justifyContent: 'center',
             }}
@@ -777,7 +777,7 @@ export function BadgeCard({ badge, unlocked, unlockedAt, onPress }: BadgeCardPro
               <ContextualAchievementIcon
                 code="secret_badge"
                 customIcon={HelpCircle}
-                customColor="#2A1D22"
+                customColor="#063B54"
                 size={22}
               />
             ) : (
@@ -787,12 +787,12 @@ export function BadgeCard({ badge, unlocked, unlockedAt, onPress }: BadgeCardPro
           <CategoryPill category={category} />
         </View>
 
-        <Text style={{ color: '#2A1D22', fontWeight: '800', fontSize: 14 }} numberOfLines={1}>
+        <Text style={{ color: '#063B54', fontWeight: '800', fontSize: 14 }} numberOfLines={1}>
           {isSecret && !unlocked ? 'Secret Badge' : badge.name}
         </Text>
 
         <Text
-          style={{ color: '#2A1D22', fontSize: 12, lineHeight: 16, fontWeight: '600' }}
+          style={{ color: '#063B54', fontSize: 12, lineHeight: 16, fontWeight: '600' }}
           numberOfLines={2}
         >
           {isSecret && !unlocked ? 'Keep exploring to discover how to unlock.' : badge.description}
@@ -803,7 +803,7 @@ export function BadgeCard({ badge, unlocked, unlockedAt, onPress }: BadgeCardPro
             style={{
               fontSize: 11,
               fontWeight: '800',
-              color: unlocked ? '#16a34a' : '#2A1D22',
+              color: unlocked ? '#16a34a' : '#063B54',
             }}
           >
             {unlocked
@@ -837,7 +837,7 @@ export function AchievementHistoryItem({ item, onPress }: AchievementHistoryItem
           flexDirection: 'row',
           gap: spacing.sm,
           alignItems: 'center',
-          borderBottomColor: 'rgba(250, 215, 224, 0.60)',
+          borderBottomColor: 'rgba(242, 223, 172, 0.60)',
           borderBottomWidth: 1,
           paddingVertical: spacing.xs,
         }}
@@ -847,7 +847,7 @@ export function AchievementHistoryItem({ item, onPress }: AchievementHistoryItem
             width: 38,
             height: 38,
             borderRadius: 19,
-            backgroundColor: 'rgba(232, 77, 114, 0.12)',
+            backgroundColor: 'rgba(8, 98, 136, 0.12)',
             alignItems: 'center',
             justifyContent: 'center',
           }}
@@ -856,10 +856,10 @@ export function AchievementHistoryItem({ item, onPress }: AchievementHistoryItem
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <Text style={{ color: '#2A1D22', fontWeight: '800', fontSize: 14 }}>{ach.name}</Text>
+            <Text style={{ color: '#063B54', fontWeight: '800', fontSize: 14 }}>{ach.name}</Text>
             <CategoryPill category={category} />
           </View>
-          <Text style={{ color: '#2A1D22', fontSize: 12, fontWeight: '600' }}>
+          <Text style={{ color: '#063B54', fontSize: 12, fontWeight: '600' }}>
             {ach.description}
           </Text>
         </View>
@@ -867,7 +867,7 @@ export function AchievementHistoryItem({ item, onPress }: AchievementHistoryItem
           <Text style={{ color: palette.danger, fontWeight: '800', fontSize: 12 }}>
             +{getAchievementXPReward(ach.code)} XP
           </Text>
-          <Text style={{ color: '#2A1D22', fontSize: 11, fontWeight: '800' }}>
+          <Text style={{ color: '#063B54', fontSize: 11, fontWeight: '800' }}>
             {format(new Date(item.unlocked_at), 'dd MMM yyyy')}
           </Text>
         </View>
@@ -917,7 +917,7 @@ export function AchievementDetailModal({ item, visible, onClose }: AchievementDe
           style={{
             width: '100%',
             maxWidth: 360,
-            backgroundColor: 'rgba(255, 243, 245, 0.95)',
+            backgroundColor: 'rgba(255, 246, 220, 0.95)',
             borderRadius: radius.lg,
             borderWidth: 2,
             borderColor: palette.cherryBloom,
@@ -932,11 +932,11 @@ export function AchievementDetailModal({ item, visible, onClose }: AchievementDe
               width: 80,
               height: 80,
               borderRadius: 40,
-              backgroundColor: 'rgba(232, 77, 114, 0.14)',
+              backgroundColor: 'rgba(8, 98, 136, 0.14)',
               alignItems: 'center',
               justifyContent: 'center',
               borderWidth: 2,
-              borderColor: unlocked ? palette.cherryBloom : 'rgba(250, 215, 224, 0.90)',
+              borderColor: unlocked ? palette.cherryBloom : 'rgba(242, 223, 172, 0.90)',
             }}
           >
             <ContextualAchievementIcon code={ach.code} size={42} />
@@ -945,7 +945,7 @@ export function AchievementDetailModal({ item, visible, onClose }: AchievementDe
           {/* Badge Title & Category */}
           <View style={{ alignItems: 'center', gap: 4 }}>
             <Text
-              style={{ color: '#2A1D22', fontWeight: '800', fontSize: 18, textAlign: 'center' }}
+              style={{ color: '#063B54', fontWeight: '800', fontSize: 18, textAlign: 'center' }}
             >
               {ach.name}
             </Text>
@@ -955,7 +955,7 @@ export function AchievementDetailModal({ item, visible, onClose }: AchievementDe
           {/* Description */}
           <Text
             style={{
-              color: '#2A1D22',
+              color: '#063B54',
               textAlign: 'center',
               fontSize: 13,
               lineHeight: 18,
@@ -972,18 +972,18 @@ export function AchievementDetailModal({ item, visible, onClose }: AchievementDe
               backgroundColor: 'rgba(255, 255, 255, 0.85)',
               borderRadius: radius.md,
               borderWidth: 1.5,
-              borderColor: 'rgba(250, 215, 224, 0.90)',
+              borderColor: 'rgba(242, 223, 172, 0.90)',
               padding: spacing.sm,
               gap: spacing.xs,
             }}
           >
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={{ color: '#2A1D22', fontSize: 12, fontWeight: '800' }}>Status</Text>
+              <Text style={{ color: '#063B54', fontSize: 12, fontWeight: '800' }}>Status</Text>
               <Text
                 style={{
                   fontWeight: '800',
                   fontSize: 12,
-                  color: unlocked ? '#16a34a' : '#2A1D22',
+                  color: unlocked ? '#16a34a' : '#063B54',
                 }}
               >
                 {unlocked ? 'Unlocked' : 'Locked'}
@@ -992,17 +992,17 @@ export function AchievementDetailModal({ item, visible, onClose }: AchievementDe
 
             {unlocked && unlockedAt ? (
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={{ color: '#2A1D22', fontSize: 12, fontWeight: '800' }}>
+                <Text style={{ color: '#063B54', fontSize: 12, fontWeight: '800' }}>
                   Unlocked Date
                 </Text>
-                <Text style={{ color: '#2A1D22', fontSize: 12, fontWeight: '800' }}>
+                <Text style={{ color: '#063B54', fontSize: 12, fontWeight: '800' }}>
                   {format(new Date(unlockedAt), 'dd MMMM yyyy')}
                 </Text>
               </View>
             ) : null}
 
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={{ color: '#2A1D22', fontSize: 12, fontWeight: '800' }}>XP Reward</Text>
+              <Text style={{ color: '#063B54', fontSize: 12, fontWeight: '800' }}>XP Reward</Text>
               <Text style={{ color: palette.danger, fontWeight: '800', fontSize: 12 }}>
                 +{xpReward} XP
               </Text>
@@ -1048,14 +1048,14 @@ export function PartnerAwardCard({ award, isSent }: PartnerAwardCardProps) {
 
         <View style={{ flex: 1, gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <Text style={{ color: '#2A1D22', fontWeight: '800', fontSize: 15 }}>{award.title}</Text>
+            <Text style={{ color: '#063B54', fontWeight: '800', fontSize: 15 }}>{award.title}</Text>
             <CategoryPill category="partner_award" />
           </View>
 
           {award.message ? (
             <Text
               style={{
-                color: '#2A1D22',
+                color: '#063B54',
                 fontSize: 13,
                 fontStyle: 'italic',
                 fontWeight: '600',
@@ -1072,8 +1072,8 @@ export function PartnerAwardCard({ award, isSent }: PartnerAwardCardProps) {
             <Text style={{ color: palette.danger, fontWeight: '800', fontSize: 12 }}>
               +{award.xp_bonus || 50} XP Bonus
             </Text>
-            <Text style={{ color: '#2A1D22', fontSize: 11, fontWeight: '700' }}>•</Text>
-            <Text style={{ color: '#2A1D22', fontSize: 11, fontWeight: '800' }}>
+            <Text style={{ color: '#063B54', fontSize: 11, fontWeight: '700' }}>•</Text>
+            <Text style={{ color: '#063B54', fontSize: 11, fontWeight: '800' }}>
               {isSent ? 'Sent' : 'Received'} {format(new Date(award.created_at), 'dd MMM yyyy')}
             </Text>
           </View>
@@ -1099,7 +1099,7 @@ export function PartnerAwardSection({
   return (
     <View style={{ gap: spacing.sm }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text style={{ color: '#2A1D22', fontWeight: '800', fontSize: 16 }}>
+        <Text style={{ color: '#063B54', fontWeight: '800', fontSize: 16 }}>
           Partner Awards ({awards.length})
         </Text>
         {hasPartner ? (
@@ -1182,20 +1182,20 @@ export function CreatePartnerAwardModal({
           style={{
             width: '100%',
             maxWidth: 360,
-            backgroundColor: 'rgba(255, 243, 245, 0.95)',
+            backgroundColor: 'rgba(255, 246, 220, 0.95)',
             borderRadius: radius.lg,
             borderWidth: 1.5,
-            borderColor: 'rgba(250, 215, 224, 0.90)',
+            borderColor: 'rgba(242, 223, 172, 0.90)',
             padding: spacing.lg,
             gap: spacing.md,
           }}
         >
-          <Text style={{ color: '#2A1D22', fontWeight: '800', fontSize: 18, textAlign: 'center' }}>
+          <Text style={{ color: '#063B54', fontWeight: '800', fontSize: 18, textAlign: 'center' }}>
             Award Your Partner
           </Text>
 
           <View style={{ gap: 4 }}>
-            <Text style={{ color: '#2A1D22', fontSize: 12, fontWeight: '700' }}>Award Title</Text>
+            <Text style={{ color: '#063B54', fontSize: 12, fontWeight: '700' }}>Award Title</Text>
             <Input
               value={title}
               onChangeText={setTitle}
@@ -1204,7 +1204,7 @@ export function CreatePartnerAwardModal({
           </View>
 
           <View style={{ gap: 4 }}>
-            <Text style={{ color: '#2A1D22', fontSize: 12, fontWeight: '700' }}>
+            <Text style={{ color: '#063B54', fontSize: 12, fontWeight: '700' }}>
               Encouraging Note
             </Text>
             <Input
@@ -1230,8 +1230,8 @@ export function CreatePartnerAwardModal({
 
 const styles = {
   pinkGlassCard: {
-    backgroundColor: 'rgba(255, 243, 245, 0.85)',
-    borderColor: 'rgba(250, 215, 224, 0.90)',
+    backgroundColor: 'rgba(255, 246, 220, 0.85)',
+    borderColor: 'rgba(242, 223, 172, 0.90)',
     borderRadius: 24,
     padding: spacing.md,
   },

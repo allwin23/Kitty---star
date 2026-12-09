@@ -72,12 +72,12 @@ export function VocabularyCard({
               style={({ pressed }) => [
                 styles.wordListItem,
                 {
-                  borderColor: isLearned ? '#10B981' : 'rgba(250, 215, 224, 0.85)',
+                  borderColor: isLearned ? '#10B981' : 'rgba(242, 223, 172, 0.85)',
                   backgroundColor: isLearned
                     ? 'rgba(209, 250, 229, 0.4)'
                     : pressed
-                      ? 'rgba(250, 215, 224, 0.5)'
-                      : 'rgba(255, 243, 245, 0.75)',
+                      ? 'rgba(242, 223, 172, 0.5)'
+                      : 'rgba(255, 246, 220, 0.75)',
                 },
               ]}
               onPress={() => onSelectWord(w)}
@@ -86,7 +86,7 @@ export function VocabularyCard({
                 <View
                   style={[
                     styles.indexBadge,
-                    { backgroundColor: isLearned ? '#D1FAE5' : 'rgba(232, 77, 114, 0.12)' },
+                    { backgroundColor: isLearned ? '#D1FAE5' : 'rgba(8, 98, 136, 0.12)' },
                   ]}
                 >
                   <Text
@@ -121,8 +121,8 @@ export function VocabularyCard({
                       styles.learnBtn,
                       {
                         backgroundColor: pressed
-                          ? 'rgba(232, 77, 114, 0.22)'
-                          : 'rgba(232, 77, 114, 0.12)',
+                          ? 'rgba(8, 98, 136, 0.22)'
+                          : 'rgba(8, 98, 136, 0.12)',
                       },
                     ]}
                   >
@@ -204,8 +204,8 @@ export function WordDetail({
                         style={[
                           styles.tag,
                           {
-                            backgroundColor: 'rgba(232, 77, 114, 0.08)',
-                            borderColor: 'rgba(232, 77, 114, 0.25)',
+                            backgroundColor: 'rgba(8, 98, 136, 0.08)',
+                            borderColor: 'rgba(8, 98, 136, 0.25)',
                           },
                         ]}
                       >
@@ -230,8 +230,8 @@ export function WordDetail({
                         style={[
                           styles.tag,
                           {
-                            backgroundColor: 'rgba(217, 76, 97, 0.10)',
-                            borderColor: 'rgba(217, 76, 97, 0.30)',
+                            backgroundColor: 'rgba(8, 98, 136, 0.10)',
+                            borderColor: 'rgba(8, 98, 136, 0.30)',
                           },
                         ]}
                       >
@@ -334,12 +334,12 @@ export function GrammarQuestion({
               style={({ pressed }) => [
                 styles.optionItem,
                 {
-                  borderColor: isSelected ? palette.danger : 'rgba(250, 215, 224, 0.85)',
+                  borderColor: isSelected ? palette.danger : 'rgba(242, 223, 172, 0.85)',
                   backgroundColor: isSelected
-                    ? 'rgba(240, 115, 146, 0.15)'
+                    ? 'rgba(77, 141, 186, 0.15)'
                     : pressed
-                      ? 'rgba(250, 215, 224, 0.5)'
-                      : 'rgba(255, 243, 245, 0.75)',
+                      ? 'rgba(242, 223, 172, 0.5)'
+                      : 'rgba(255, 246, 220, 0.75)',
                 },
               ]}
               onPress={() => onSelectOption(idx)}
@@ -470,8 +470,8 @@ export function QuizResult({
                 const isCorrectOption = oIdx === correctIndex;
                 const isUserSelected = oIdx === selected;
 
-                let borderC: string = 'rgba(250, 215, 224, 0.85)';
-                let bgC: string = 'rgba(255, 243, 245, 0.75)';
+                let borderC: string = 'rgba(242, 223, 172, 0.85)';
+                let bgC: string = 'rgba(255, 246, 220, 0.75)';
                 if (isCorrectOption) {
                   borderC = '#10B981';
                   bgC = '#D1FAE5';
@@ -577,8 +577,8 @@ export function WritingEditor({
               style={[
                 styles.checkItem,
                 {
-                  backgroundColor: used ? 'rgba(209, 250, 229, 0.6)' : 'rgba(255, 243, 245, 0.85)',
-                  borderColor: used ? '#10B981' : 'rgba(250, 215, 224, 0.85)',
+                  backgroundColor: used ? 'rgba(209, 250, 229, 0.6)' : 'rgba(255, 246, 220, 0.85)',
+                  borderColor: used ? '#10B981' : 'rgba(242, 223, 172, 0.85)',
                 },
               ]}
             >
@@ -1023,7 +1023,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
   },
   learnBtnText: {
-    color: '#2A1D22',
+    color: '#063B54',
     fontWeight: '800',
     fontSize: 12,
   },
@@ -1037,8 +1037,8 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 28,
     padding: spacing.lg,
     maxHeight: '82%',
-    backgroundColor: '#FFF7F8',
-    borderColor: 'rgba(250, 215, 224, 0.85)',
+    backgroundColor: '#FFFDF5',
+    borderColor: 'rgba(242, 223, 172, 0.85)',
     borderWidth: 1.5,
   },
   modalHeader: {
@@ -1047,7 +1047,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingBottom: spacing.sm,
     borderBottomWidth: 1.5,
-    borderBottomColor: 'rgba(250, 215, 224, 0.85)',
+    borderBottomColor: 'rgba(242, 223, 172, 0.85)',
   },
   modalWord: {
     fontSize: 24,
@@ -1089,8 +1089,8 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderRadius: radius.md,
     borderWidth: 1.5,
-    borderColor: 'rgba(250, 215, 224, 0.85)',
-    backgroundColor: 'rgba(255, 243, 245, 0.75)',
+    borderColor: 'rgba(242, 223, 172, 0.85)',
+    backgroundColor: 'rgba(255, 246, 220, 0.75)',
   },
   rowSection: {
     flexDirection: 'row',
@@ -1113,7 +1113,7 @@ const styles = StyleSheet.create({
   modalFooter: {
     paddingTop: spacing.md,
     borderTopWidth: 1.5,
-    borderTopColor: 'rgba(250, 215, 224, 0.85)',
+    borderTopColor: 'rgba(242, 223, 172, 0.85)',
   },
   learnedStatusFull: {
     flexDirection: 'row',
@@ -1153,7 +1153,7 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: radius.full,
     overflow: 'hidden',
-    backgroundColor: 'rgba(250, 215, 224, 0.7)',
+    backgroundColor: 'rgba(242, 223, 172, 0.7)',
   },
   progressBarFill: {
     height: '100%',
@@ -1231,7 +1231,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-around',
     borderTopWidth: 1.5,
-    borderTopColor: 'rgba(250, 215, 224, 0.85)',
+    borderTopColor: 'rgba(242, 223, 172, 0.85)',
     paddingTop: spacing.md,
     marginVertical: spacing.xs,
   },
@@ -1289,8 +1289,8 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderRadius: radius.md,
     marginTop: spacing.xs,
-    backgroundColor: 'rgba(255, 243, 245, 0.75)',
-    borderColor: 'rgba(250, 215, 224, 0.85)',
+    backgroundColor: 'rgba(255, 246, 220, 0.75)',
+    borderColor: 'rgba(242, 223, 172, 0.85)',
     borderWidth: 1,
   },
   checklistGrid: {
@@ -1313,7 +1313,7 @@ const styles = StyleSheet.create({
     height: 140,
     borderRadius: radius.md,
     borderWidth: 1.5,
-    borderColor: 'rgba(250, 215, 224, 0.85)',
+    borderColor: 'rgba(242, 223, 172, 0.85)',
     backgroundColor: 'rgba(255, 247, 248, 0.9)',
     padding: spacing.md,
     fontSize: 15,
@@ -1362,10 +1362,10 @@ const styles = StyleSheet.create({
   usageBox: {
     flex: 1,
     padding: spacing.sm,
-    backgroundColor: 'rgba(255, 243, 245, 0.75)',
+    backgroundColor: 'rgba(255, 246, 220, 0.75)',
     borderRadius: radius.md,
     borderWidth: 1.5,
-    borderColor: 'rgba(250, 215, 224, 0.85)',
+    borderColor: 'rgba(242, 223, 172, 0.85)',
   },
   usedOkText: {
     color: '#047857',
@@ -1391,13 +1391,13 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 1.5,
-    backgroundColor: 'rgba(250, 215, 224, 0.85)',
+    backgroundColor: 'rgba(242, 223, 172, 0.85)',
     marginVertical: spacing.xs,
   },
   mistakeRow: {
     paddingVertical: spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(250, 215, 224, 0.85)',
+    borderBottomColor: 'rgba(242, 223, 172, 0.85)',
     gap: 4,
   },
   mistakeLabelContainer: {
@@ -1436,7 +1436,7 @@ const styles = StyleSheet.create({
   suggestionRow: {
     paddingVertical: spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(250, 215, 224, 0.85)',
+    borderBottomColor: 'rgba(242, 223, 172, 0.85)',
     gap: 4,
   },
   suggestionWord: {

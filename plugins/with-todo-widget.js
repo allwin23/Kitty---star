@@ -513,7 +513,7 @@ const DRAWABLE_WIDGET_BG = `<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
   <solid android:color="#FFF6DC" />
   <corners android:radius="20dp" />
-  <stroke android:width="1dp" android:color="#97D7FF" />
+  <stroke android:width="1dp" android:color="#4D8DBA" />
 </shape>
 `;
 
@@ -526,7 +526,7 @@ const DRAWABLE_ROW_BG = `<?xml version="1.0" encoding="utf-8"?>
 
 const DRAWABLE_PILL_BG = `<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-  <solid android:color="#DCF0FD" />
+  <solid android:color="#FFEFC4" />
   <corners android:radius="999dp" />
 </shape>
 `;

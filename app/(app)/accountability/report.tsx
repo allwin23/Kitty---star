@@ -28,7 +28,7 @@ export default function ReportDetailScreen() {
   const cardText = colors.light.text;
   const cardMutedText = colors.light.mutedText;
   const cardPrimary = colors.light.primary;
-  const cardBorder = 'rgba(232, 77, 114, 0.20)';
+  const cardBorder = 'rgba(8, 98, 136, 0.20)';
   const router = useRouter();
   const { reportId } = useLocalSearchParams<{ reportId: string }>();
 

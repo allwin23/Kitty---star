@@ -359,8 +359,8 @@ function FlyingStarParticle({
 
 const styles = StyleSheet.create({
   cardContainer: {
-    backgroundColor: 'rgba(255, 243, 245, 0.88)',
-    borderColor: 'rgba(250, 215, 224, 0.85)',
+    backgroundColor: 'rgba(255, 246, 220, 0.88)',
+    borderColor: 'rgba(242, 223, 172, 0.85)',
     borderWidth: 1.5,
     borderRadius: 24,
     overflow: 'visible',
@@ -399,7 +399,7 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: 'rgba(232, 77, 114, 0.12)',
+    backgroundColor: 'rgba(8, 98, 136, 0.12)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -455,7 +455,7 @@ const styles = StyleSheet.create({
     height: 26,
     borderRadius: 13,
     borderWidth: 1.5,
-    borderColor: 'rgba(232, 77, 114, 0.35)',
+    borderColor: 'rgba(8, 98, 136, 0.35)',
     borderStyle: 'dashed',
   },
   flyingStar: {

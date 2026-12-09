@@ -46,10 +46,10 @@ export function WaterProgressCard({ totalMl, goalMl }: { totalMl: number; goalMl
     <View style={[glassCardStyle, styles.pinkGlassCard, styles.progressCard]}>
       <View style={{ alignItems: 'center', gap: spacing.sm }}>
         <View style={styles.iconCircle}>
-          <Droplets size={32} color="#D94C61" strokeWidth={2.2} />
+          <Droplets size={32} color="#086288" strokeWidth={2.2} />
         </View>
 
-        <Text style={{ fontSize: 22, fontWeight: '800', color: '#2A1D22' }}>
+        <Text style={{ fontSize: 22, fontWeight: '800', color: '#063B54' }}>
           Today&apos;s Hydration
         </Text>
 
@@ -57,13 +57,13 @@ export function WaterProgressCard({ totalMl, goalMl }: { totalMl: number; goalMl
         <View style={styles.statsValueContainer}>
           <Text style={styles.statsValueText}>
             {totalMl}{' '}
-            <Text style={{ fontSize: 16, color: '#66545B', fontWeight: '700' }}>/ {goalMl} ml</Text>
+            <Text style={{ fontSize: 16, color: '#2E5E76', fontWeight: '700' }}>/ {goalMl} ml</Text>
           </Text>
         </View>
 
         {/* Progress Bar */}
         <View style={styles.progressBarContainer}>
-          <View style={[styles.progressBarBg, { backgroundColor: 'rgba(250, 215, 224, 0.60)' }]}>
+          <View style={[styles.progressBarBg, { backgroundColor: 'rgba(242, 223, 172, 0.60)' }]}>
             <View
               style={[
                 styles.progressBarFill,
@@ -74,8 +74,8 @@ export function WaterProgressCard({ totalMl, goalMl }: { totalMl: number; goalMl
           <View
             style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}
           >
-            <Sparkles size={14} color="#D94C61" strokeWidth={2.2} />
-            <Text style={{ fontSize: 13, fontWeight: '800', color: '#2A1D22' }}>
+            <Sparkles size={14} color="#086288" strokeWidth={2.2} />
+            <Text style={{ fontSize: 13, fontWeight: '800', color: '#063B54' }}>
               {percentage}% Completed
             </Text>
           </View>
@@ -84,39 +84,39 @@ export function WaterProgressCard({ totalMl, goalMl }: { totalMl: number; goalMl
         <View
           style={[
             styles.divider,
-            { backgroundColor: 'rgba(250, 215, 224, 0.90)', marginVertical: 4 },
+            { backgroundColor: 'rgba(242, 223, 172, 0.90)', marginVertical: 4 },
           ]}
         />
 
         <View style={{ flexDirection: 'row', justifyContent: 'space-around', width: '100%' }}>
           <View style={{ alignItems: 'center', gap: 2 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Target size={14} color="#2A1D22" strokeWidth={2.2} />
-              <Text style={{ fontSize: 14, fontWeight: '800', color: '#2A1D22' }}>
+              <Target size={14} color="#063B54" strokeWidth={2.2} />
+              <Text style={{ fontSize: 14, fontWeight: '800', color: '#063B54' }}>
                 {remaining} ml
               </Text>
             </View>
-            <Text style={{ fontSize: 11, color: '#66545B', fontWeight: '700' }}>Remaining</Text>
+            <Text style={{ fontSize: 11, color: '#2E5E76', fontWeight: '700' }}>Remaining</Text>
           </View>
-          <View style={{ width: 1, backgroundColor: 'rgba(250, 215, 224, 0.90)', height: '80%' }} />
+          <View style={{ width: 1, backgroundColor: 'rgba(242, 223, 172, 0.90)', height: '80%' }} />
           <View style={{ alignItems: 'center', gap: 2 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <CheckCircle2
                 size={14}
-                color={percentage >= 100 ? '#16a34a' : '#D94C61'}
+                color={percentage >= 100 ? '#16a34a' : '#086288'}
                 strokeWidth={2.2}
               />
               <Text
                 style={{
                   fontSize: 14,
                   fontWeight: '800',
-                  color: percentage >= 100 ? '#16a34a' : '#D94C61',
+                  color: percentage >= 100 ? '#16a34a' : '#086288',
                 }}
               >
                 {percentage >= 100 ? 'Goal Achieved!' : 'Keep Drinking!'}
               </Text>
             </View>
-            <Text style={{ fontSize: 11, color: '#66545B', fontWeight: '700' }}>Status</Text>
+            <Text style={{ fontSize: 11, color: '#2E5E76', fontWeight: '700' }}>Status</Text>
           </View>
         </View>
       </View>
@@ -127,11 +127,11 @@ export function WaterProgressCard({ totalMl, goalMl }: { totalMl: number; goalMl
 // 2. QuickAddButton component — Light Rose Glass Pill Button
 export function QuickAddButton({ amount, onPress }: { amount: number; onPress: () => void }) {
   const getIcon = (amt: number) => {
-    if (amt <= 150) return <Droplets size={18} color="#D94C61" strokeWidth={2.2} />;
-    if (amt <= 250) return <Coffee size={18} color="#D94C61" strokeWidth={2.2} />;
-    if (amt <= 400) return <Zap size={18} color="#D94C61" strokeWidth={2.2} />;
-    if (amt <= 600) return <Sparkles size={18} color="#D94C61" strokeWidth={2.2} />;
-    return <Trophy size={18} color="#D94C61" strokeWidth={2.2} />;
+    if (amt <= 150) return <Droplets size={18} color="#086288" strokeWidth={2.2} />;
+    if (amt <= 250) return <Coffee size={18} color="#086288" strokeWidth={2.2} />;
+    if (amt <= 400) return <Zap size={18} color="#086288" strokeWidth={2.2} />;
+    if (amt <= 600) return <Sparkles size={18} color="#086288" strokeWidth={2.2} />;
+    return <Trophy size={18} color="#086288" strokeWidth={2.2} />;
   };
 
   return (
@@ -140,13 +140,13 @@ export function QuickAddButton({ amount, onPress }: { amount: number; onPress: (
       style={({ pressed }) => [
         styles.quickAddBtn,
         {
-          backgroundColor: pressed ? 'rgba(232, 77, 114, 0.18)' : 'rgba(255, 255, 255, 0.90)',
-          borderColor: pressed ? palette.cherryBloom : 'rgba(250, 215, 224, 0.90)',
+          backgroundColor: pressed ? 'rgba(8, 98, 136, 0.18)' : 'rgba(255, 255, 255, 0.90)',
+          borderColor: pressed ? palette.cherryBloom : 'rgba(242, 223, 172, 0.90)',
         },
       ]}
     >
       {getIcon(amount)}
-      <Text style={{ fontSize: 13, fontWeight: '800', color: '#2A1D22', marginTop: 2 }}>
+      <Text style={{ fontSize: 13, fontWeight: '800', color: '#063B54', marginTop: 2 }}>
         +{amount} ml
       </Text>
     </Pressable>
@@ -178,8 +178,8 @@ export function CustomWaterInput({ onLog }: { onLog: (amount: number) => void })
       <View
         style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: spacing.xs }}
       >
-        <Plus size={16} color="#D94C61" strokeWidth={2.4} />
-        <Text style={{ fontWeight: '800', fontSize: 15, color: '#2A1D22' }}>Log Water Intake</Text>
+        <Plus size={16} color="#086288" strokeWidth={2.4} />
+        <Text style={{ fontWeight: '800', fontSize: 15, color: '#063B54' }}>Log Water Intake</Text>
       </View>
       <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center' }}>
         <View style={{ flex: 1 }}>
@@ -192,7 +192,7 @@ export function CustomWaterInput({ onLog }: { onLog: (amount: number) => void })
             placeholder="Enter amount in ml..."
             keyboardType="number-pad"
             style={styles.textInput}
-            placeholderTextColor="#66545B"
+            placeholderTextColor="#2E5E76"
           />
         </View>
         <Pressable style={styles.primaryBtn} onPress={handleSubmit}>
@@ -226,14 +226,14 @@ export function HistoryList({ logs }: { logs: WaterLog[] }) {
       <View
         style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: spacing.sm }}
       >
-        <Clock size={16} color="#D94C61" strokeWidth={2.4} />
-        <Text style={{ fontWeight: '800', fontSize: 15, color: '#2A1D22' }}>Today&apos;s Logs</Text>
+        <Clock size={16} color="#086288" strokeWidth={2.4} />
+        <Text style={{ fontWeight: '800', fontSize: 15, color: '#063B54' }}>Today&apos;s Logs</Text>
       </View>
 
       {logs.length === 0 ? (
         <Text
           style={{
-            color: '#66545B',
+            color: '#2E5E76',
             fontSize: 13,
             fontWeight: '600',
             textAlign: 'center',
@@ -251,18 +251,18 @@ export function HistoryList({ logs }: { logs: WaterLog[] }) {
                 style={[
                   styles.historyItem,
                   {
-                    borderBottomColor: 'rgba(250, 215, 224, 0.90)',
+                    borderBottomColor: 'rgba(242, 223, 172, 0.90)',
                     borderBottomWidth: index === logs.length - 1 ? 0 : 1,
                   },
                 ]}
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-                  <Droplets size={16} color="#D94C61" strokeWidth={2.2} />
-                  <Text style={{ color: '#2A1D22', fontWeight: '800', fontSize: 14 }}>
+                  <Droplets size={16} color="#086288" strokeWidth={2.2} />
+                  <Text style={{ color: '#063B54', fontWeight: '800', fontSize: 14 }}>
                     {log.amount_ml} ml
                   </Text>
                 </View>
-                <Text style={{ color: '#66545B', fontSize: 12, fontWeight: '700' }}>
+                <Text style={{ color: '#2E5E76', fontSize: 12, fontWeight: '700' }}>
                   {formatTime(log.logged_at)}
                 </Text>
               </View>
@@ -300,8 +300,8 @@ export function WeeklyProgressCard({ stats }: { stats: WaterDailyStats[] }) {
       <View
         style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: spacing.md }}
       >
-        <Calendar size={16} color="#D94C61" strokeWidth={2.4} />
-        <Text style={{ fontWeight: '800', fontSize: 15, color: '#2A1D22' }}>
+        <Calendar size={16} color="#086288" strokeWidth={2.4} />
+        <Text style={{ fontWeight: '800', fontSize: 15, color: '#063B54' }}>
           Last 7 Days Overview
         </Text>
       </View>
@@ -317,7 +317,7 @@ export function WeeklyProgressCard({ stats }: { stats: WaterDailyStats[] }) {
           return (
             <View key={date} style={styles.weeklyBarCol}>
               <View
-                style={[styles.weeklyBarTrack, { backgroundColor: 'rgba(250, 215, 224, 0.60)' }]}
+                style={[styles.weeklyBarTrack, { backgroundColor: 'rgba(242, 223, 172, 0.60)' }]}
               >
                 <View
                   style={[
@@ -329,10 +329,10 @@ export function WeeklyProgressCard({ stats }: { stats: WaterDailyStats[] }) {
                   ]}
                 />
               </View>
-              <Text style={{ fontSize: 11, fontWeight: '800', color: '#2A1D22', marginTop: 4 }}>
+              <Text style={{ fontSize: 11, fontWeight: '800', color: '#063B54', marginTop: 4 }}>
                 {formatDayName(date)}
               </Text>
-              <Text style={{ fontSize: 9, color: '#66545B', fontWeight: '700', marginTop: 1 }}>
+              <Text style={{ fontSize: 9, color: '#2E5E76', fontWeight: '700', marginTop: 1 }}>
                 {total > 0 ? `${Math.round(total / 100) / 10}L` : '0L'}
               </Text>
             </View>
@@ -375,8 +375,8 @@ export function StatisticsCard({ history }: { history: WaterDailyStats[] }) {
       <View
         style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: spacing.md }}
       >
-        <BarChart2 size={16} color="#D94C61" strokeWidth={2.4} />
-        <Text style={{ fontWeight: '800', fontSize: 15, color: '#2A1D22' }}>
+        <BarChart2 size={16} color="#086288" strokeWidth={2.4} />
+        <Text style={{ fontWeight: '800', fontSize: 15, color: '#063B54' }}>
           Hydration Statistics
         </Text>
       </View>
@@ -392,14 +392,14 @@ export function StatisticsCard({ history }: { history: WaterDailyStats[] }) {
           <Text style={styles.statsLabel}>Current Streak</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
             <Flame size={14} color="#FF9F1C" strokeWidth={2.4} />
-            <Text style={[styles.statsValue, { color: '#2A1D22' }]}>{currentStreak} Days</Text>
+            <Text style={[styles.statsValue, { color: '#063B54' }]}>{currentStreak} Days</Text>
           </View>
         </View>
         <View style={styles.statsCol}>
           <Text style={styles.statsLabel}>Longest Streak</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
             <Trophy size={14} color="#FF9F1C" strokeWidth={2.4} />
-            <Text style={[styles.statsValue, { color: '#2A1D22' }]}>{longestStreak} Days</Text>
+            <Text style={[styles.statsValue, { color: '#063B54' }]}>{longestStreak} Days</Text>
           </View>
         </View>
         <View style={styles.statsCol}>
@@ -412,11 +412,11 @@ export function StatisticsCard({ history }: { history: WaterDailyStats[] }) {
         </View>
         <View style={styles.statsCol}>
           <Text style={styles.statsLabel}>Weekly Average</Text>
-          <Text style={[styles.statsValue, { color: '#2A1D22' }]}>{weeklyAvg} ml</Text>
+          <Text style={[styles.statsValue, { color: '#063B54' }]}>{weeklyAvg} ml</Text>
         </View>
         <View style={styles.statsCol}>
           <Text style={styles.statsLabel}>Monthly Average</Text>
-          <Text style={[styles.statsValue, { color: '#2A1D22' }]}>{monthlyAvg} ml</Text>
+          <Text style={[styles.statsValue, { color: '#063B54' }]}>{monthlyAvg} ml</Text>
         </View>
       </View>
     </View>
@@ -429,12 +429,12 @@ export function GoalCard({ goalMl }: { goalMl: number }) {
     <View style={[glassCardStyle, styles.pinkGlassCard, styles.goalCard]}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Target size={20} color="#D94C61" strokeWidth={2.2} />
+          <Target size={20} color="#086288" strokeWidth={2.2} />
           <View>
-            <Text style={{ fontWeight: '800', color: '#2A1D22', fontSize: 15 }}>
+            <Text style={{ fontWeight: '800', color: '#063B54', fontSize: 15 }}>
               Daily Water Goal
             </Text>
-            <Text style={{ fontSize: 12, color: '#66545B', fontWeight: '600' }}>
+            <Text style={{ fontSize: 12, color: '#2E5E76', fontWeight: '600' }}>
               Standard health recommendation
             </Text>
           </View>
@@ -447,8 +447,8 @@ export function GoalCard({ goalMl }: { goalMl: number }) {
 
 const styles = StyleSheet.create({
   pinkGlassCard: {
-    backgroundColor: 'rgba(255, 243, 245, 0.85)',
-    borderColor: 'rgba(250, 215, 224, 0.90)',
+    backgroundColor: 'rgba(255, 246, 220, 0.85)',
+    borderColor: 'rgba(242, 223, 172, 0.90)',
     borderRadius: 24,
     padding: spacing.md,
   },
@@ -456,7 +456,7 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: 'rgba(232, 77, 114, 0.14)',
+    backgroundColor: 'rgba(8, 98, 136, 0.14)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -469,7 +469,7 @@ const styles = StyleSheet.create({
   statsValueText: {
     fontSize: 32,
     fontWeight: '800',
-    color: '#2A1D22',
+    color: '#063B54',
   },
   progressBarContainer: {
     width: '100%',
@@ -506,10 +506,10 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: radius.md,
     borderWidth: 1.5,
-    borderColor: 'rgba(250, 215, 224, 0.90)',
+    borderColor: 'rgba(242, 223, 172, 0.90)',
     paddingHorizontal: spacing.md,
     fontSize: 14,
-    color: '#2A1D22',
+    color: '#063B54',
     backgroundColor: 'rgba(255, 255, 255, 0.85)',
     fontWeight: '600',
   },
@@ -572,13 +572,13 @@ const styles = StyleSheet.create({
   },
   statsLabel: {
     fontSize: 11,
-    color: '#66545B',
+    color: '#2E5E76',
     fontWeight: '700',
   },
   statsValue: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#2A1D22',
+    color: '#063B54',
   },
   goalCard: {
     padding: spacing.md,

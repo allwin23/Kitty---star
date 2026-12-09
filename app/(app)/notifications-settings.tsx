@@ -290,8 +290,8 @@ export default function NotificationSettingsScreen() {
               width: 36,
               height: 36,
               borderRadius: 12,
-              backgroundColor: 'rgba(232, 77, 114, 0.12)',
-              borderColor: 'rgba(232, 77, 114, 0.25)',
+              backgroundColor: 'rgba(8, 98, 136, 0.12)',
+              borderColor: 'rgba(8, 98, 136, 0.25)',
               borderWidth: 1,
               alignItems: 'center',
               justifyContent: 'center',
@@ -311,7 +311,7 @@ export default function NotificationSettingsScreen() {
         <Switch
           value={isEnabled}
           onValueChange={(val) => toggle(key, val)}
-          trackColor={{ false: 'rgba(250, 215, 224, 0.85)', true: palette.danger }}
+          trackColor={{ false: 'rgba(242, 223, 172, 0.85)', true: palette.danger }}
           thumbColor="#ffffff"
         />
       </View>
@@ -358,7 +358,7 @@ export default function NotificationSettingsScreen() {
                     backgroundColor:
                       widgetStatus.widgetCount > 0
                         ? 'rgba(22, 163, 74, 0.14)'
-                        : 'rgba(232, 77, 114, 0.12)',
+                        : 'rgba(8, 98, 136, 0.12)',
                     borderRadius: 999,
                     paddingHorizontal: 10,
                     paddingVertical: 3,
@@ -498,7 +498,7 @@ export default function NotificationSettingsScreen() {
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: 5,
-                    backgroundColor: 'rgba(255, 243, 245, 0.85)',
+                    backgroundColor: 'rgba(255, 246, 220, 0.85)',
                     borderColor: palette.danger,
                     borderWidth: 1.5,
                     borderRadius: radius.md,
@@ -548,7 +548,7 @@ export default function NotificationSettingsScreen() {
                 disabled={testingPush}
                 style={{
                   marginTop: spacing.xs,
-                  backgroundColor: 'rgba(255, 243, 245, 0.85)',
+                  backgroundColor: 'rgba(255, 246, 220, 0.85)',
                   borderColor: palette.danger,
                   borderWidth: 1.5,
                   borderRadius: radius.md,
@@ -667,8 +667,8 @@ export default function NotificationSettingsScreen() {
                   style={{
                     flexDirection: 'row',
                     gap: spacing.md,
-                    backgroundColor: 'rgba(255, 243, 245, 0.75)',
-                    borderColor: 'rgba(250, 215, 224, 0.85)',
+                    backgroundColor: 'rgba(255, 246, 220, 0.75)',
+                    borderColor: 'rgba(242, 223, 172, 0.85)',
                     borderWidth: 1.5,
                     borderRadius: radius.md,
                     padding: spacing.sm,
@@ -680,7 +680,7 @@ export default function NotificationSettingsScreen() {
                     </Text>
                     <TextInput
                       style={{
-                        borderColor: 'rgba(250, 215, 224, 0.85)',
+                        borderColor: 'rgba(242, 223, 172, 0.85)',
                         borderWidth: 1.5,
                         borderRadius: radius.sm,
                         color: palette.textPrimary,
@@ -704,7 +704,7 @@ export default function NotificationSettingsScreen() {
                     </Text>
                     <TextInput
                       style={{
-                        borderColor: 'rgba(250, 215, 224, 0.85)',
+                        borderColor: 'rgba(242, 223, 172, 0.85)',
                         borderWidth: 1.5,
                         borderRadius: radius.sm,
                         color: palette.textPrimary,
@@ -752,8 +752,8 @@ export default function NotificationSettingsScreen() {
                         onPress={() => toggle('relevance_threshold', th)}
                         style={{
                           flex: 1,
-                          backgroundColor: selected ? palette.danger : 'rgba(255, 243, 245, 0.85)',
-                          borderColor: selected ? palette.danger : 'rgba(250, 215, 224, 0.85)',
+                          backgroundColor: selected ? palette.danger : 'rgba(255, 246, 220, 0.85)',
+                          borderColor: selected ? palette.danger : 'rgba(242, 223, 172, 0.85)',
                           borderWidth: 1.5,
                           borderRadius: radius.md,
                           paddingVertical: spacing.sm,
@@ -806,7 +806,7 @@ export default function NotificationSettingsScreen() {
                   value={isChromeSyncEnabled}
                   disabled={isRunning}
                   onValueChange={setChromeSyncEnabled}
-                  trackColor={{ false: 'rgba(250, 215, 224, 0.85)', true: palette.danger }}
+                  trackColor={{ false: 'rgba(242, 223, 172, 0.85)', true: palette.danger }}
                   thumbColor="#ffffff"
                 />
               </View>
@@ -837,7 +837,7 @@ export default function NotificationSettingsScreen() {
                         flexDirection: 'row',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        borderColor: 'rgba(232, 77, 114, 0.25)',
+                        borderColor: 'rgba(8, 98, 136, 0.25)',
                         borderWidth: 1.5,
                         borderRadius: radius.md,
                         paddingHorizontal: spacing.md,
@@ -864,7 +864,7 @@ export default function NotificationSettingsScreen() {
                     </Text>
                     <TextInput
                       style={{
-                        borderColor: 'rgba(232, 77, 114, 0.25)',
+                        borderColor: 'rgba(8, 98, 136, 0.25)',
                         borderWidth: 1.5,
                         borderRadius: radius.md,
                         color: palette.textPrimary,
@@ -912,9 +912,9 @@ export default function NotificationSettingsScreen() {
                             }}
                             style={{
                               backgroundColor: isSelected
-                                ? 'rgba(232, 77, 114, 0.12)'
+                                ? 'rgba(8, 98, 136, 0.12)'
                                 : 'transparent',
-                              borderColor: isSelected ? palette.danger : 'rgba(232, 77, 114, 0.25)',
+                              borderColor: isSelected ? palette.danger : 'rgba(8, 98, 136, 0.25)',
                               borderWidth: 1.5,
                               borderRadius: radius.sm,
                               paddingHorizontal: spacing.sm,
@@ -944,14 +944,14 @@ export default function NotificationSettingsScreen() {
                     <TextInput
                       editable={!isRunning}
                       style={{
-                        borderColor: 'rgba(232, 77, 114, 0.25)',
+                        borderColor: 'rgba(8, 98, 136, 0.25)',
                         borderWidth: 1.5,
                         borderRadius: radius.md,
                         color: palette.textPrimary,
                         paddingHorizontal: spacing.md,
                         paddingVertical: 8,
                         fontSize: 12,
-                        backgroundColor: isRunning ? 'rgba(255, 243, 245, 0.35)' : '#FFFFFF',
+                        backgroundColor: isRunning ? 'rgba(255, 246, 220, 0.35)' : '#FFFFFF',
                       }}
                       placeholder="e.g. news.ycombinator.com, dev.to"
                       placeholderTextColor={palette.textSecondary}
@@ -987,7 +987,7 @@ export default function NotificationSettingsScreen() {
                       value={strictMode}
                       disabled={isRunning}
                       onValueChange={setStrictMode}
-                      trackColor={{ false: 'rgba(250, 215, 224, 0.85)', true: palette.danger }}
+                      trackColor={{ false: 'rgba(242, 223, 172, 0.85)', true: palette.danger }}
                       thumbColor="#ffffff"
                     />
                   </View>
@@ -1016,7 +1016,7 @@ export default function NotificationSettingsScreen() {
                 style={{
                   width: '100%',
                   maxHeight: '80%',
-                  backgroundColor: '#FFF7F8',
+                  backgroundColor: '#FFFDF5',
                   borderRadius: radius.lg,
                   borderWidth: 1.5,
                   borderColor: palette.danger,
@@ -1053,7 +1053,7 @@ export default function NotificationSettingsScreen() {
                           key={profile.id}
                           style={{
                             backgroundColor: '#FFFFFF',
-                            borderColor: 'rgba(232, 77, 114, 0.15)',
+                            borderColor: 'rgba(8, 98, 136, 0.15)',
                             borderWidth: 1.5,
                             borderRadius: radius.md,
                             padding: spacing.sm,
@@ -1109,7 +1109,7 @@ export default function NotificationSettingsScreen() {
                                   setProfileEditorVisible(true);
                                 }}
                                 style={{
-                                  backgroundColor: 'rgba(232, 77, 114, 0.1)',
+                                  backgroundColor: 'rgba(8, 98, 136, 0.1)',
                                   borderRadius: radius.sm,
                                   paddingHorizontal: 8,
                                   paddingVertical: 4,
@@ -1259,7 +1259,7 @@ export default function NotificationSettingsScreen() {
                 style={{
                   width: '100%',
                   maxHeight: '90%',
-                  backgroundColor: '#FFF7F8',
+                  backgroundColor: '#FFFDF5',
                   borderRadius: radius.lg,
                   borderWidth: 1.5,
                   borderColor: palette.danger,
@@ -1281,7 +1281,7 @@ export default function NotificationSettingsScreen() {
                       </Text>
                       <TextInput
                         style={{
-                          borderColor: 'rgba(232, 77, 114, 0.25)',
+                          borderColor: 'rgba(8, 98, 136, 0.25)',
                           borderWidth: 1.5,
                           borderRadius: radius.md,
                           color: palette.textPrimary,
@@ -1302,7 +1302,7 @@ export default function NotificationSettingsScreen() {
                       </Text>
                       <TextInput
                         style={{
-                          borderColor: 'rgba(232, 77, 114, 0.25)',
+                          borderColor: 'rgba(8, 98, 136, 0.25)',
                           borderWidth: 1.5,
                           borderRadius: radius.md,
                           color: palette.textPrimary,
@@ -1336,11 +1336,11 @@ export default function NotificationSettingsScreen() {
                               }}
                               style={{
                                 backgroundColor: isSelected
-                                  ? 'rgba(232, 77, 114, 0.12)'
+                                  ? 'rgba(8, 98, 136, 0.12)'
                                   : 'transparent',
                                 borderColor: isSelected
                                   ? palette.danger
-                                  : 'rgba(232, 77, 114, 0.25)',
+                                  : 'rgba(8, 98, 136, 0.25)',
                                 borderWidth: 1.5,
                                 borderRadius: radius.sm,
                                 paddingHorizontal: spacing.sm,
@@ -1368,7 +1368,7 @@ export default function NotificationSettingsScreen() {
                       </Text>
                       <TextInput
                         style={{
-                          borderColor: 'rgba(232, 77, 114, 0.25)',
+                          borderColor: 'rgba(8, 98, 136, 0.25)',
                           borderWidth: 1.5,
                           borderRadius: radius.md,
                           color: palette.textPrimary,
@@ -1410,7 +1410,7 @@ export default function NotificationSettingsScreen() {
                       <Switch
                         value={editorStrict}
                         onValueChange={setEditorStrict}
-                        trackColor={{ false: 'rgba(250, 215, 224, 0.85)', true: palette.danger }}
+                        trackColor={{ false: 'rgba(242, 223, 172, 0.85)', true: palette.danger }}
                         thumbColor="#ffffff"
                       />
                     </View>

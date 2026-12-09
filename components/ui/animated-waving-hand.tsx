@@ -73,7 +73,7 @@ export function AnimatedWavingHand({ size = 26 }: { size?: number }) {
               width: size * 1.2,
               height: size * 1.2,
               borderRadius: 999,
-              backgroundColor: 'rgba(240, 115, 146, 0.22)',
+              backgroundColor: 'rgba(77, 141, 186, 0.22)',
               filter: 'blur(3px)',
             },
             sparkleStyle,
@@ -90,8 +90,8 @@ export function AnimatedWavingHand({ size = 26 }: { size?: number }) {
                 <Stop offset="100%" stopColor="#E67E22" />
               </LinearGradient>
               <LinearGradient id="cuffGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                <Stop offset="0%" stopColor="#F07392" />
-                <Stop offset="100%" stopColor="#C73A57" />
+                <Stop offset="0%" stopColor="#4D8DBA" />
+                <Stop offset="100%" stopColor="#086288" />
               </LinearGradient>
             </Defs>
 

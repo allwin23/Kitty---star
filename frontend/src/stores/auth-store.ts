@@ -11,7 +11,14 @@ type AuthStore = AuthState & {
   logout: () => Promise<AuthResult>;
   refreshProfile: () => Promise<AuthResult>;
   updateProfile: (values: Pick<Profile, 'full_name' | 'avatar_url'>) => Promise<AuthResult>;
+  clearPasswordRecovery: () => void;
 };
+
+function urlHasRecoveryHint(): boolean {
+  if (typeof window === 'undefined') return false;
+  const combined = `${window.location.search}${window.location.hash}`;
+  return combined.includes('type=recovery');
+}
 
 let hasSubscribedToAuthChanges = false;
 
@@ -54,24 +61,46 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   profile: null,
   loading: true,
   error: null,
+  passwordRecovery: false,
+
+  clearPasswordRecovery: () => set({ passwordRecovery: false }),
 
   initialize: async () => {
     if (!hasSubscribedToAuthChanges) {
       hasSubscribedToAuthChanges = true;
-      supabase.auth.onAuthStateChange(async (_event, session) => {
+      supabase.auth.onAuthStateChange(async (event, session) => {
+        const recovery = event === 'PASSWORD_RECOVERY' || urlHasRecoveryHint();
         if (!session) {
           queryClient.clear();
-          set({ session: null, user: null, profile: null, loading: false, error: null });
+          set({
+            session: null,
+            user: null,
+            profile: null,
+            loading: false,
+            error: null,
+            passwordRecovery: recovery,
+          });
           return;
         }
 
-        set({ session, user: session.user, loading: true, error: null });
+        set((prev) => ({
+          session,
+          user: session.user,
+          loading: true,
+          error: null,
+          passwordRecovery: recovery || Boolean(prev.passwordRecovery),
+        }));
         const result = await getProfile(session.user);
         set({ profile: result.profile, loading: false, error: result.error ?? null });
       });
     }
 
-    set({ loading: true, error: null });
+    const initialRecovery = urlHasRecoveryHint();
+    set((prev) => ({
+      loading: true,
+      error: null,
+      passwordRecovery: initialRecovery || Boolean(prev.passwordRecovery),
+    }));
     const { data, error } = await supabase.auth.getSession();
 
     if (error) {

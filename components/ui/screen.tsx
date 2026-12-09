@@ -20,7 +20,7 @@ export function Screen({
   noPadding = false,
 }: ScreenProps) {
   return (
-    <SafeAreaView style={[{ flex: 1, backgroundColor: '#F63E5F' }, style]}>
+    <SafeAreaView style={[{ flex: 1, backgroundColor: '#086288' }, style]}>
       <CherryBackground />
       <View
         style={[

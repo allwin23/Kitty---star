@@ -1,71 +1,65 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Settings } from 'lucide-react-native';
+import { format } from 'date-fns';
+import { CalendarDays, Flag, ChevronRight } from 'lucide-react-native';
 
 import {
-  Button,
   Card,
   CreativeToolsGrid,
   HeaderTitleCard,
+  HomeStatsBar,
   Loading,
   NotificationBadge,
   Screen,
 } from '@/components/ui';
-import { GrowthStatsAnimatedCard } from '@/components/growth-stats-animated-card';
 import { CompanionStage } from '@/features/companion/components/companion-stage';
-import { notificationService, reportService, testingService } from '@/services/backend';
+import { notificationService, reportService } from '@/services/backend';
+import { getCurrentPlan } from '@/services/planner-read.service';
+import { getUserStats } from '@/services/statistics.service';
 import { queryKeys } from '@/lib/query-keys';
+import { todayIso } from '@/lib/supabase-helpers';
 import { useAuthStore } from '@/stores';
-import { palette, spacing } from '@/theme';
-import type { TableRow } from '@/types/database';
+import { useCampaignStore } from '@/stores/campaign-store';
+import { spacing } from '@/theme';
 
 export default function HomeScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const profile = useAuthStore((s) => s.profile);
   const user = useAuthStore((s) => s.user);
-  const logout = useAuthStore((s) => s.logout);
+  const campaignShowOnHome = useCampaignStore((s) => s.showOnHome);
+  const campaignTitle = useCampaignStore((s) => s.campaignTitle);
   const channelRef = useRef<ReturnType<typeof notificationService.subscribe> | null>(null);
+  const today = todayIso();
 
-  // User stats
   const statsQ = useQuery({
     queryKey: queryKeys.userStats,
-    queryFn: () => reportService.stats(),
+    queryFn: () => getUserStats(user?.id),
     enabled: !!user,
   });
 
-  const [isFocused, setIsFocused] = useState(true);
+  const planQ = useQuery({
+    queryKey: queryKeys.currentPlan(today),
+    queryFn: () => getCurrentPlan(today),
+    enabled: !!user,
+  });
 
   useFocusEffect(
     useCallback(() => {
-      setIsFocused(true);
       void statsQ.refetch();
-      return () => {
-        setIsFocused(false);
-      };
-    }, [statsQ]),
+      void planQ.refetch();
+    }, [statsQ, planQ]),
   );
 
-  const stats = statsQ.data as {
-    xp: number;
-    level: number;
-    current_streak: number;
-    approved_days: number;
-    total_pomodoros: number;
-  } | null;
-
   // Notifications
-  const notifQ = useQuery({
+  useQuery({
     queryKey: queryKeys.notifications,
     queryFn: () => notificationService.listUnread(),
     enabled: !!user,
   });
 
-  const notifications = (notifQ.data ?? []) as TableRow<'notifications'>[];
-
-  // Realtime notification subscription
   useEffect(() => {
     channelRef.current = notificationService.subscribe((notification) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.notifications });
@@ -88,137 +82,137 @@ export default function HomeScreen() {
     };
   }, [queryClient]);
 
-  const handleMarkRead = async (id: string) => {
-    await notificationService.markRead(id);
-    void queryClient.invalidateQueries({ queryKey: queryKeys.notifications });
-  };
+  const stats = statsQ.data;
+  const firstName = profile?.full_name?.split(' ')[0] ?? 'there';
+  const todayTasks = ((planQ.data as any)?.current_tasks ?? []) as {
+    completed_minutes?: number | null;
+    estimated_minutes?: number | null;
+  }[];
 
   return (
     <Screen>
       <ScrollView showsVerticalScrollIndicator={false}>
-        <View style={{ gap: spacing[24], paddingBottom: 120 }}>
-          {/* Header */}
+        <View style={{ gap: spacing[16], paddingBottom: 120 }}>
+          {/* Top Coastal Header Row */}
           <View
-            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+            }}
           >
             <HeaderTitleCard
-              title={`Hello, ${profile?.full_name?.split(' ')[0] ?? 'there'}`}
-              subtitle={user?.email ?? undefined}
-              showWavingHand
+              style={{ flex: 1, minWidth: 0 }}
+              title={`Hello, ${firstName}`}
+              subtitle="Study Space"
+              rightContent={
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 4,
+                      backgroundColor: '#FFEFC4',
+                      borderWidth: 1,
+                      borderColor: 'rgba(6, 59, 84, 0.12)',
+                      paddingHorizontal: 8,
+                      paddingVertical: 3,
+                      borderRadius: 999,
+                    }}
+                  >
+                    <CalendarDays size={11} color="#086288" strokeWidth={2.4} />
+                    <Text style={{ fontSize: 10, fontWeight: '800', color: '#063B54' }}>
+                      {format(new Date(), 'MMM d')}
+                    </Text>
+                  </View>
+                  <View
+                    style={{
+                      backgroundColor: '#086288',
+                      paddingHorizontal: 8,
+                      paddingVertical: 3,
+                      borderRadius: 999,
+                    }}
+                  >
+                    <Text style={{ fontSize: 10, fontWeight: '800', color: '#FFEFC4' }}>
+                      Lv.{stats?.level ?? 1}
+                    </Text>
+                  </View>
+                </View>
+              }
             />
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Pressable
-                accessibilityLabel="Open Settings and Widget options"
-                onPress={() => router.push('/(app)/notifications-settings')}
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 20,
-                  backgroundColor: 'rgba(255, 255, 255, 0.92)',
-                  borderWidth: 1,
-                  borderColor: 'rgba(232, 77, 114, 0.25)',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Settings size={18} color={palette.danger} strokeWidth={2.2} />
-              </Pressable>
-              <NotificationBadge />
-            </View>
+            <NotificationBadge />
           </View>
 
-          {/* Synchronized Companion Stage */}
+          {/* Synchronized Companion Stage (Starry Beige + Separated Photo Frame) */}
           <CompanionStage />
 
-          {/* Progress Stats Card */}
-          {statsQ.isLoading ? (
+          {/* Compact Progress Summary Strip */}
+          {statsQ.isLoading && !stats ? (
             <Loading />
-          ) : stats ? (
-            <GrowthStatsAnimatedCard stats={stats} isFocused={isFocused} />
-          ) : null}
-
-          {/* Quick Companion Features & Tools */}
-          <Card>
-            <View style={{ gap: spacing[12] }}>
-              <Text
-                style={{
-                  fontSize: 13,
-                  fontWeight: '800',
-                  color: palette.danger,
-                  letterSpacing: 0.8,
-                  textTransform: 'uppercase',
-                }}
-              >
-                STUDY SPACE & TOOLS
-              </Text>
-              <CreativeToolsGrid />
-            </View>
-          </Card>
-
-          {/* Developer testing tools */}
-          {__DEV__ && (
-            <Card>
-              <View style={{ gap: spacing[12] }}>
-                <Text
-                  style={{
-                    fontSize: 13,
-                    fontWeight: '700',
-                    color: palette.danger,
-                    letterSpacing: 0.5,
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  Developer Testing Tools
-                </Text>
-                <Text style={{ color: palette.textSecondary, fontSize: 13, lineHeight: 18 }}>
-                  Reset all daily plans, submissions, reports, and notification histories.
-                </Text>
-                <Button
-                  variant="tertiary"
-                  size="sm"
-                  onPress={async () => {
-                    const title = 'Reset all data?';
-                    const msg =
-                      'This will delete all daily plans, tasks, submissions, reports, notifications and reset stats to 0.';
-                    const confirmed =
-                      Platform.OS === 'web'
-                        ? window.confirm(`${title}\n\n${msg}`)
-                        : await new Promise((resolve) => {
-                            Alert.alert(title, msg, [
-                              { text: 'Cancel', onPress: () => resolve(false), style: 'cancel' },
-                              { text: 'Reset', onPress: () => resolve(true), style: 'destructive' },
-                            ]);
-                          });
-
-                    if (confirmed) {
-                      try {
-                        await testingService.resetAllData();
-                        queryClient.clear();
-                        if (Platform.OS === 'web') {
-                          window.alert('Database successfully reset to clean state!');
-                        } else {
-                          Alert.alert('Success', 'Database successfully reset to clean state!');
-                        }
-                      } catch (e: any) {
-                        if (Platform.OS === 'web') {
-                          window.alert(`Failed to reset: ${e.message}`);
-                        } else {
-                          Alert.alert('Error', e.message);
-                        }
-                      }
-                    }
-                  }}
-                >
-                  Reset Database (Unseed)
-                </Button>
-              </View>
-            </Card>
+          ) : (
+            <HomeStatsBar
+              todayTasks={todayTasks}
+              totalMinutes={stats?.total_minutes ?? 0}
+              approvedDays={stats?.approved_days ?? 0}
+              streak={stats?.current_streak ?? 0}
+            />
           )}
 
-          {/* Logout */}
-          <Button variant="tertiary" onPress={() => void logout()}>
-            Sign out of Companion
-          </Button>
+          {/* Optional Pinned Campaign Shortcut */}
+          {campaignShowOnHome ? (
+            <Pressable onPress={() => router.push('/(app)/campaign')}>
+              <Card>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <View
+                      style={{
+                        width: 34,
+                        height: 34,
+                        borderRadius: 10,
+                        backgroundColor: '#F2DFAC',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Flag size={16} color="#086288" strokeWidth={2.3} />
+                    </View>
+                    <View>
+                      <Text style={{ fontSize: 10, fontWeight: '800', color: '#2E5E76' }}>
+                        PINNED CAMPAIGN
+                      </Text>
+                      <Text style={{ fontSize: 14, fontWeight: '800', color: '#063B54' }}>
+                        {campaignTitle}
+                      </Text>
+                    </View>
+                  </View>
+                  <ChevronRight size={16} color="#086288" />
+                </View>
+              </Card>
+            </Pressable>
+          ) : null}
+
+          {/* Tools Grid Header + 8 Inverted Coastal Tiles */}
+          <View style={{ gap: spacing[8] }}>
+            <Text
+              style={{
+                fontSize: 12,
+                fontWeight: '800',
+                color: '#FFEFC4',
+                letterSpacing: 1.0,
+                textTransform: 'uppercase',
+              }}
+            >
+              STUDY SPACE & TOOLS
+            </Text>
+            <CreativeToolsGrid />
+          </View>
         </View>
       </ScrollView>
     </Screen>

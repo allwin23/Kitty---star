@@ -7,7 +7,7 @@
  * - Badge Gallery (Unlocked, Locked, Secret)
  * - Achievement History Timeline
  *
- * Updated with crisp black (#2A1D22) section titles, partner award headers, and pills!
+ * Updated with crisp black (#063B54) section titles, partner award headers, and pills!
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -245,7 +245,7 @@ export default function AchievementsScreen() {
           <View pointerEvents="none" style={StyleSheet.absoluteFill}>
             <Trophy
               size={72}
-              color="rgba(232, 77, 114, 0.08)"
+              color="rgba(8, 98, 136, 0.08)"
               style={{
                 position: 'absolute',
                 top: 80,
@@ -255,7 +255,7 @@ export default function AchievementsScreen() {
             />
             <Award
               size={64}
-              color="rgba(232, 77, 114, 0.08)"
+              color="rgba(8, 98, 136, 0.08)"
               style={{
                 position: 'absolute',
                 top: 320,
@@ -265,7 +265,7 @@ export default function AchievementsScreen() {
             />
             <Trophy
               size={80}
-              color="rgba(232, 77, 114, 0.07)"
+              color="rgba(8, 98, 136, 0.07)"
               style={{
                 position: 'absolute',
                 top: 620,
@@ -275,7 +275,7 @@ export default function AchievementsScreen() {
             />
             <Award
               size={68}
-              color="rgba(232, 77, 114, 0.08)"
+              color="rgba(8, 98, 136, 0.08)"
               style={{
                 position: 'absolute',
                 bottom: 40,
@@ -320,16 +320,16 @@ export default function AchievementsScreen() {
                     paddingVertical: 10,
                     borderRadius: radius.md,
                     alignItems: 'center',
-                    backgroundColor: active ? palette.cherryBloom : 'rgba(255, 243, 245, 0.75)',
+                    backgroundColor: active ? palette.cherryBloom : 'rgba(255, 246, 220, 0.75)',
                     borderWidth: 1.5,
-                    borderColor: active ? palette.cherryBloom : 'rgba(250, 215, 224, 0.90)',
+                    borderColor: active ? palette.cherryBloom : 'rgba(242, 223, 172, 0.90)',
                   }}
                 >
                   <Text
                     style={{
                       fontSize: 13,
                       fontWeight: '800',
-                      color: active ? '#FFFFFF' : '#2A1D22',
+                      color: active ? '#FFFFFF' : '#063B54',
                     }}
                   >
                     {t.label}
@@ -346,7 +346,7 @@ export default function AchievementsScreen() {
             <View style={{ gap: spacing.lg }}>
               {/* System Achievements */}
               <View style={{ gap: spacing.sm }}>
-                <Text style={{ color: '#2A1D22', fontWeight: '800', fontSize: 16 }}>
+                <Text style={{ color: '#063B54', fontWeight: '800', fontSize: 16 }}>
                   Unlocked Badges ({myUnlocked.length})
                 </Text>
                 {myUnlockedQ.isLoading ? (
@@ -394,17 +394,17 @@ export default function AchievementsScreen() {
                 <>
                   <View style={[glassCardStyle, styles.pinkGlassCard]}>
                     <View style={{ gap: spacing.xs }}>
-                      <Text style={{ color: '#2A1D22', fontWeight: '800', fontSize: 16 }}>
+                      <Text style={{ color: '#063B54', fontWeight: '800', fontSize: 16 }}>
                         Partner Summary
                       </Text>
-                      <Text style={{ color: '#2A1D22', fontSize: 12, fontWeight: '700' }}>
+                      <Text style={{ color: '#063B54', fontSize: 12, fontWeight: '700' }}>
                         Level {partnerStats?.level ?? 1} · {partnerStats?.xp ?? 0} XP ·{' '}
                         {partnerUnlocked.length} Unlocked Badges
                       </Text>
                     </View>
                   </View>
 
-                  <Text style={{ color: '#2A1D22', fontWeight: '800', fontSize: 16 }}>
+                  <Text style={{ color: '#063B54', fontWeight: '800', fontSize: 16 }}>
                     Partner Badges ({partnerUnlocked.length})
                   </Text>
                   {partnerUnlocked.length === 0 ? (
@@ -424,7 +424,7 @@ export default function AchievementsScreen() {
                     ))
                   )}
 
-                  <Text style={{ color: '#2A1D22', fontWeight: '800', fontSize: 16 }}>
+                  <Text style={{ color: '#063B54', fontWeight: '800', fontSize: 16 }}>
                     Awards Given to Partner ({partnerReceivedAwards.length})
                   </Text>
                   {partnerReceivedAwards.length === 0 ? (
@@ -463,16 +463,16 @@ export default function AchievementsScreen() {
                         paddingHorizontal: 12,
                         paddingVertical: 5,
                         borderRadius: radius.full,
-                        backgroundColor: active ? palette.cherryBloom : 'rgba(255, 243, 245, 0.75)',
+                        backgroundColor: active ? palette.cherryBloom : 'rgba(255, 246, 220, 0.75)',
                         borderWidth: 1.5,
-                        borderColor: active ? palette.cherryBloom : 'rgba(250, 215, 224, 0.90)',
+                        borderColor: active ? palette.cherryBloom : 'rgba(242, 223, 172, 0.90)',
                       }}
                     >
                       <Text
                         style={{
                           fontSize: 12,
                           fontWeight: '800',
-                          color: active ? '#FFFFFF' : '#2A1D22',
+                          color: active ? '#FFFFFF' : '#063B54',
                         }}
                       >
                         {f.label}
@@ -523,7 +523,7 @@ export default function AchievementsScreen() {
           {activeTab === 'history' ? (
             <View style={[glassCardStyle, styles.pinkGlassCard]}>
               <View style={{ gap: spacing.sm }}>
-                <Text style={{ color: '#2A1D22', fontWeight: '800', fontSize: 16 }}>
+                <Text style={{ color: '#063B54', fontWeight: '800', fontSize: 16 }}>
                   Achievement Timeline
                 </Text>
 
@@ -569,8 +569,8 @@ export default function AchievementsScreen() {
 
 const styles = {
   pinkGlassCard: {
-    backgroundColor: 'rgba(255, 243, 245, 0.85)',
-    borderColor: 'rgba(250, 215, 224, 0.90)',
+    backgroundColor: 'rgba(255, 246, 220, 0.85)',
+    borderColor: 'rgba(242, 223, 172, 0.90)',
     borderRadius: 24,
     padding: spacing.md,
   },

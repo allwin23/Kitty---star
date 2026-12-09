@@ -419,10 +419,10 @@ export default function EnglishScreen() {
                       <View
                         style={[
                           styles.pillarIconBox,
-                          { backgroundColor: '#FFE4EB', borderColor: 'rgba(232, 77, 114, 0.40)' },
+                          { backgroundColor: '#FFEFC4', borderColor: 'rgba(8, 98, 136, 0.40)' },
                         ]}
                       >
-                        <BookOpen size={20} color="#C73A57" strokeWidth={2.4} />
+                        <BookOpen size={20} color="#086288" strokeWidth={2.4} />
                       </View>
                       <View style={{ flex: 1 }}>
                         <Text style={styles.pillarTitle}>Vocabulary Builder</Text>
@@ -431,8 +431,8 @@ export default function EnglishScreen() {
                         </Text>
                       </View>
                     </View>
-                    <View style={[styles.pillarStatusPill, { backgroundColor: '#FFE4EB' }]}>
-                      <Text style={[styles.pillarStatusCount, { color: '#C73A57' }]}>
+                    <View style={[styles.pillarStatusPill, { backgroundColor: '#FFEFC4' }]}>
+                      <Text style={[styles.pillarStatusCount, { color: '#086288' }]}>
                         {vocabStats?.today_words ?? 0}/5 Words
                       </Text>
                     </View>
@@ -619,9 +619,9 @@ export default function EnglishScreen() {
                         styles.catBadge,
                         {
                           backgroundColor:
-                            selectedCategory === cat ? palette.danger : 'rgba(255, 243, 245, 0.85)',
+                            selectedCategory === cat ? palette.danger : 'rgba(255, 246, 220, 0.85)',
                           borderColor:
-                            selectedCategory === cat ? palette.danger : 'rgba(250, 215, 224, 0.85)',
+                            selectedCategory === cat ? palette.danger : 'rgba(242, 223, 172, 0.85)',
                         },
                       ]}
                     >
@@ -647,9 +647,9 @@ export default function EnglishScreen() {
                         styles.dictItem,
                         {
                           backgroundColor: pressed
-                            ? 'rgba(250, 215, 224, 0.5)'
-                            : 'rgba(255, 243, 245, 0.75)',
-                          borderColor: 'rgba(250, 215, 224, 0.85)',
+                            ? 'rgba(242, 223, 172, 0.5)'
+                            : 'rgba(255, 246, 220, 0.75)',
+                          borderColor: 'rgba(242, 223, 172, 0.85)',
                         },
                       ]}
                       onPress={() => setSelectedWordDetail(w)}
@@ -714,11 +714,11 @@ export default function EnglishScreen() {
                               backgroundColor:
                                 selectedTopic === topic
                                   ? palette.danger
-                                  : 'rgba(255, 243, 245, 0.85)',
+                                  : 'rgba(255, 246, 220, 0.85)',
                               borderColor:
                                 selectedTopic === topic
                                   ? palette.danger
-                                  : 'rgba(250, 215, 224, 0.85)',
+                                  : 'rgba(242, 223, 172, 0.85)',
                               opacity: pressed ? 0.9 : 1,
                             },
                           ]}
@@ -957,8 +957,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     alignSelf: 'flex-start',
-    backgroundColor: 'rgba(255, 243, 245, 0.85)',
-    borderColor: 'rgba(250, 215, 224, 0.85)',
+    backgroundColor: 'rgba(255, 246, 220, 0.85)',
+    borderColor: 'rgba(242, 223, 172, 0.85)',
     borderWidth: 1.5,
     paddingHorizontal: spacing.md,
     paddingVertical: 8,
@@ -982,8 +982,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     padding: spacing.md,
     borderRadius: 16,
-    backgroundColor: 'rgba(255, 243, 245, 0.85)',
-    borderColor: 'rgba(250, 215, 224, 0.90)',
+    backgroundColor: 'rgba(255, 246, 220, 0.85)',
+    borderColor: 'rgba(242, 223, 172, 0.90)',
     borderWidth: 1.5,
   },
   pillarLeft: {
@@ -996,8 +996,8 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 16,
-    backgroundColor: 'rgba(232, 77, 114, 0.14)',
-    borderColor: 'rgba(232, 77, 114, 0.30)',
+    backgroundColor: 'rgba(8, 98, 136, 0.14)',
+    borderColor: 'rgba(8, 98, 136, 0.30)',
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1036,8 +1036,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: 'rgba(240, 115, 146, 0.15)',
-    borderColor: 'rgba(240, 115, 146, 0.35)',
+    backgroundColor: 'rgba(77, 141, 186, 0.15)',
+    borderColor: 'rgba(77, 141, 186, 0.35)',
     borderWidth: 1,
     borderRadius: radius.sm,
     paddingHorizontal: 6,
@@ -1052,7 +1052,7 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: radius.md,
     borderWidth: 1.5,
-    borderColor: 'rgba(250, 215, 224, 0.85)',
+    borderColor: 'rgba(242, 223, 172, 0.85)',
     backgroundColor: 'rgba(255, 247, 248, 0.9)',
     paddingHorizontal: spacing.md,
     fontSize: 14,
@@ -1114,8 +1114,8 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderRadius: radius.md,
     borderWidth: 1.5,
-    borderColor: 'rgba(250, 215, 224, 0.85)',
-    backgroundColor: 'rgba(255, 243, 245, 0.75)',
+    borderColor: 'rgba(242, 223, 172, 0.85)',
+    backgroundColor: 'rgba(255, 246, 220, 0.75)',
   },
   goalRowContainer: {
     flexDirection: 'row',
@@ -1126,7 +1126,7 @@ const styles = StyleSheet.create({
   goalBarBg: {
     height: 8,
     borderRadius: radius.full,
-    backgroundColor: 'rgba(250, 215, 224, 0.7)',
+    backgroundColor: 'rgba(242, 223, 172, 0.7)',
     marginVertical: 6,
     overflow: 'hidden',
   },

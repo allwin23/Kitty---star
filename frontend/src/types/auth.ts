@@ -16,6 +16,7 @@ export type AuthState = {
   profile: Profile | null;
   loading: boolean;
   error: string | null;
+  passwordRecovery?: boolean;
 };
 
 export type AuthResult = { error?: string };

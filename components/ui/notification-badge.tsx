@@ -133,29 +133,22 @@ export function NotificationBadge() {
       {/* Animated Glowing Ripple */}
       <Animated.View style={[styles.pulseRing, pulseAnimatedStyle]} />
 
-      {/* Main Glass Button */}
+      {/* Main Coastal 3D Medallion */}
       <Animated.View
         style={[
           styles.container,
           containerAnimatedStyle,
-          Platform.OS === 'web' &&
-            ({
-              backdropFilter: 'blur(16px) saturate(180%)',
-              WebkitBackdropFilter: 'blur(16px) saturate(180%)',
-            } as any),
         ]}
       >
         <Animated.View style={[{ transformOrigin: 'top center' }, bellAnimatedStyle]}>
-          <Bell size={22} color="#FFFFFF" strokeWidth={2.4} />
+          <Bell size={18} color="#086288" strokeWidth={2.4} />
         </Animated.View>
 
         {unreadCount > 0 ? (
           <Animated.View style={[styles.badge, badgeAnimatedStyle]}>
-            <Text style={styles.badgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
+            <Text style={styles.badgeText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
           </Animated.View>
-        ) : (
-          <View style={styles.dotIndicator} />
-        )}
+        ) : null}
       </Animated.View>
     </Pressable>
   );
@@ -166,45 +159,45 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
-    width: 48,
-    height: 48,
+    width: 44,
+    height: 44,
   },
   pulseRing: {
     position: 'absolute',
-    width: 48,
-    height: 48,
+    width: 44,
+    height: 44,
     borderRadius: 999,
-    backgroundColor: 'rgba(232, 77, 114, 0.45)',
+    backgroundColor: 'rgba(249, 115, 22, 0.35)',
   },
   container: {
-    width: 46,
-    height: 46,
+    width: 44,
+    height: 44,
     borderRadius: 999,
-    backgroundColor: 'rgba(18, 18, 24, 0.90)',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.22)',
+    backgroundColor: '#FFF6DC',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 239, 196, 0.90)',
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
-    elevation: 4,
+    elevation: 6,
   },
   badge: {
     position: 'absolute',
-    top: -2,
-    right: -2,
-    backgroundColor: palette.cherryBloom,
+    top: -4,
+    right: -4,
+    backgroundColor: '#F97316',
     borderRadius: radius.full,
-    minWidth: 20,
-    height: 20,
-    paddingHorizontal: 5,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 4,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: '#121218',
+    borderWidth: 1.5,
+    borderColor: '#FFF6DC',
     elevation: 4,
   },
   badgeText: {
-    color: '#ffffff',
+    color: '#1F0D02',
     fontSize: 10,
     fontWeight: '900',
   },
@@ -215,6 +208,6 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#63C58B',
+    backgroundColor: '#187958',
   },
 });

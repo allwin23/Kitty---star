@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: radius.card ?? 24,
     borderWidth: 1.5,
-    borderColor: 'rgba(232, 77, 114, 0.35)',
+    borderColor: 'rgba(8, 98, 136, 0.35)',
     padding: spacing[24] ?? 24,
     alignItems: 'center',
     elevation: 4,
@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
     fontFamily: 'monospace',
   },
   button: {
-    backgroundColor: palette.danger ?? '#E84D72',
+    backgroundColor: palette.danger ?? '#086288',
     borderRadius: 24,
     paddingVertical: 14,
     paddingHorizontal: 32,

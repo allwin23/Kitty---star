@@ -19,8 +19,8 @@ export function Input({ style, placeholderTextColor, onFocus, onBlur, ...props }
       }}
       style={[
         {
-          backgroundColor: 'rgba(255, 243, 245, 0.85)',
-          borderColor: focused ? palette.cherryBloom : 'rgba(250, 215, 224, 0.90)',
+          backgroundColor: '#FFFDF5',
+          borderColor: focused ? '#086288' : 'rgba(6, 59, 84, 0.16)',
           borderRadius: radius.input,
           borderWidth: 1.5,
           color: palette.textPrimary,
@@ -30,7 +30,7 @@ export function Input({ style, placeholderTextColor, onFocus, onBlur, ...props }
         },
         Platform.OS === 'web' &&
           ({
-            outline: focused ? `2px solid ${palette.cherryBloom}` : 'none',
+            outline: focused ? '2px solid #4D8DBA' : 'none',
             outlineOffset: 1,
           } as any),
         style,

@@ -350,8 +350,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
   },
   backButton: {
-    backgroundColor: 'rgba(255, 243, 245, 0.9)',
-    borderColor: 'rgba(250, 215, 224, 0.9)',
+    backgroundColor: 'rgba(255, 246, 220, 0.9)',
+    borderColor: 'rgba(242, 223, 172, 0.9)',
     borderWidth: 1.5,
     borderRadius: radius.full,
     width: 40,
@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
   surfingGuideCard: {
     padding: spacing.md,
     backgroundColor: 'rgba(255, 255, 255, 0.92)',
-    borderColor: 'rgba(250, 215, 224, 0.9)',
+    borderColor: 'rgba(242, 223, 172, 0.9)',
   },
   surfingHeader: {
     flexDirection: 'row',
@@ -412,7 +412,7 @@ const styles = StyleSheet.create({
   },
   stepsContainer: {
     gap: 6,
-    borderTopColor: 'rgba(232, 77, 114, 0.1)',
+    borderTopColor: 'rgba(8, 98, 136, 0.1)',
     borderTopWidth: 1,
     paddingTop: spacing.sm,
   },
@@ -443,12 +443,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
     borderWidth: 3,
-    borderColor: 'rgba(232, 77, 114, 0.5)',
+    borderColor: 'rgba(8, 98, 136, 0.5)',
     justifyContent: 'center',
     alignItems: 'center',
     ...Platform.select({
       ios: {
-        shadowColor: '#C73A57',
+        shadowColor: '#086288',
         shadowOffset: { width: 0, height: 6 },
         shadowOpacity: 0.25,
         shadowRadius: 8,
@@ -457,7 +457,7 @@ const styles = StyleSheet.create({
         elevation: 8,
       },
       web: {
-        boxShadow: '0px 6px 16px rgba(199, 58, 87, 0.25)',
+        boxShadow: '0px 6px 16px rgba(8, 98, 136, 0.25)',
       },
     }),
   },
@@ -477,7 +477,7 @@ const styles = StyleSheet.create({
     width: 12,
     height: 12,
     borderRadius: 6,
-    backgroundColor: '#C73A57',
+    backgroundColor: '#086288',
   },
   rollButton: {
     width: '60%',
@@ -486,7 +486,7 @@ const styles = StyleSheet.create({
   activityCard: {
     padding: spacing.md,
     backgroundColor: '#FFFFFF',
-    borderColor: 'rgba(232, 77, 114, 0.25)',
+    borderColor: 'rgba(8, 98, 136, 0.25)',
     borderWidth: 1.5,
   },
   activityHeader: {
@@ -524,13 +524,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(255, 243, 245, 0.6)',
+    backgroundColor: 'rgba(255, 246, 220, 0.6)',
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     marginBottom: spacing.md,
     borderWidth: 1,
-    borderColor: 'rgba(232, 77, 114, 0.1)',
+    borderColor: 'rgba(8, 98, 136, 0.1)',
   },
   timerDigits: {
     fontSize: 24,
@@ -552,7 +552,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   timerIconBtnActive: {
-    backgroundColor: 'rgba(232, 77, 114, 0.15)',
+    backgroundColor: 'rgba(8, 98, 136, 0.15)',
     borderWidth: 1.5,
     borderColor: palette.cherryBloom,
   },
@@ -565,7 +565,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   completeBtn: {
-    borderColor: 'rgba(232, 77, 114, 0.35)',
+    borderColor: 'rgba(8, 98, 136, 0.35)',
   },
   completedZone: {
     flexDirection: 'row',

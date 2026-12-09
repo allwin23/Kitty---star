@@ -890,14 +890,14 @@ function PomodoroScreenContent() {
                     gap: 8,
                     paddingHorizontal: 36,
                     height: 52,
-                    backgroundColor: '#C73A57',
+                    backgroundColor: '#086288',
                     borderRadius: 26,
                     borderWidth: 1,
-                    borderColor: 'rgba(255, 255, 255, 0.30)',
+                    borderColor: 'rgba(255, 239, 196, 0.28)',
                   }}
                 >
-                  <Play size={18} color="#FFFFFF" fill="#FFFFFF" strokeWidth={2} />
-                  <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 16 }}>
+                  <Play size={18} color="#FFEFC4" fill="#FFEFC4" strokeWidth={2} />
+                  <Text style={{ color: '#FFEFC4', fontWeight: '800', fontSize: 16 }}>
                     Start Session
                   </Text>
                 </View>
@@ -921,14 +921,14 @@ function PomodoroScreenContent() {
                         gap: 8,
                         width: '100%',
                         height: 44,
-                        backgroundColor: '#C73A57',
+                        backgroundColor: '#086288',
                         borderRadius: 22,
                         borderWidth: 1,
-                        borderColor: 'rgba(255, 255, 255, 0.30)',
+                        borderColor: 'rgba(255, 239, 196, 0.28)',
                       }}
                     >
-                      <Play size={16} color="#FFFFFF" fill="#FFFFFF" strokeWidth={2} />
-                      <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 14 }}>
+                      <Play size={16} color="#FFEFC4" fill="#FFEFC4" strokeWidth={2} />
+                      <Text style={{ color: '#FFEFC4', fontWeight: '800', fontSize: 14 }}>
                         Resume
                       </Text>
                     </View>
@@ -950,14 +950,14 @@ function PomodoroScreenContent() {
                         gap: 8,
                         width: '100%',
                         height: 44,
-                        backgroundColor: '#FFFFFF',
+                        backgroundColor: '#FFF6DC',
                         borderRadius: 22,
                         borderWidth: 1.5,
-                        borderColor: 'rgba(232, 77, 114, 0.40)',
+                        borderColor: 'rgba(8, 98, 136, 0.32)',
                       }}
                     >
-                      <Pause size={16} color={palette.danger} strokeWidth={2.4} />
-                      <Text style={{ color: palette.danger, fontWeight: '800', fontSize: 14 }}>
+                      <Pause size={16} color="#086288" strokeWidth={2.4} />
+                      <Text style={{ color: '#086288', fontWeight: '800', fontSize: 14 }}>
                         Pause
                       </Text>
                     </View>
@@ -980,10 +980,10 @@ function PomodoroScreenContent() {
                       gap: 8,
                       width: '100%',
                       height: 44,
-                      backgroundColor: '#D94C61',
+                      backgroundColor: '#B43228',
                       borderRadius: 22,
                       borderWidth: 1,
-                      borderColor: 'rgba(255, 255, 255, 0.30)',
+                      borderColor: 'rgba(255, 255, 255, 0.25)',
                     }}
                   >
                     <RotateCcw size={16} color="#FFFFFF" strokeWidth={2.2} />
@@ -1077,7 +1077,7 @@ function PomodoroScreenContent() {
 
                 let stateLabel = 'Not Started';
                 let badgeColor: string = palette.textSecondary;
-                let badgeBg: string = 'rgba(255, 243, 245, 0.85)';
+                let badgeBg: string = 'rgba(255, 246, 220, 0.85)';
 
                 if (isCompleted) {
                   stateLabel = 'Completed';
@@ -1090,7 +1090,7 @@ function PomodoroScreenContent() {
                 } else if (compMins > 0) {
                   stateLabel = 'In Progress';
                   badgeColor = palette.danger;
-                  badgeBg = 'rgba(240, 115, 146, 0.15)';
+                  badgeBg = 'rgba(77, 141, 186, 0.15)';
                 }
 
                 const handleSelectTask = () => {
@@ -1207,7 +1207,7 @@ function PomodoroScreenContent() {
                       <View
                         style={{
                           height: 6,
-                          backgroundColor: 'rgba(250, 215, 224, 0.7)',
+                          backgroundColor: '#F2DFAC',
                           borderRadius: radius.full,
                           marginTop: 4,
                           overflow: 'hidden',
@@ -1218,10 +1218,10 @@ function PomodoroScreenContent() {
                             width: `${taskProgressPct}%`,
                             height: '100%',
                             backgroundColor: isCompleted
-                              ? '#10B981'
+                              ? '#187958'
                               : overtimeMins > 0
-                                ? '#F59E0B'
-                                : palette.danger,
+                                ? '#9F5B0D'
+                                : '#086288',
                             borderRadius: radius.full,
                           }}
                         />
@@ -1375,24 +1375,26 @@ const styles = StyleSheet.create({
   },
   tabsContainer: {
     flexDirection: 'row',
-    borderRadius: radius.button,
-    backgroundColor: 'rgba(255, 243, 245, 0.85)',
-    borderColor: 'rgba(250, 215, 224, 0.85)',
-    borderWidth: 1.5,
+    borderRadius: 16,
+    backgroundColor: '#064D6B',
+    borderColor: 'rgba(255, 239, 196, 0.20)',
+    borderWidth: 1,
     padding: 4,
   },
   tabButton: {
     flex: 1,
     paddingVertical: spacing[8],
     alignItems: 'center',
-    borderRadius: radius.button,
+    borderRadius: 12,
   },
   activeTabButton: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#FFF6DC',
     elevation: 3,
   },
   runningBanner: {
-    backgroundColor: '#E84D72',
+    backgroundColor: '#064B68',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 239, 196, 0.24)',
     borderRadius: 16,
     padding: 12,
     flexDirection: 'row',
@@ -1404,34 +1406,34 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: '#10B981',
+    backgroundColor: '#187958',
   },
   durationChip: {
     borderRadius: radius.input,
-    borderWidth: 1.5,
-    borderColor: 'rgba(250, 215, 224, 0.85)',
-    backgroundColor: 'rgba(255, 243, 245, 0.85)',
+    borderWidth: 1,
+    borderColor: 'rgba(6, 59, 84, 0.14)',
+    backgroundColor: '#FFEFC4',
     paddingHorizontal: spacing[16],
     paddingVertical: spacing[8],
     alignItems: 'center',
     justifyContent: 'center',
   },
   activeDurationChip: {
-    backgroundColor: palette.danger,
-    borderColor: palette.danger,
+    backgroundColor: '#086288',
+    borderColor: '#086288',
   },
   taskCard: {
-    backgroundColor: 'rgba(255, 243, 245, 0.85)',
-    borderColor: 'rgba(250, 215, 224, 0.85)',
-    borderWidth: 1.5,
-    borderRadius: 24,
+    backgroundColor: '#FFF6DC',
+    borderColor: 'rgba(6, 59, 84, 0.12)',
+    borderWidth: 1,
+    borderRadius: 20,
     padding: spacing[16],
     elevation: 3,
   },
   selectedTaskCard: {
-    borderColor: palette.danger,
+    borderColor: '#086288',
     borderWidth: 2,
-    backgroundColor: 'rgba(255, 245, 247, 0.95)',
+    backgroundColor: '#FFEFC4',
   },
   taskTitle: {
     fontSize: 15,
@@ -1449,7 +1451,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 52,
     borderRadius: 26,
-    backgroundColor: '#C73A57',
+    backgroundColor: '#086288',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1459,8 +1461,8 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 52,
     borderRadius: 26,
-    backgroundColor: '#FFFFFF',
-    borderColor: 'rgba(232, 77, 114, 0.40)',
+    backgroundColor: '#FFF6DC',
+    borderColor: 'rgba(8, 98, 136, 0.35)',
     borderWidth: 1.5,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1471,7 +1473,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 52,
     borderRadius: 26,
-    backgroundColor: '#D94C61',
+    backgroundColor: '#B43228',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

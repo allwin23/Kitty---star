@@ -1,6 +1,5 @@
 import type { PropsWithChildren } from 'react';
-import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { Platform, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { glassCardStyle, radius, spacing } from '@/theme';
 
@@ -19,9 +18,9 @@ export function Card({ children, style, variant = 'glass' }: CardProps) {
         isGlass
           ? glassCardStyle
           : {
-              backgroundColor: 'rgba(255, 255, 255, 0.95)',
-              borderColor: 'rgba(250, 215, 224, 0.90)',
-              borderWidth: 1.5,
+              backgroundColor: '#FFF6DC',
+              borderColor: 'rgba(6, 59, 84, 0.12)',
+              borderWidth: 1,
               borderRadius: radius.card,
               overflow: 'hidden',
             },
@@ -32,31 +31,6 @@ export function Card({ children, style, variant = 'glass' }: CardProps) {
         style,
       ]}
     >
-      {/* Frosted Focus Zone — only on web where backdrop-filter works */}
-      {isGlass && Platform.OS === 'web' ? (
-        <View
-          style={[StyleSheet.absoluteFill, { borderRadius: radius.card, overflow: 'hidden' }]}
-          pointerEvents="none"
-        >
-          {/* Top-left focus gradient zone */}
-          <Svg
-            height="100%"
-            width="100%"
-            style={[StyleSheet.absoluteFill, { borderRadius: radius.card }]}
-          >
-            <Defs>
-              <LinearGradient id="cardFocusGradient" x1="0" y1="0" x2="1" y2="1">
-                <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.40" />
-                <Stop offset="45%" stopColor="#FFFFFF" stopOpacity="0.10" />
-                <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.0" />
-              </LinearGradient>
-            </Defs>
-            <Rect width="100%" height="100%" fill="url(#cardFocusGradient)" />
-          </Svg>
-        </View>
-      ) : null}
-
-      {/* Content Container */}
       <View style={{ zIndex: 10 }}>{children}</View>
     </View>
   );

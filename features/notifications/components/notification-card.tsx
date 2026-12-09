@@ -23,7 +23,7 @@ export interface NotificationCardProps {
 
 function renderCategoryIcon(category: string, size: number) {
   // Dark icons to contrast sharply with the light cards
-  const darkColor = '#2A1D22';
+  const darkColor = '#063B54';
   switch (category) {
     case 'partner':
       return <Users size={size} color={darkColor} strokeWidth={2.4} />;
@@ -51,14 +51,14 @@ export function NotificationCard({ notification, onMarkRead, onDelete }: Notific
   const getPriorityBadge = (priority: string) => {
     switch (priority) {
       case 'urgent':
-        return { label: 'URGENT', bg: '#D94C61', color: '#FFFFFF' };
+        return { label: 'URGENT', bg: '#B43228', color: '#FFFFFF' };
       case 'high':
-        return { label: 'HIGH', bg: '#FFBE5C', color: '#2A1D22' };
+        return { label: 'HIGH', bg: '#FFBE5C', color: '#063B54' };
       case 'medium':
-        return { label: 'INFO', bg: '#E84D72', color: '#FFFFFF' };
+        return { label: 'INFO', bg: '#086288', color: '#FFFFFF' };
       case 'low':
       default:
-        return { label: 'TIP', bg: '#FFF0F2', color: '#E84D72' };
+        return { label: 'TIP', bg: '#FFEFC4', color: '#086288' };
     }
   };
 
@@ -105,7 +105,7 @@ export function NotificationCard({ notification, onMarkRead, onDelete }: Notific
           isUnread ? styles.cardUnread : styles.cardRead,
           Platform.OS === 'web' && {
             elevation: 3,
-            shadowColor: '#2a1d22',
+            shadowColor: '#063B54',
             shadowOffset: { width: 0, height: 2 },
             shadowOpacity: 0.1,
             shadowRadius: 4,
@@ -145,10 +145,10 @@ export function NotificationCard({ notification, onMarkRead, onDelete }: Notific
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginLeft: 'auto' }}>
             {notification.action_url ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <Text style={{ color: '#E84D72', fontSize: 12, fontWeight: '700' }}>
+                <Text style={{ color: '#086288', fontSize: 12, fontWeight: '700' }}>
                   View Details
                 </Text>
-                <ChevronRight size={14} color="#E84D72" strokeWidth={2.4} />
+                <ChevronRight size={14} color="#086288" strokeWidth={2.4} />
               </View>
             ) : null}
 
@@ -160,7 +160,7 @@ export function NotificationCard({ notification, onMarkRead, onDelete }: Notific
                 }}
                 style={styles.deleteBtn}
               >
-                <X size={14} color="#66545B" strokeWidth={2.4} />
+                <X size={14} color="#2E5E76" strokeWidth={2.4} />
               </Pressable>
             ) : null}
           </View>
@@ -178,12 +178,12 @@ const styles = StyleSheet.create({
   },
   cardRead: {
     backgroundColor: '#FFFFFF',
-    borderColor: '#FAD7E0',
+    borderColor: '#F2DFAC',
     borderWidth: 1.5,
   },
   cardUnread: {
     backgroundColor: '#FFF5F7',
-    borderColor: '#E84D72',
+    borderColor: '#086288',
     borderWidth: 2,
   },
   headerRow: {
@@ -195,8 +195,8 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 14,
-    backgroundColor: 'rgba(232, 77, 114, 0.14)',
-    borderColor: 'rgba(232, 77, 114, 0.30)',
+    backgroundColor: 'rgba(8, 98, 136, 0.14)',
+    borderColor: 'rgba(8, 98, 136, 0.30)',
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -210,12 +210,12 @@ const styles = StyleSheet.create({
   titleText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#2A1D22',
+    color: '#063B54',
     flex: 1,
   },
   timeText: {
     fontSize: 11,
-    color: '#66545B',
+    color: '#2E5E76',
     fontWeight: '500',
   },
   bodyText: {
@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#E84D72',
+    backgroundColor: '#086288',
   },
   footerRow: {
     flexDirection: 'row',

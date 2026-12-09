@@ -55,8 +55,8 @@ function PinkTextInput({ style, onFocus, onBlur, placeholderTextColor, ...props 
       }}
       style={[
         {
-          backgroundColor: 'rgba(255, 243, 245, 0.85)',
-          borderColor: focused ? palette.cherryBloom : 'rgba(250, 215, 224, 0.90)',
+          backgroundColor: 'rgba(255, 246, 220, 0.85)',
+          borderColor: focused ? palette.cherryBloom : 'rgba(242, 223, 172, 0.90)',
           borderRadius: radius.input,
           borderWidth: 1.5,
           color: palette.textPrimary,
@@ -187,8 +187,8 @@ export function TodoList({
               borderRadius: 16,
               padding: spacing[12],
               gap: spacing[8],
-              backgroundColor: isDone ? 'rgba(255, 245, 247, 0.40)' : 'rgba(255, 240, 243, 0.75)',
-              borderColor: isDone ? 'rgba(232, 77, 114, 0.12)' : 'rgba(232, 77, 114, 0.22)',
+              backgroundColor: isDone ? 'rgba(255, 239, 196, 0.40)' : 'rgba(255, 240, 243, 0.75)',
+              borderColor: isDone ? 'rgba(8, 98, 136, 0.12)' : 'rgba(8, 98, 136, 0.22)',
               borderWidth: 1,
             }}
           >
@@ -250,7 +250,7 @@ export function TodoList({
                       height: 22,
                       borderRadius: radius.pill,
                       borderWidth: 2,
-                      borderColor: isDone ? palette.cherryBloom : 'rgba(232, 77, 114, 0.35)',
+                      borderColor: isDone ? palette.cherryBloom : 'rgba(8, 98, 136, 0.35)',
                       backgroundColor: isDone ? palette.cherryBloom : 'transparent',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -269,7 +269,7 @@ export function TodoList({
                       height: 22,
                       borderRadius: radius.pill,
                       borderWidth: 2,
-                      borderColor: isDone ? palette.cherryBloom : 'rgba(232, 77, 114, 0.35)',
+                      borderColor: isDone ? palette.cherryBloom : 'rgba(8, 98, 136, 0.35)',
                       backgroundColor: isDone ? palette.cherryBloom : 'transparent',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -353,7 +353,7 @@ export function TodoList({
                           paddingHorizontal: spacing[12],
                           paddingVertical: 4,
                           borderRadius: radius.pill,
-                          backgroundColor: 'rgba(217, 76, 97, 0.12)',
+                          backgroundColor: 'rgba(8, 98, 136, 0.12)',
                         }}
                       >
                         <Text style={{ fontSize: 12, color: palette.danger, fontWeight: '700' }}>
@@ -380,8 +380,8 @@ export function TodoList({
                   borderRadius: radius.card,
                   padding: spacing[12],
                   gap: spacing[8],
-                  backgroundColor: 'rgba(255, 243, 245, 0.75)',
-                  borderColor: 'rgba(250, 215, 224, 0.85)',
+                  backgroundColor: 'rgba(255, 246, 220, 0.75)',
+                  borderColor: 'rgba(242, 223, 172, 0.85)',
                 },
               ]}
             >
@@ -444,11 +444,11 @@ export function TodoList({
             <Pressable
               onPress={() => setAddOpen(true)}
               style={{
-                borderColor: 'rgba(232, 77, 114, 0.35)',
+                borderColor: 'rgba(8, 98, 136, 0.35)',
                 borderRadius: radius.card,
                 borderWidth: 1,
                 borderStyle: 'dashed',
-                backgroundColor: 'rgba(255, 245, 247, 0.45)',
+                backgroundColor: 'rgba(255, 239, 196, 0.45)',
                 padding: spacing[12],
                 alignItems: 'center',
               }}

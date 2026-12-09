@@ -624,16 +624,16 @@ export default function AccountabilityScreen() {
                   width: '100%',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  backgroundColor: '#C73A57',
+                  backgroundColor: '#086288',
                   borderRadius: 20,
                   borderWidth: 1,
-                  borderColor: 'rgba(255, 255, 255, 0.30)',
+                  borderColor: 'rgba(255, 239, 196, 0.28)',
                   paddingVertical: 14,
                   paddingHorizontal: 16,
                 }}
               >
                 <Text
-                  style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 16, letterSpacing: 0.2 }}
+                  style={{ color: '#FFEFC4', fontWeight: '800', fontSize: 16, letterSpacing: 0.2 }}
                 >
                   {startEmptyDayMutation.isPending ? 'Starting...' : 'Start Empty Day'}
                 </Text>
@@ -741,18 +741,18 @@ export default function AccountabilityScreen() {
                   width: '100%',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  backgroundColor: '#C73A57',
+                  backgroundColor: '#086288',
                   borderRadius: 20,
                   borderWidth: 1,
-                  borderColor: 'rgba(255, 255, 255, 0.30)',
+                  borderColor: 'rgba(255, 239, 196, 0.28)',
                   paddingVertical: 14,
                   paddingHorizontal: 16,
                 }}
               >
                 <Text
-                  style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 16, letterSpacing: 0.2 }}
+                  style={{ color: '#FFEFC4', fontWeight: '800', fontSize: 16, letterSpacing: 0.2 }}
                 >
-                  {startDayMutation.isPending ? 'Starting Today...' : "🚀 Start Today's Plan"}
+                  {startDayMutation.isPending ? 'Starting Today...' : "Start Today's Plan"}
                 </Text>
               </View>
             </Pressable>
@@ -782,17 +782,17 @@ export default function AccountabilityScreen() {
                   justifyContent: 'center',
                   gap: 8,
                   width: '100%',
-                  backgroundColor: '#C73A57',
+                  backgroundColor: '#086288',
                   borderRadius: 20,
                   borderWidth: 1,
-                  borderColor: 'rgba(255, 255, 255, 0.30)',
+                  borderColor: 'rgba(255, 239, 196, 0.28)',
                   paddingVertical: 14,
                   paddingHorizontal: 16,
                 }}
               >
-                <Send size={18} color="#FFFFFF" strokeWidth={2.4} />
+                <Send size={18} color="#FFEFC4" strokeWidth={2.4} />
                 <Text
-                  style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 16, letterSpacing: 0.2 }}
+                  style={{ color: '#FFEFC4', fontWeight: '800', fontSize: 16, letterSpacing: 0.2 }}
                 >
                   {currentPlan.status === 'submitted'
                     ? 'View Submission & Proofs \u2192'
@@ -909,8 +909,8 @@ export default function AccountabilityScreen() {
                             style={{
                               flexDirection: 'row',
                               alignItems: 'center',
-                              backgroundColor: myLatestReportQ.data.approval_status === 'approved' ? 'rgba(22, 163, 74, 0.08)' : 'rgba(217, 76, 97, 0.08)',
-                              borderColor: myLatestReportQ.data.approval_status === 'approved' ? '#16a34a' : '#d94c61',
+                              backgroundColor: myLatestReportQ.data.approval_status === 'approved' ? 'rgba(22, 163, 74, 0.08)' : 'rgba(8, 98, 136, 0.08)',
+                              borderColor: myLatestReportQ.data.approval_status === 'approved' ? '#16a34a' : '#086288',
                               borderWidth: 1.5,
                               borderRadius: 20,
                               paddingVertical: 8,
@@ -919,7 +919,7 @@ export default function AccountabilityScreen() {
                           >
                             <Text
                               style={{
-                                color: myLatestReportQ.data.approval_status === 'approved' ? '#16a34a' : '#d94c61',
+                                color: myLatestReportQ.data.approval_status === 'approved' ? '#16a34a' : '#086288',
                                 fontWeight: '800',
                                 fontSize: 12,
                                 textTransform: 'uppercase',
@@ -941,8 +941,8 @@ export default function AccountabilityScreen() {
                             style={{
                               flexDirection: 'row',
                               alignItems: 'center',
-                              backgroundColor: partnerLatestReportQ.data.approval_status === 'approved' ? 'rgba(22, 163, 74, 0.08)' : 'rgba(217, 76, 97, 0.08)',
-                              borderColor: partnerLatestReportQ.data.approval_status === 'approved' ? '#16a34a' : '#d94c61',
+                              backgroundColor: partnerLatestReportQ.data.approval_status === 'approved' ? 'rgba(22, 163, 74, 0.08)' : 'rgba(8, 98, 136, 0.08)',
+                              borderColor: partnerLatestReportQ.data.approval_status === 'approved' ? '#16a34a' : '#086288',
                               borderWidth: 1.5,
                               borderRadius: 20,
                               paddingVertical: 8,
@@ -951,7 +951,7 @@ export default function AccountabilityScreen() {
                           >
                             <Text
                               style={{
-                                color: partnerLatestReportQ.data.approval_status === 'approved' ? '#16a34a' : '#d94c61',
+                                color: partnerLatestReportQ.data.approval_status === 'approved' ? '#16a34a' : '#086288',
                                 fontWeight: '800',
                                 fontSize: 12,
                                 textTransform: 'uppercase',
@@ -976,8 +976,8 @@ export default function AccountabilityScreen() {
                   {partnerSub.status === 'pending' ? (
                     <View
                       style={{
-                        backgroundColor: 'rgba(232, 77, 114, 0.10)',
-                        borderColor: 'rgba(232, 77, 114, 0.30)',
+                        backgroundColor: 'rgba(8, 98, 136, 0.10)',
+                        borderColor: 'rgba(8, 98, 136, 0.30)',
                         borderWidth: 1,
                         borderRadius: radius.md,
                         paddingHorizontal: 10,
@@ -1040,16 +1040,16 @@ export default function AccountabilityScreen() {
                   justifyContent: 'center',
                   gap: 8,
                   width: '100%',
-                  backgroundColor: '#C73A57',
+                  backgroundColor: '#086288',
                   borderRadius: 20,
                   borderWidth: 1,
-                  borderColor: 'rgba(255, 255, 255, 0.30)',
+                  borderColor: 'rgba(255, 239, 196, 0.28)',
                   paddingVertical: 14,
                   paddingHorizontal: 16,
                 }}
               >
                 <Text
-                  style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 16, letterSpacing: 0.2 }}
+                  style={{ color: '#FFEFC4', fontWeight: '800', fontSize: 16, letterSpacing: 0.2 }}
                 >
                   {'Review Partner Submission \u2192'}
                 </Text>
@@ -1063,7 +1063,7 @@ export default function AccountabilityScreen() {
             size="lg"
             onPress={() => router.push('/(app)/accountability/reports')}
             style={{
-              backgroundColor: '#C73A57',
+              backgroundColor: '#086288',
               borderRadius: 20,
             }}
           >

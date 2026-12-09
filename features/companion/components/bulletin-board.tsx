@@ -168,8 +168,8 @@ const styles = StyleSheet.create({
     gap: spacing[4],
   },
   emptyBoard: {
-    backgroundColor: 'rgba(255, 245, 247, 0.25)',
-    borderColor: 'rgba(250, 215, 224, 0.4)',
+    backgroundColor: 'rgba(255, 239, 196, 0.25)',
+    borderColor: 'rgba(242, 223, 172, 0.4)',
     borderStyle: 'dashed',
   },
   headerRow: {
@@ -195,6 +195,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     marginTop: spacing[4],
     borderWidth: 1,
-    borderColor: 'rgba(232, 77, 114, 0.2)',
+    borderColor: 'rgba(8, 98, 136, 0.2)',
   },
 });

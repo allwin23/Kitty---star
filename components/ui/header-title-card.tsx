@@ -1,12 +1,16 @@
 import type { ReactNode } from 'react';
-import { Platform, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { AnimatedWavingHand } from './animated-waving-hand';
+import { Platform, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useRouter } from 'expo-router';
+import { ArrowLeft, Star } from 'lucide-react-native';
 
 type HeaderTitleCardProps = {
   title: string;
   subtitle?: string;
+  /** @deprecated kept for backwards caller compatibility; Star medallion is rendered instead */
   showWavingHand?: boolean;
+  backUrl?: string;
   rightAction?: ReactNode;
+  rightContent?: ReactNode;
   badgeText?: string;
   style?: StyleProp<ViewStyle>;
 };
@@ -14,94 +18,159 @@ type HeaderTitleCardProps = {
 export function HeaderTitleCard({
   title,
   subtitle,
-  showWavingHand = false,
+  backUrl,
   rightAction,
+  rightContent,
   badgeText,
   style,
 }: HeaderTitleCardProps) {
+  const router = useRouter();
+  const slotContent = rightContent ?? rightAction;
+
   return (
     <View
       style={[
         {
-          alignSelf: 'flex-start',
-          backgroundColor: 'rgba(18, 18, 24, 0.90)',
-          borderColor: 'rgba(255, 255, 255, 0.18)',
-          borderWidth: 1,
-          borderRadius: 999,
-          paddingHorizontal: 28,
-          paddingVertical: 14,
+          flexDirection: 'row',
           alignItems: 'center',
-          justifyContent: 'center',
+          flexShrink: 1,
         },
-        Platform.OS === 'web' &&
-          ({
-            elevation: 4,
-            backdropFilter: 'blur(16px) saturate(180%)',
-            WebkitBackdropFilter: 'blur(16px) saturate(180%)',
-          } as any),
         style,
       ]}
     >
-      <View style={{ alignItems: 'center', justifyContent: 'center' }}>
-        {badgeText ? (
-          <View
-            style={{
-              backgroundColor: 'rgba(240, 115, 146, 0.20)',
-              borderColor: 'rgba(240, 115, 146, 0.40)',
+      {/* Overlapping 3D Coastal-Blue Medallion (Star or Back Arrow) */}
+      {backUrl ? (
+        <Pressable
+          accessibilityLabel="Go Back"
+          onPress={() => router.push(backUrl as any)}
+          style={({ pressed }) => [
+            {
+              width: 44,
+              height: 44,
+              borderRadius: 22,
+              backgroundColor: '#086288',
               borderWidth: 1,
-              paddingHorizontal: 10,
-              paddingVertical: 2,
-              borderRadius: 10,
-              marginBottom: 4,
-            }}
-          >
-            <Text
+              borderColor: 'rgba(255, 239, 196, 0.25)',
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginRight: -16,
+              zIndex: 2,
+              elevation: pressed ? 2 : 6,
+            },
+            Platform.OS === 'web' &&
+              ({
+                boxShadow: '4px 4px 10px rgba(4, 34, 50, 0.36)',
+              } as any),
+          ]}
+        >
+          <ArrowLeft size={17} color="#FFEFC4" strokeWidth={2.5} />
+        </Pressable>
+      ) : (
+        <View
+          style={[
+            {
+              width: 44,
+              height: 44,
+              borderRadius: 22,
+              backgroundColor: '#086288',
+              borderWidth: 1,
+              borderColor: 'rgba(255, 239, 196, 0.25)',
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginRight: -16,
+              zIndex: 2,
+              elevation: 6,
+            },
+            Platform.OS === 'web' &&
+              ({
+                boxShadow: '4px 4px 10px rgba(4, 34, 50, 0.36)',
+              } as any),
+          ]}
+        >
+          <Star size={17} color="#FFEFC4" fill="#FFEFC4" strokeWidth={2} />
+        </View>
+      )}
+
+      {/* Buttercream Capsule Pill */}
+      <View
+        style={[
+          {
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexShrink: 1,
+            backgroundColor: '#FFF6DC',
+            borderColor: 'rgba(255, 239, 196, 0.90)',
+            borderWidth: 1,
+            borderRadius: 999,
+            paddingLeft: 26,
+            paddingRight: 16,
+            paddingVertical: 8,
+            minHeight: 46,
+            gap: 10,
+            elevation: 4,
+          },
+          Platform.OS === 'web' &&
+            ({
+              boxShadow: '5px 5px 12px rgba(4, 34, 50, 0.28)',
+            } as any),
+        ]}
+      >
+        <View style={{ flexShrink: 1, justifyContent: 'center' }}>
+          {badgeText ? (
+            <View
               style={{
-                color: '#F07392',
-                fontSize: 9,
-                fontWeight: '800',
-                letterSpacing: 0.8,
-                textTransform: 'uppercase',
+                alignSelf: 'flex-start',
+                backgroundColor: '#FFE4CE',
+                paddingHorizontal: 8,
+                paddingVertical: 1,
+                borderRadius: 8,
+                marginBottom: 2,
               }}
             >
-              {badgeText}
-            </Text>
-          </View>
-        ) : null}
+              <Text
+                style={{
+                  color: '#B84208',
+                  fontSize: 9,
+                  fontWeight: '800',
+                  letterSpacing: 0.7,
+                  textTransform: 'uppercase',
+                }}
+              >
+                {badgeText}
+              </Text>
+            </View>
+          ) : null}
 
-        <View
-          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}
-        >
           <Text
+            numberOfLines={1}
             style={{
-              fontSize: 20,
+              fontSize: 16,
               fontWeight: '800',
-              color: '#FFFFFF',
-              letterSpacing: -0.3,
-              textAlign: 'center',
+              color: '#063B54',
+              letterSpacing: -0.2,
             }}
           >
             {title}
           </Text>
-          {showWavingHand ? <AnimatedWavingHand size={26} /> : null}
+
+          {subtitle ? (
+            <Text
+              numberOfLines={1}
+              style={{
+                color: '#2E5E76',
+                fontSize: 11,
+                fontWeight: '600',
+                marginTop: 1,
+              }}
+            >
+              {subtitle}
+            </Text>
+          ) : null}
         </View>
 
-        {subtitle ? (
-          <Text
-            style={{
-              color: 'rgba(255, 255, 255, 0.72)',
-              fontSize: 12,
-              fontWeight: '500',
-              textAlign: 'center',
-              marginTop: 2,
-            }}
-          >
-            {subtitle}
-          </Text>
-        ) : null}
+        {slotContent ? <View style={{ flexShrink: 0 }}>{slotContent}</View> : null}
       </View>
-
-      {rightAction ? <View style={{ marginTop: 6 }}>{rightAction}</View> : null}
     </View>
   );
 }

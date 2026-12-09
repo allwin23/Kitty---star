@@ -24,7 +24,7 @@ export default function ReportsScreen() {
   const cardText = colors.light.text;
   const cardMutedText = colors.light.mutedText;
   const cardPrimary = colors.light.primary;
-  const cardBorder = 'rgba(232, 77, 114, 0.20)';
+  const cardBorder = 'rgba(8, 98, 136, 0.20)';
   const router = useRouter();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
@@ -172,7 +172,9 @@ export default function ReportsScreen() {
             <View
               style={{
                 flexDirection: 'row',
-                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)',
+                backgroundColor: '#064D6B',
+                borderColor: 'rgba(255, 239, 196, 0.20)',
+                borderWidth: 1,
                 borderRadius: 24,
                 padding: 4,
                 marginVertical: spacing.xs,
@@ -184,7 +186,7 @@ export default function ReportsScreen() {
                   flex: 1,
                   paddingVertical: 10,
                   alignItems: 'center',
-                  backgroundColor: selectedTab === 'my' ? (isDark ? '#C73A57' : '#FFFFFF') : 'transparent',
+                  backgroundColor: selectedTab === 'my' ? '#FFF6DC' : 'transparent',
                   borderRadius: 20,
                   elevation: selectedTab === 'my' ? 2 : 0,
                 }}
@@ -193,7 +195,7 @@ export default function ReportsScreen() {
                   style={{
                     fontWeight: '800',
                     fontSize: 14,
-                    color: selectedTab === 'my' ? (isDark ? '#FFFFFF' : '#C73A57') : (isDark ? 'rgba(255, 255, 255, 0.6)' : 'rgba(0, 0, 0, 0.6)'),
+                    color: selectedTab === 'my' ? '#086288' : '#FFEFC4',
                   }}
                 >
                   My Reports
@@ -205,7 +207,7 @@ export default function ReportsScreen() {
                   flex: 1,
                   paddingVertical: 10,
                   alignItems: 'center',
-                  backgroundColor: selectedTab === 'partner' ? (isDark ? '#C73A57' : '#FFFFFF') : 'transparent',
+                  backgroundColor: selectedTab === 'partner' ? '#FFF6DC' : 'transparent',
                   borderRadius: 20,
                   elevation: selectedTab === 'partner' ? 2 : 0,
                 }}
@@ -214,7 +216,7 @@ export default function ReportsScreen() {
                   style={{
                     fontWeight: '800',
                     fontSize: 14,
-                    color: selectedTab === 'partner' ? (isDark ? '#FFFFFF' : '#C73A57') : (isDark ? 'rgba(255, 255, 255, 0.6)' : 'rgba(0, 0, 0, 0.6)'),
+                    color: selectedTab === 'partner' ? '#086288' : '#FFEFC4',
                   }}
                 >
                   {`${partnerName}'s Reports`}
@@ -320,7 +322,7 @@ export default function ReportsScreen() {
                     alignItems: 'center',
                     justifyContent: 'center',
                     backgroundColor: isDark ? 'rgba(255, 255, 255, 0.10)' : 'rgba(255, 255, 255, 0.95)',
-                    borderColor: isDark ? 'rgba(199, 58, 87, 0.35)' : 'rgba(250, 215, 224, 0.90)',
+                    borderColor: isDark ? 'rgba(8, 98, 136, 0.35)' : 'rgba(242, 223, 172, 0.90)',
                     borderWidth: 1.5,
                     borderRadius: 20,
                     paddingVertical: 12,
@@ -330,7 +332,7 @@ export default function ReportsScreen() {
                 >
                   <Text
                     style={{
-                      color: isDark ? '#FFF7F8' : '#C73A57',
+                      color: isDark ? '#FFFDF5' : '#086288',
                       fontWeight: '800',
                       fontSize: 14,
                     }}

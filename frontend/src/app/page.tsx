@@ -7,17 +7,24 @@ import { CherryBackground } from '@/components/ui/CherryBackground';
 
 export default function RootPage() {
   const router = useRouter();
-  const { session, loading } = useAuthStore();
+  const { session, loading, passwordRecovery } = useAuthStore();
 
   useEffect(() => {
     if (!loading) {
+      const urlRecovery =
+        typeof window !== 'undefined' &&
+        `${window.location.search}${window.location.hash}`.includes('type=recovery');
+      if (passwordRecovery || urlRecovery) {
+        router.replace('/reset-password');
+        return;
+      }
       if (session) {
         router.replace('/home');
       } else {
         router.replace('/login');
       }
     }
-  }, [session, loading, router]);
+  }, [session, loading, passwordRecovery, router]);
 
   return (
     <div className="min-h-screen flex items-center justify-center relative">

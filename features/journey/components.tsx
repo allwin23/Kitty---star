@@ -336,8 +336,8 @@ export function JourneyHeader({
           </View>
           <View
             style={{
-              backgroundColor: 'rgba(232, 77, 114, 0.12)',
-              borderColor: 'rgba(232, 77, 114, 0.28)',
+              backgroundColor: 'rgba(8, 98, 136, 0.12)',
+              borderColor: 'rgba(8, 98, 136, 0.28)',
               borderWidth: 1,
               borderRadius: radius.full,
               paddingHorizontal: 12,
@@ -356,7 +356,7 @@ export function JourneyHeader({
           <View
             style={{
               flex: 1,
-              backgroundColor: 'rgba(255, 243, 245, 0.90)',
+              backgroundColor: 'rgba(255, 246, 220, 0.90)',
               borderRadius: radius.md,
               borderWidth: 1.5,
               borderColor: 'rgba(255, 190, 92, 0.40)',
@@ -388,7 +388,7 @@ export function JourneyHeader({
           <View
             style={{
               flex: 1,
-              backgroundColor: 'rgba(255, 243, 245, 0.90)',
+              backgroundColor: 'rgba(255, 246, 220, 0.90)',
               borderRadius: radius.md,
               borderWidth: 1.5,
               borderColor: 'rgba(96, 165, 250, 0.40)',
@@ -420,7 +420,7 @@ export function JourneyHeader({
           <View
             style={{
               flex: 1,
-              backgroundColor: 'rgba(255, 243, 245, 0.90)',
+              backgroundColor: 'rgba(255, 246, 220, 0.90)',
               borderRadius: radius.md,
               borderWidth: 1.5,
               borderColor: 'rgba(167, 139, 250, 0.40)',
@@ -487,7 +487,7 @@ export function JourneyProgressCard({ currentXP, prevXP, nextXP }: JourneyProgre
             borderRadius: radius.full,
             overflow: 'hidden',
             borderWidth: 1,
-            borderColor: 'rgba(250, 215, 224, 0.90)',
+            borderColor: 'rgba(242, 223, 172, 0.90)',
           }}
         >
           <View
@@ -542,7 +542,7 @@ export function JourneyNode({
 
   const iconType: JourneyIconType = isClaimed ? 'star' : isUnlocked ? 'trophy' : 'gift';
 
-  const iconColor = isClaimed ? '#16a34a' : isUnlocked ? '#D94C61' : '#66545B';
+  const iconColor = isClaimed ? '#16a34a' : isUnlocked ? '#086288' : '#2E5E76';
 
   return (
     <View style={{ alignItems: 'center', marginVertical: spacing.sm, position: 'relative' }}>
@@ -571,7 +571,7 @@ export function JourneyNode({
             backgroundColor: isClaimed
               ? 'rgba(22, 163, 74, 0.15)'
               : isUnlocked
-                ? 'rgba(217, 76, 97, 0.15)'
+                ? 'rgba(8, 98, 136, 0.15)'
                 : 'rgba(255, 255, 255, 0.85)',
             alignItems: 'center',
             justifyContent: 'center',
@@ -580,7 +580,7 @@ export function JourneyNode({
               ? '#16a34a'
               : isUnlocked
                 ? palette.danger
-                : 'rgba(250, 215, 224, 0.90)',
+                : 'rgba(242, 223, 172, 0.90)',
             elevation: 4,
           }}
         >
@@ -623,10 +623,10 @@ export function JourneyNode({
             onPress={onEdit}
             style={{
               marginTop: 4,
-              backgroundColor: 'rgba(232, 77, 114, 0.10)',
+              backgroundColor: 'rgba(8, 98, 136, 0.10)',
               borderRadius: radius.sm,
               borderWidth: 1,
-              borderColor: 'rgba(232, 77, 114, 0.25)',
+              borderColor: 'rgba(8, 98, 136, 0.25)',
               paddingHorizontal: 8,
               paddingVertical: 3,
               flexDirection: 'row',
@@ -664,8 +664,8 @@ export function LockedRewardCard({ milestone, currentXP }: LockedRewardCardProps
             width: 56,
             height: 56,
             borderRadius: 28,
-            backgroundColor: 'rgba(232, 77, 114, 0.14)',
-            borderColor: 'rgba(232, 77, 114, 0.30)',
+            backgroundColor: 'rgba(8, 98, 136, 0.14)',
+            borderColor: 'rgba(8, 98, 136, 0.30)',
             borderWidth: 1,
             alignItems: 'center',
             justifyContent: 'center',
@@ -701,7 +701,7 @@ export function LockedRewardCard({ milestone, currentXP }: LockedRewardCardProps
             paddingHorizontal: 12,
             paddingVertical: 4,
             borderWidth: 1,
-            borderColor: 'rgba(250, 215, 224, 0.90)',
+            borderColor: 'rgba(242, 223, 172, 0.90)',
           }}
         >
           <Text style={{ color: palette.textSecondary, fontSize: 11, fontWeight: '600' }}>
@@ -732,8 +732,8 @@ export function UnlockedRewardCard({ milestone, onClaim, isClaiming }: UnlockedR
             width: 64,
             height: 64,
             borderRadius: 32,
-            backgroundColor: 'rgba(232, 77, 114, 0.14)',
-            borderColor: 'rgba(232, 77, 114, 0.30)',
+            backgroundColor: 'rgba(8, 98, 136, 0.14)',
+            borderColor: 'rgba(8, 98, 136, 0.30)',
             borderWidth: 1,
             alignItems: 'center',
             justifyContent: 'center',
@@ -829,7 +829,7 @@ export function RewardRevealModal({
           style={{
             width: '100%',
             maxWidth: 360,
-            backgroundColor: 'rgba(255, 243, 245, 0.95)',
+            backgroundColor: 'rgba(255, 246, 220, 0.95)',
             borderRadius: radius.lg,
             borderWidth: 2,
             borderColor: palette.cherryBloom,
@@ -849,7 +849,7 @@ export function RewardRevealModal({
               width: 88,
               height: 88,
               borderRadius: 44,
-              backgroundColor: 'rgba(232, 77, 114, 0.15)',
+              backgroundColor: 'rgba(8, 98, 136, 0.15)',
               alignItems: 'center',
               justifyContent: 'center',
               borderWidth: 2,
@@ -946,7 +946,7 @@ export function PartnerRewardEditor({
         reward_title: title.trim(),
         reward_description: description.trim(),
         reward_emoji: '🎁',
-        reward_color: '#C73A57',
+        reward_color: '#086288',
       });
       onClose();
     } catch (err) {
@@ -969,10 +969,10 @@ export function PartnerRewardEditor({
           style={{
             width: '100%',
             maxWidth: 360,
-            backgroundColor: 'rgba(255, 243, 245, 0.95)',
+            backgroundColor: 'rgba(255, 246, 220, 0.95)',
             borderRadius: radius.lg,
             borderWidth: 1.5,
-            borderColor: 'rgba(250, 215, 224, 0.90)',
+            borderColor: 'rgba(242, 223, 172, 0.90)',
             padding: spacing.lg,
             gap: spacing.md,
           }}
@@ -1066,7 +1066,7 @@ export function JourneyHistoryCard({ events }: JourneyHistoryCardProps) {
 
           const iconColor =
             evt.event_type === 'milestone_unlocked'
-              ? '#D94C61'
+              ? '#086288'
               : evt.event_type === 'reward_claimed'
                 ? '#16a34a'
                 : evt.event_type === 'challenge_completed'
@@ -1089,7 +1089,7 @@ export function JourneyHistoryCard({ events }: JourneyHistoryCardProps) {
                 flexDirection: 'row',
                 gap: spacing.sm,
                 alignItems: 'center',
-                borderBottomColor: 'rgba(250, 215, 224, 0.60)',
+                borderBottomColor: 'rgba(242, 223, 172, 0.60)',
                 borderBottomWidth: 1,
                 paddingVertical: spacing.xs,
               }}
@@ -1127,8 +1127,8 @@ export function JourneyHistoryCard({ events }: JourneyHistoryCardProps) {
 
 const styles = {
   pinkGlassCard: {
-    backgroundColor: 'rgba(255, 243, 245, 0.85)',
-    borderColor: 'rgba(250, 215, 224, 0.90)',
+    backgroundColor: 'rgba(255, 246, 220, 0.85)',
+    borderColor: 'rgba(242, 223, 172, 0.90)',
     borderRadius: 24,
     padding: spacing.md,
   },

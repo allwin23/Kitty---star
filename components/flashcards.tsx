@@ -83,20 +83,20 @@ export function Flashcard({
   return (
     <View style={[glassCardStyle, styles.pinkGlassCard, { marginBottom: spacing.sm }]}>
       <View style={{ gap: spacing.xs, flex: 1 }}>
-        <Text style={[styles.cardLabel, { color: '#2A1D22' }]}>QUESTION</Text>
-        <Text style={{ color: '#2A1D22', fontSize: 15, fontWeight: '700' }} numberOfLines={3}>
+        <Text style={[styles.cardLabel, { color: '#063B54' }]}>QUESTION</Text>
+        <Text style={{ color: '#063B54', fontSize: 15, fontWeight: '700' }} numberOfLines={3}>
           {question}
         </Text>
 
         <View
           style={[
             styles.divider,
-            { backgroundColor: 'rgba(250, 215, 224, 0.90)', marginVertical: spacing.xs },
+            { backgroundColor: 'rgba(242, 223, 172, 0.90)', marginVertical: spacing.xs },
           ]}
         />
 
         <Text style={[styles.cardLabel, { color: palette.danger }]}>ANSWER</Text>
-        <Text style={{ color: '#66545B', fontSize: 14, fontWeight: '600' }} numberOfLines={3}>
+        <Text style={{ color: '#2E5E76', fontSize: 14, fontWeight: '600' }} numberOfLines={3}>
           {answer}
         </Text>
       </View>
@@ -104,14 +104,14 @@ export function Flashcard({
       <View style={styles.actionRow}>
         {onEdit && (
           <Pressable style={styles.actionButton} onPress={onEdit}>
-            <Edit3 size={14} color="#D94C61" strokeWidth={2.2} />
-            <Text style={{ color: '#D94C61', fontSize: 13, fontWeight: '800' }}>Edit</Text>
+            <Edit3 size={14} color="#086288" strokeWidth={2.2} />
+            <Text style={{ color: '#086288', fontSize: 13, fontWeight: '800' }}>Edit</Text>
           </Pressable>
         )}
         {onMove && (
           <Pressable style={styles.actionButton} onPress={onMove}>
-            <FolderInput size={14} color="#2A1D22" strokeWidth={2.2} />
-            <Text style={{ color: '#2A1D22', fontSize: 13, fontWeight: '800' }}>Move</Text>
+            <FolderInput size={14} color="#063B54" strokeWidth={2.2} />
+            <Text style={{ color: '#063B54', fontSize: 13, fontWeight: '800' }}>Move</Text>
           </Pressable>
         )}
         {onDelete && (
@@ -145,9 +145,9 @@ export function FolderCard({
         style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}
         onPress={onPress}
       >
-        <Folder size={22} color="#D94C61" strokeWidth={2.2} />
+        <Folder size={22} color="#086288" strokeWidth={2.2} />
         <View style={{ flex: 1 }}>
-          <Text style={{ fontWeight: '800', color: '#2A1D22', fontSize: 15 }} numberOfLines={1}>
+          <Text style={{ fontWeight: '800', color: '#063B54', fontSize: 15 }} numberOfLines={1}>
             {name}
           </Text>
         </View>
@@ -156,12 +156,12 @@ export function FolderCard({
       <View style={styles.folderActions}>
         {onRename && (
           <Pressable style={styles.iconButton} onPress={onRename}>
-            <Text style={{ fontSize: 12, color: '#2A1D22', fontWeight: '800' }}>Rename</Text>
+            <Text style={{ fontSize: 12, color: '#063B54', fontWeight: '800' }}>Rename</Text>
           </Pressable>
         )}
         {onMove && (
           <Pressable style={styles.iconButton} onPress={onMove}>
-            <Text style={{ fontSize: 12, color: '#D94C61', fontWeight: '800' }}>Move</Text>
+            <Text style={{ fontSize: 12, color: '#086288', fontWeight: '800' }}>Move</Text>
           </Pressable>
         )}
         {onDelete && (
@@ -191,11 +191,11 @@ export function FolderBreadcrumb({
       >
         <Pressable onPress={() => onNavigate([])} style={styles.breadcrumbItem}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Home size={14} color="#D94C61" strokeWidth={2.2} />
+            <Home size={14} color="#086288" strokeWidth={2.2} />
             <Text
               style={[
                 styles.breadcrumbText,
-                { color: '#D94C61', fontWeight: currentPath.length === 0 ? '800' : '600' },
+                { color: '#086288', fontWeight: currentPath.length === 0 ? '800' : '600' },
               ]}
             >
               Root
@@ -207,7 +207,7 @@ export function FolderBreadcrumb({
           const isLast = index === currentPath.length - 1;
           return (
             <View key={index} style={styles.breadcrumbSegment}>
-              <Text style={{ color: '#66545B', marginHorizontal: 4, fontWeight: '600' }}>/</Text>
+              <Text style={{ color: '#2E5E76', marginHorizontal: 4, fontWeight: '600' }}>/</Text>
               <Pressable
                 onPress={() => onNavigate(currentPath.slice(0, index + 1))}
                 style={styles.breadcrumbItem}
@@ -216,7 +216,7 @@ export function FolderBreadcrumb({
                   style={[
                     styles.breadcrumbText,
                     {
-                      color: isLast ? '#2A1D22' : '#D94C61',
+                      color: isLast ? '#063B54' : '#086288',
                       fontWeight: isLast ? '800' : '600',
                     },
                   ]}
@@ -263,8 +263,8 @@ export function FlashcardViewer({
         }}
       >
         <View style={styles.badge}>
-          <BookOpen size={12} color="#D94C61" strokeWidth={2.2} />
-          <Text style={{ color: '#D94C61', fontSize: 11, fontWeight: '800' }}>
+          <BookOpen size={12} color="#086288" strokeWidth={2.2} />
+          <Text style={{ color: '#086288', fontSize: 11, fontWeight: '800' }}>
             {type === 'builtin' ? 'Revision Note' : 'Custom Card'}
           </Text>
         </View>
@@ -275,7 +275,7 @@ export function FlashcardViewer({
           <View style={styles.faceContainer}>
             <Text
               style={{
-                color: '#2A1D22',
+                color: '#063B54',
                 fontSize: 20,
                 fontWeight: '800',
                 textAlign: 'center',
@@ -289,7 +289,7 @@ export function FlashcardViewer({
           <View style={styles.faceContainer}>
             <Text
               style={{
-                color: '#66545B',
+                color: '#2E5E76',
                 fontSize: 15,
                 fontWeight: '600',
                 textAlign: 'center',
@@ -302,7 +302,7 @@ export function FlashcardViewer({
               style={[
                 styles.divider,
                 {
-                  backgroundColor: 'rgba(250, 215, 224, 0.90)',
+                  backgroundColor: 'rgba(242, 223, 172, 0.90)',
                   width: 140,
                   alignSelf: 'center',
                   marginBottom: spacing.md,
@@ -381,12 +381,12 @@ export function ReviewProgress({ current, total }: { current: number; total: num
   return (
     <View style={[glassCardStyle, styles.pinkGlassCard, styles.progressContainer]}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
-        <Text style={{ fontSize: 13, color: '#2A1D22', fontWeight: '800' }}>Session Progress</Text>
+        <Text style={{ fontSize: 13, color: '#063B54', fontWeight: '800' }}>Session Progress</Text>
         <Text style={{ fontSize: 13, color: palette.danger, fontWeight: '800' }}>
           {current} / {total} Cards
         </Text>
       </View>
-      <View style={[styles.progressBarBg, { backgroundColor: 'rgba(250, 215, 224, 0.60)' }]}>
+      <View style={[styles.progressBarBg, { backgroundColor: 'rgba(242, 223, 172, 0.60)' }]}>
         <View
           style={[
             styles.progressBarFill,
@@ -416,21 +416,21 @@ export function DueTodayCard({
             width: 56,
             height: 56,
             borderRadius: 28,
-            backgroundColor: 'rgba(232, 77, 114, 0.14)',
+            backgroundColor: 'rgba(8, 98, 136, 0.14)',
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Sparkles size={28} color="#D94C61" strokeWidth={2.2} />
+          <Sparkles size={28} color="#086288" strokeWidth={2.2} />
         </View>
 
-        <Text style={{ fontSize: 22, fontWeight: '800', color: '#2A1D22' }}>
+        <Text style={{ fontSize: 22, fontWeight: '800', color: '#063B54' }}>
           {dueCount} Cards Due Today
         </Text>
         <Text
           style={{
             fontSize: 13,
-            color: '#66545B',
+            color: '#2E5E76',
             fontWeight: '600',
             textAlign: 'center',
             paddingHorizontal: spacing.sm,
@@ -441,7 +441,7 @@ export function DueTodayCard({
 
         <View style={styles.statsStreakContainer}>
           <Flame size={15} color="#FF9F1C" strokeWidth={2.4} />
-          <Text style={{ fontSize: 13, color: '#2A1D22', fontWeight: '800' }}>
+          <Text style={{ fontSize: 13, color: '#063B54', fontWeight: '800' }}>
             Revision Streak: <Text style={{ color: palette.danger }}>{streak} Days</Text>
           </Text>
         </View>
@@ -473,15 +473,15 @@ export function SubjectCard({
     <View style={[glassCardStyle, styles.pinkGlassCard, { marginBottom: spacing.xs }]}>
       <Pressable onPress={onPress} style={styles.pressableItem}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flex: 1 }}>
-          <BookOpen size={20} color="#D94C61" strokeWidth={2.2} />
+          <BookOpen size={20} color="#086288" strokeWidth={2.2} />
           <View>
-            <Text style={{ fontWeight: '800', color: '#2A1D22', fontSize: 15 }}>{subject}</Text>
-            <Text style={{ color: '#66545B', fontSize: 12, fontWeight: '600', marginTop: 2 }}>
+            <Text style={{ fontWeight: '800', color: '#063B54', fontSize: 15 }}>{subject}</Text>
+            <Text style={{ color: '#2E5E76', fontSize: 12, fontWeight: '600', marginTop: 2 }}>
               {cardCount} flashcards available
             </Text>
           </View>
         </View>
-        <ChevronRight size={18} color="#2A1D22" strokeWidth={2.2} />
+        <ChevronRight size={18} color="#063B54" strokeWidth={2.2} />
       </Pressable>
     </View>
   );
@@ -501,15 +501,15 @@ export function TopicCard({
     <View style={[glassCardStyle, styles.pinkGlassCard, { marginBottom: spacing.xs }]}>
       <Pressable onPress={onPress} style={styles.pressableItem}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flex: 1 }}>
-          <Book size={18} color="#D94C61" strokeWidth={2.2} />
+          <Book size={18} color="#086288" strokeWidth={2.2} />
           <View>
-            <Text style={{ fontWeight: '800', color: '#2A1D22', fontSize: 15 }}>{topic}</Text>
-            <Text style={{ color: '#66545B', fontSize: 12, fontWeight: '600', marginTop: 2 }}>
+            <Text style={{ fontWeight: '800', color: '#063B54', fontSize: 15 }}>{topic}</Text>
+            <Text style={{ color: '#2E5E76', fontSize: 12, fontWeight: '600', marginTop: 2 }}>
               {cardCount} cards in topic
             </Text>
           </View>
         </View>
-        <ChevronRight size={18} color="#2A1D22" strokeWidth={2.2} />
+        <ChevronRight size={18} color="#063B54" strokeWidth={2.2} />
       </Pressable>
     </View>
   );
@@ -539,12 +539,12 @@ export function FlashcardEditor({
     <Modal visible={visible} transparent animationType="fade">
       <View style={styles.modalOverlay}>
         <View style={[glassCardStyle, styles.pinkGlassCard, { width: '90%', gap: spacing.md }]}>
-          <Text style={{ fontWeight: '800', fontSize: 18, color: '#2A1D22' }}>
+          <Text style={{ fontWeight: '800', fontSize: 18, color: '#063B54' }}>
             {mode === 'create' ? 'Add Flashcard' : 'Edit Flashcard'}
           </Text>
 
           <View style={{ gap: 4 }}>
-            <Text style={{ fontSize: 12, fontWeight: '800', color: '#2A1D22' }}>
+            <Text style={{ fontSize: 12, fontWeight: '800', color: '#063B54' }}>
               FRONT SIDE (Question)
             </Text>
             <TextInput
@@ -556,17 +556,17 @@ export function FlashcardEditor({
                 styles.modalInput,
                 {
                   height: 90,
-                  borderColor: 'rgba(250, 215, 224, 0.90)',
-                  color: '#2A1D22',
+                  borderColor: 'rgba(242, 223, 172, 0.90)',
+                  color: '#063B54',
                   backgroundColor: 'rgba(255, 255, 255, 0.85)',
                 },
               ]}
-              placeholderTextColor="#66545B"
+              placeholderTextColor="#2E5E76"
             />
           </View>
 
           <View style={{ gap: 4 }}>
-            <Text style={{ fontSize: 12, fontWeight: '800', color: '#2A1D22' }}>
+            <Text style={{ fontSize: 12, fontWeight: '800', color: '#063B54' }}>
               BACK SIDE (Answer)
             </Text>
             <TextInput
@@ -578,12 +578,12 @@ export function FlashcardEditor({
                 styles.modalInput,
                 {
                   height: 90,
-                  borderColor: 'rgba(250, 215, 224, 0.90)',
-                  color: '#2A1D22',
+                  borderColor: 'rgba(242, 223, 172, 0.90)',
+                  color: '#063B54',
                   backgroundColor: 'rgba(255, 255, 255, 0.85)',
                 },
               ]}
-              placeholderTextColor="#66545B"
+              placeholderTextColor="#2E5E76"
             />
           </View>
 
@@ -596,7 +596,7 @@ export function FlashcardEditor({
             }}
           >
             <Pressable style={styles.outlineBtn} onPress={onCancel}>
-              <Text style={{ color: '#2A1D22', fontWeight: '800' }}>Cancel</Text>
+              <Text style={{ color: '#063B54', fontWeight: '800' }}>Cancel</Text>
             </Pressable>
             <Pressable style={styles.primaryBtn} onPress={onSave}>
               <Text style={{ color: '#FFFFFF', fontWeight: '800' }}>Save</Text>
@@ -634,10 +634,10 @@ export function FolderSelectorModal({
             { width: '85%', maxHeight: '70%', gap: spacing.md },
           ]}
         >
-          <Text style={{ fontWeight: '800', fontSize: 18, color: '#2A1D22' }}>
+          <Text style={{ fontWeight: '800', fontSize: 18, color: '#063B54' }}>
             Move {targetType === 'card' ? 'Flashcard' : 'Folder'}
           </Text>
-          <Text style={{ fontSize: 13, color: '#66545B', fontWeight: '600' }}>
+          <Text style={{ fontSize: 13, color: '#2E5E76', fontWeight: '600' }}>
             Select the destination folder:
           </Text>
 
@@ -649,17 +649,17 @@ export function FolderSelectorModal({
                 style={[
                   styles.selectFolderItem,
                   {
-                    borderColor: 'rgba(250, 215, 224, 0.90)',
+                    borderColor: 'rgba(242, 223, 172, 0.90)',
                     backgroundColor:
                       currentFolderId === 'root'
-                        ? 'rgba(232, 77, 114, 0.14)'
+                        ? 'rgba(8, 98, 136, 0.14)'
                         : 'rgba(255, 255, 255, 0.85)',
                   },
                 ]}
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Home size={16} color="#D94C61" strokeWidth={2.2} />
-                  <Text style={{ fontWeight: '800', color: '#2A1D22' }}>Root Directory</Text>
+                  <Home size={16} color="#086288" strokeWidth={2.2} />
+                  <Text style={{ fontWeight: '800', color: '#063B54' }}>Root Directory</Text>
                 </View>
               </Pressable>
 
@@ -672,17 +672,17 @@ export function FolderSelectorModal({
                     style={[
                       styles.selectFolderItem,
                       {
-                        borderColor: 'rgba(250, 215, 224, 0.90)',
+                        borderColor: 'rgba(242, 223, 172, 0.90)',
                         backgroundColor:
                           currentFolderId === folder.id
-                            ? 'rgba(232, 77, 114, 0.14)'
+                            ? 'rgba(8, 98, 136, 0.14)'
                             : 'rgba(255, 255, 255, 0.85)',
                       },
                     ]}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                      <Folder size={16} color="#D94C61" strokeWidth={2.2} />
-                      <Text style={{ color: '#2A1D22', fontWeight: '700' }}>{folder.title}</Text>
+                      <Folder size={16} color="#086288" strokeWidth={2.2} />
+                      <Text style={{ color: '#063B54', fontWeight: '700' }}>{folder.title}</Text>
                     </View>
                   </Pressable>
                 );
@@ -699,7 +699,7 @@ export function FolderSelectorModal({
             }}
           >
             <Pressable style={styles.outlineBtn} onPress={onCancel}>
-              <Text style={{ color: '#2A1D22', fontWeight: '800' }}>Cancel</Text>
+              <Text style={{ color: '#063B54', fontWeight: '800' }}>Cancel</Text>
             </Pressable>
           </View>
         </View>
@@ -710,8 +710,8 @@ export function FolderSelectorModal({
 
 const styles = StyleSheet.create({
   pinkGlassCard: {
-    backgroundColor: 'rgba(255, 243, 245, 0.85)',
-    borderColor: 'rgba(250, 215, 224, 0.90)',
+    backgroundColor: 'rgba(255, 246, 220, 0.85)',
+    borderColor: 'rgba(242, 223, 172, 0.90)',
     borderRadius: 24,
     padding: spacing.md,
   },
@@ -787,9 +787,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: radius.full,
-    backgroundColor: 'rgba(232, 77, 114, 0.14)',
+    backgroundColor: 'rgba(8, 98, 136, 0.14)',
     borderWidth: 1,
-    borderColor: 'rgba(232, 77, 114, 0.30)',
+    borderColor: 'rgba(8, 98, 136, 0.30)',
   },
   cardContent: {
     flex: 1,
@@ -859,7 +859,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     backgroundColor: 'rgba(255, 255, 255, 0.85)',
     borderWidth: 1,
-    borderColor: 'rgba(250, 215, 224, 0.90)',
+    borderColor: 'rgba(242, 223, 172, 0.90)',
     marginTop: spacing.xs,
     marginBottom: spacing.md,
   },

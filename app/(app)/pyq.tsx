@@ -519,7 +519,7 @@ export default function PYQScreen() {
             {stats && (
               <View style={[glassCardStyle, styles.pinkGlassCard]}>
                 <View style={{ gap: spacing.sm }}>
-                  <Text style={{ fontWeight: '800', fontSize: 16, color: '#2A1D22' }}>
+                  <Text style={{ fontWeight: '800', fontSize: 16, color: '#063B54' }}>
                     Your PYQ Stats
                   </Text>
                   <View
@@ -532,7 +532,7 @@ export default function PYQScreen() {
                   >
                     {[
                       { label: 'Total Tests', value: stats.total_tests, color: palette.danger },
-                      { label: 'Questions', value: stats.total_questions, color: '#2A1D22' },
+                      { label: 'Questions', value: stats.total_questions, color: '#063B54' },
                       { label: 'Correct', value: stats.correct_answers, color: '#16a34a' },
                       { label: 'Accuracy', value: `${stats.accuracy}%`, color: '#EC4899' },
                       { label: 'Best Score', value: `${stats.best_score}%`, color: '#FF9F1C' },
@@ -541,7 +541,7 @@ export default function PYQScreen() {
                         <Text style={{ fontWeight: '800', fontSize: 18, color: s.color }}>
                           {s.value}
                         </Text>
-                        <Text style={{ color: '#2A1D22', fontSize: 11, fontWeight: '700' }}>
+                        <Text style={{ color: '#063B54', fontSize: 11, fontWeight: '700' }}>
                           {s.label}
                         </Text>
                       </View>
@@ -553,7 +553,7 @@ export default function PYQScreen() {
 
             {/* Dynamic Subjects List — Compact Horizontal Cards with Deletion Support */}
             <View style={{ gap: spacing.xs }}>
-              <Text style={{ fontWeight: '800', fontSize: 16, color: '#2A1D22' }}>
+              <Text style={{ fontWeight: '800', fontSize: 16, color: '#063B54' }}>
                 Select Subject
               </Text>
 
@@ -581,8 +581,8 @@ export default function PYQScreen() {
                     style={[
                       styles.subjectCard,
                       {
-                        backgroundColor: 'rgba(255, 243, 245, 0.85)',
-                        borderColor: 'rgba(250, 215, 224, 0.90)',
+                        backgroundColor: 'rgba(255, 246, 220, 0.85)',
+                        borderColor: 'rgba(242, 223, 172, 0.90)',
                         justifyContent: 'space-between',
                       },
                     ]}
@@ -591,9 +591,9 @@ export default function PYQScreen() {
                       onPress={() => handleSelectSubject(subj)}
                       style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}
                     >
-                      <Book size={17} color="#D94C61" strokeWidth={2.2} />
+                      <Book size={17} color="#086288" strokeWidth={2.2} />
                       <Text
-                        style={{ fontWeight: '800', color: '#2A1D22', fontSize: 13, flex: 1 }}
+                        style={{ fontWeight: '800', color: '#063B54', fontSize: 13, flex: 1 }}
                         numberOfLines={1}
                       >
                         {subj}
@@ -607,7 +607,7 @@ export default function PYQScreen() {
                         padding: 4,
                       })}
                     >
-                      <XCircle size={17} color="#D94C61" strokeWidth={2.2} />
+                      <XCircle size={17} color="#086288" strokeWidth={2.2} />
                     </Pressable>
                   </View>
                 ))}
@@ -659,11 +659,11 @@ export default function PYQScreen() {
                 }}
               >
                 <View style={{ gap: spacing.xs }}>
-                  <Text style={{ fontWeight: '800', fontSize: 15, color: '#2A1D22' }}>
+                  <Text style={{ fontWeight: '800', fontSize: 15, color: '#063B54' }}>
                     Paste PYQ Questions JSON
                   </Text>
                   <Text
-                    style={{ fontSize: 11, color: '#66545B', fontWeight: '600', lineHeight: 15 }}
+                    style={{ fontSize: 11, color: '#2E5E76', fontWeight: '600', lineHeight: 15 }}
                   >
                     Open your questions JSON file, copy the entire array text, and paste it below.
                   </Text>
@@ -699,7 +699,7 @@ export default function PYQScreen() {
                   >
                     <View
                       style={{
-                        backgroundColor: '#C73A57',
+                        backgroundColor: '#086288',
                         borderRadius: 14,
                         paddingVertical: 12,
                         alignItems: 'center',
@@ -735,7 +735,7 @@ export default function PYQScreen() {
                         borderColor: 'rgba(18, 18, 24, 0.15)',
                       }}
                     >
-                      <Text style={{ color: '#2A1D22', fontWeight: '800', fontSize: 14 }}>
+                      <Text style={{ color: '#063B54', fontWeight: '800', fontSize: 14 }}>
                         Cancel
                       </Text>
                     </View>
@@ -751,7 +751,7 @@ export default function PYQScreen() {
                   restoreDeletedSubjects();
                   Alert.alert('Restored', 'All deleted subjects have been restored.');
                 }}
-                style={[styles.resetButton, { backgroundColor: '#C73A57' }]}
+                style={[styles.resetButton, { backgroundColor: '#086288' }]}
               >
                 <RotateCcw size={16} color="#FFFFFF" strokeWidth={2.2} />
                 <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 13 }}>
@@ -781,7 +781,7 @@ export default function PYQScreen() {
 
             {/* History Feed */}
             <View style={{ gap: spacing.sm }}>
-              <Text style={{ fontWeight: '800', fontSize: 16, color: '#2A1D22' }}>
+              <Text style={{ fontWeight: '800', fontSize: 16, color: '#063B54' }}>
                 Attempt History
               </Text>
               {history.length === 0 ? (
@@ -801,10 +801,10 @@ export default function PYQScreen() {
                         }}
                       >
                         <View style={{ gap: 2, flex: 1 }}>
-                          <Text style={{ fontWeight: '800', color: '#2A1D22', fontSize: 15 }}>
+                          <Text style={{ fontWeight: '800', color: '#063B54', fontSize: 15 }}>
                             {h.set_name}
                           </Text>
-                          <Text style={{ color: '#66545B', fontSize: 12, fontWeight: '600' }}>
+                          <Text style={{ color: '#2E5E76', fontSize: 12, fontWeight: '600' }}>
                             {new Date(h.submitted_at!).toLocaleDateString()} • {h.correct} /{' '}
                             {h.correct + h.wrong + h.unanswered} Correct
                           </Text>
@@ -841,7 +841,7 @@ export default function PYQScreen() {
                       onPress={() => setHistoryPage((p) => p - 1)}
                       style={[styles.outlineBtn, { opacity: historyPage <= 1 ? 0.5 : 1 }]}
                     >
-                      <Text style={{ color: '#2A1D22', fontWeight: '800', fontSize: 13 }}>
+                      <Text style={{ color: '#063B54', fontWeight: '800', fontSize: 13 }}>
                         Previous
                       </Text>
                     </Pressable>
@@ -850,7 +850,7 @@ export default function PYQScreen() {
                       onPress={() => setHistoryPage((p) => p + 1)}
                       style={[styles.outlineBtn, { opacity: history.length < 5 ? 0.5 : 1 }]}
                     >
-                      <Text style={{ color: '#2A1D22', fontWeight: '800', fontSize: 13 }}>
+                      <Text style={{ color: '#063B54', fontWeight: '800', fontSize: 13 }}>
                         Next Page
                       </Text>
                     </Pressable>
@@ -883,10 +883,10 @@ export default function PYQScreen() {
 
             <View style={[glassCardStyle, styles.pinkGlassCard]}>
               <View style={{ gap: 4 }}>
-                <Text style={{ color: '#2A1D22', fontWeight: '800', fontSize: 16 }}>
+                <Text style={{ color: '#063B54', fontWeight: '800', fontSize: 16 }}>
                   Subject: {selectedSubject}
                 </Text>
-                <Text style={{ color: '#66545B', fontSize: 13, fontWeight: '600' }}>
+                <Text style={{ color: '#2E5E76', fontSize: 13, fontWeight: '600' }}>
                   {pool.length} available, {unusedCount} unused in current cycle
                 </Text>
               </View>
@@ -896,7 +896,7 @@ export default function PYQScreen() {
               <View style={{ gap: spacing.md }}>
                 {/* Number of questions selector */}
                 <View style={{ gap: spacing.xs }}>
-                  <Text style={{ fontWeight: '800', color: '#2A1D22', fontSize: 14 }}>
+                  <Text style={{ fontWeight: '800', color: '#063B54', fontSize: 14 }}>
                     Number of Questions: {numQuestions}
                   </Text>
                   <View style={{ flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap' }}>
@@ -912,14 +912,14 @@ export default function PYQScreen() {
                             {
                               borderColor: isSel
                                 ? palette.cherryBloom
-                                : 'rgba(250, 215, 224, 0.90)',
+                                : 'rgba(242, 223, 172, 0.90)',
                               backgroundColor: isSel
                                 ? palette.cherryBloom
                                 : 'rgba(255, 255, 255, 0.85)',
                             },
                           ]}
                         >
-                          <Text style={{ fontWeight: '800', color: isSel ? '#FFFFFF' : '#2A1D22' }}>
+                          <Text style={{ fontWeight: '800', color: isSel ? '#FFFFFF' : '#063B54' }}>
                             {num}
                           </Text>
                         </Pressable>
@@ -930,7 +930,7 @@ export default function PYQScreen() {
 
                 {/* Timer Duration selector */}
                 <View style={{ gap: spacing.xs }}>
-                  <Text style={{ fontWeight: '800', color: '#2A1D22', fontSize: 14 }}>
+                  <Text style={{ fontWeight: '800', color: '#063B54', fontSize: 14 }}>
                     Timer Duration: {timerDuration} Minutes
                   </Text>
                   <View style={{ flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap' }}>
@@ -945,14 +945,14 @@ export default function PYQScreen() {
                             {
                               borderColor: isSel
                                 ? palette.cherryBloom
-                                : 'rgba(250, 215, 224, 0.90)',
+                                : 'rgba(242, 223, 172, 0.90)',
                               backgroundColor: isSel
                                 ? palette.cherryBloom
                                 : 'rgba(255, 255, 255, 0.85)',
                             },
                           ]}
                         >
-                          <Text style={{ fontWeight: '800', color: isSel ? '#FFFFFF' : '#2A1D22' }}>
+                          <Text style={{ fontWeight: '800', color: isSel ? '#FFFFFF' : '#063B54' }}>
                             {mins}m {mins === 1 && '(Test)'}
                           </Text>
                         </Pressable>
@@ -963,9 +963,9 @@ export default function PYQScreen() {
 
                 {/* Shuffle options */}
                 <View
-                  style={[styles.switchRow, { borderBottomColor: 'rgba(250, 215, 224, 0.60)' }]}
+                  style={[styles.switchRow, { borderBottomColor: 'rgba(242, 223, 172, 0.60)' }]}
                 >
-                  <Text style={{ fontWeight: '800', color: '#2A1D22', fontSize: 14 }}>
+                  <Text style={{ fontWeight: '800', color: '#063B54', fontSize: 14 }}>
                     Shuffle Questions
                   </Text>
                   <Switch
@@ -976,9 +976,9 @@ export default function PYQScreen() {
                 </View>
 
                 <View
-                  style={[styles.switchRow, { borderBottomColor: 'rgba(250, 215, 224, 0.60)' }]}
+                  style={[styles.switchRow, { borderBottomColor: 'rgba(242, 223, 172, 0.60)' }]}
                 >
-                  <Text style={{ fontWeight: '800', color: '#2A1D22', fontSize: 14 }}>
+                  <Text style={{ fontWeight: '800', color: '#063B54', fontSize: 14 }}>
                     Shuffle Options
                   </Text>
                   <Switch
@@ -1002,7 +1002,7 @@ export default function PYQScreen() {
                   </Pressable>
 
                   <Pressable onPress={() => setViewState('home')} style={styles.outlineBtn}>
-                    <Text style={{ color: '#2A1D22', fontWeight: '800', fontSize: 14 }}>
+                    <Text style={{ color: '#063B54', fontWeight: '800', fontSize: 14 }}>
                       Cancel
                     </Text>
                   </Pressable>
@@ -1049,26 +1049,26 @@ export default function PYQScreen() {
                 alignItems: 'center',
               }}
             >
-              <Text style={{ fontWeight: '800', color: '#2A1D22', fontSize: 14 }}>
+              <Text style={{ fontWeight: '800', color: '#063B54', fontSize: 14 }}>
                 Question {currentQuestionIndex + 1} of {testQuestions.length}
               </Text>
               <View
                 style={[
                   styles.timerBadge,
                   {
-                    backgroundColor: 'rgba(255, 243, 245, 0.90)',
-                    borderColor: 'rgba(250, 215, 224, 0.90)',
+                    backgroundColor: 'rgba(255, 246, 220, 0.90)',
+                    borderColor: 'rgba(242, 223, 172, 0.90)',
                   },
                 ]}
               >
                 <Clock
                   size={15}
-                  color={secondsRemaining < 60 ? palette.danger : '#2A1D22'}
+                  color={secondsRemaining < 60 ? palette.danger : '#063B54'}
                   strokeWidth={2.4}
                 />
                 <Text
                   style={{
-                    color: secondsRemaining < 60 ? palette.danger : '#2A1D22',
+                    color: secondsRemaining < 60 ? palette.danger : '#063B54',
                     fontWeight: '800',
                     fontSize: 14,
                   }}
@@ -1082,7 +1082,7 @@ export default function PYQScreen() {
             <View
               style={{
                 height: 8,
-                backgroundColor: 'rgba(250, 215, 224, 0.60)',
+                backgroundColor: 'rgba(242, 223, 172, 0.60)',
                 borderRadius: radius.full,
                 overflow: 'hidden',
               }}
@@ -1104,7 +1104,7 @@ export default function PYQScreen() {
                   {q.subject} • {q.topic}
                 </Text>
 
-                <Text style={{ fontSize: 16, fontWeight: '700', color: '#2A1D22', lineHeight: 24 }}>
+                <Text style={{ fontSize: 16, fontWeight: '700', color: '#063B54', lineHeight: 24 }}>
                   {q.question}
                 </Text>
 
@@ -1136,9 +1136,9 @@ export default function PYQScreen() {
                           {
                             borderColor: isSelected
                               ? palette.cherryBloom
-                              : 'rgba(250, 215, 224, 0.90)',
+                              : 'rgba(242, 223, 172, 0.90)',
                             backgroundColor: isSelected
-                              ? 'rgba(232, 77, 114, 0.14)'
+                              ? 'rgba(8, 98, 136, 0.14)'
                               : 'rgba(255, 255, 255, 0.85)',
                           },
                         ]}
@@ -1147,14 +1147,14 @@ export default function PYQScreen() {
                           style={[
                             styles.optionDot,
                             {
-                              borderColor: isSelected ? palette.cherryBloom : '#2A1D22',
+                              borderColor: isSelected ? palette.cherryBloom : '#063B54',
                               backgroundColor: isSelected ? palette.cherryBloom : 'transparent',
                             },
                           ]}
                         />
                         <Text
                           style={{
-                            color: '#2A1D22',
+                            color: '#063B54',
                             flex: 1,
                             fontSize: 14,
                             fontWeight: isSelected ? '800' : '600',
@@ -1186,7 +1186,7 @@ export default function PYQScreen() {
                   { flex: 1, opacity: currentQuestionIndex === 0 ? 0.4 : 1 },
                 ]}
               >
-                <Text style={{ color: '#2A1D22', fontWeight: '800', fontSize: 14 }}>Previous</Text>
+                <Text style={{ color: '#063B54', fontWeight: '800', fontSize: 14 }}>Previous</Text>
               </Pressable>
 
               {currentQuestionIndex === testQuestions.length - 1 ? (
@@ -1237,12 +1237,12 @@ export default function PYQScreen() {
               <View style={{ gap: 4, alignItems: 'center' }}>
                 <CheckCircle2 size={32} color="#16a34a" strokeWidth={2.4} />
                 <Text
-                  style={{ color: '#2A1D22', fontWeight: '800', fontSize: 16, textAlign: 'center' }}
+                  style={{ color: '#063B54', fontWeight: '800', fontSize: 16, textAlign: 'center' }}
                 >
                   Evaluation Finalized
                 </Text>
                 <Text
-                  style={{ color: '#66545B', fontSize: 13, fontWeight: '600', textAlign: 'center' }}
+                  style={{ color: '#2E5E76', fontSize: 13, fontWeight: '600', textAlign: 'center' }}
                 >
                   Your attempt has been successfully evaluated.
                 </Text>
@@ -1252,7 +1252,7 @@ export default function PYQScreen() {
             {/* Summary score card */}
             <View style={[glassCardStyle, styles.pinkGlassCard]}>
               <View style={{ gap: spacing.md, alignItems: 'center' }}>
-                <Text style={{ color: '#2A1D22', fontWeight: '800', fontSize: 13 }}>
+                <Text style={{ color: '#063B54', fontWeight: '800', fontSize: 13 }}>
                   OVERALL ACCURACY
                 </Text>
                 <Text style={{ fontSize: 54, fontWeight: '800', color: palette.danger }}>
@@ -1260,7 +1260,7 @@ export default function PYQScreen() {
                 </Text>
 
                 <View
-                  style={{ height: 1, backgroundColor: 'rgba(250, 215, 224, 0.70)', width: '100%' }}
+                  style={{ height: 1, backgroundColor: 'rgba(242, 223, 172, 0.70)', width: '100%' }}
                 />
 
                 <View
@@ -1274,13 +1274,13 @@ export default function PYQScreen() {
                   {[
                     { label: 'Correct', value: attempt.correct, color: '#16a34a' },
                     { label: 'Wrong', value: attempt.wrong, color: palette.danger },
-                    { label: 'Skipped', value: attempt.unanswered, color: '#66545B' },
+                    { label: 'Skipped', value: attempt.unanswered, color: '#2E5E76' },
                   ].map((s) => (
                     <View key={s.label} style={{ alignItems: 'center' }}>
                       <Text style={{ fontWeight: '800', fontSize: 20, color: s.color }}>
                         {s.value}
                       </Text>
-                      <Text style={{ color: '#2A1D22', fontSize: 11, fontWeight: '700' }}>
+                      <Text style={{ color: '#063B54', fontSize: 11, fontWeight: '700' }}>
                         {s.label}
                       </Text>
                     </View>
@@ -1288,20 +1288,20 @@ export default function PYQScreen() {
                 </View>
 
                 <View
-                  style={{ height: 1, backgroundColor: 'rgba(250, 215, 224, 0.70)', width: '100%' }}
+                  style={{ height: 1, backgroundColor: 'rgba(242, 223, 172, 0.70)', width: '100%' }}
                 />
 
                 <View style={{ width: '100%', gap: spacing.xs }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Clock size={14} color="#2A1D22" strokeWidth={2.2} />
-                    <Text style={{ color: '#2A1D22', fontSize: 13, fontWeight: '700' }}>
+                    <Clock size={14} color="#063B54" strokeWidth={2.2} />
+                    <Text style={{ color: '#063B54', fontSize: 13, fontWeight: '700' }}>
                       Time Taken: {Math.floor(attempt.time_taken_seconds / 60)}m{' '}
                       {attempt.time_taken_seconds % 60}s
                     </Text>
                   </View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <FileText size={14} color="#2A1D22" strokeWidth={2.2} />
-                    <Text style={{ color: '#2A1D22', fontSize: 13, fontWeight: '700' }}>
+                    <FileText size={14} color="#063B54" strokeWidth={2.2} />
+                    <Text style={{ color: '#063B54', fontSize: 13, fontWeight: '700' }}>
                       Total Questions: {totalQuestions}
                     </Text>
                   </View>
@@ -1321,7 +1321,7 @@ export default function PYQScreen() {
               </Pressable>
 
               <Pressable onPress={() => setViewState('home')} style={styles.outlineBtn}>
-                <Text style={{ color: '#2A1D22', fontWeight: '800', fontSize: 14 }}>
+                <Text style={{ color: '#063B54', fontWeight: '800', fontSize: 14 }}>
                   Return to PYQ Home
                 </Text>
               </Pressable>
@@ -1373,7 +1373,7 @@ export default function PYQScreen() {
                 alignItems: 'center',
               }}
             >
-              <Text style={{ fontWeight: '800', color: '#2A1D22', fontSize: 13 }}>
+              <Text style={{ fontWeight: '800', color: '#063B54', fontSize: 13 }}>
                 Question Review {reviewIndex + 1} of {answers.length}
               </Text>
               <View
@@ -1383,19 +1383,19 @@ export default function PYQScreen() {
                     backgroundColor: isCorrect
                       ? '#f0fdf4'
                       : isSkipped
-                        ? 'rgba(255, 243, 245, 0.85)'
+                        ? 'rgba(255, 246, 220, 0.85)'
                         : '#fef2f2',
                     borderColor: isCorrect
                       ? '#bbf7d0'
                       : isSkipped
-                        ? 'rgba(250, 215, 224, 0.90)'
+                        ? 'rgba(242, 223, 172, 0.90)'
                         : '#fecaca',
                   },
                 ]}
               >
                 <Text
                   style={{
-                    color: isCorrect ? '#16a34a' : isSkipped ? '#66545B' : palette.danger,
+                    color: isCorrect ? '#16a34a' : isSkipped ? '#2E5E76' : palette.danger,
                     fontWeight: '800',
                     fontSize: 13,
                   }}
@@ -1412,7 +1412,7 @@ export default function PYQScreen() {
                   {originalQ.subject} • {originalQ.topic}
                 </Text>
 
-                <Text style={{ fontSize: 16, fontWeight: '700', color: '#2A1D22', lineHeight: 24 }}>
+                <Text style={{ fontSize: 16, fontWeight: '700', color: '#063B54', lineHeight: 24 }}>
                   {originalQ.question}
                 </Text>
 
@@ -1438,7 +1438,7 @@ export default function PYQScreen() {
                     const isCorrectOption = option === correctText;
                     const isUserSelection = option === currentReviewAnswer.selected_option;
 
-                    let optionBorderColor: string = 'rgba(250, 215, 224, 0.90)';
+                    let optionBorderColor: string = 'rgba(242, 223, 172, 0.90)';
                     let optionBgColor: string = 'rgba(255, 255, 255, 0.85)';
 
                     if (isCorrectOption) {
@@ -1468,7 +1468,7 @@ export default function PYQScreen() {
                                 ? '#16a34a'
                                 : isUserSelection
                                   ? palette.danger
-                                  : '#2A1D22',
+                                  : '#063B54',
                               backgroundColor: isCorrectOption
                                 ? '#16a34a'
                                 : isUserSelection
@@ -1479,7 +1479,7 @@ export default function PYQScreen() {
                         />
                         <Text
                           style={{
-                            color: '#2A1D22',
+                            color: '#063B54',
                             flex: 1,
                             fontSize: 14,
                             fontWeight: isCorrectOption || isUserSelection ? '800' : '600',
@@ -1501,16 +1501,16 @@ export default function PYQScreen() {
                     borderRadius: radius.md,
                     marginTop: spacing.xs,
                     borderWidth: 1,
-                    borderColor: 'rgba(250, 215, 224, 0.90)',
+                    borderColor: 'rgba(242, 223, 172, 0.90)',
                   }}
                 >
                   <Text
-                    style={{ fontWeight: '800', color: '#2A1D22', fontSize: 14, marginBottom: 4 }}
+                    style={{ fontWeight: '800', color: '#063B54', fontSize: 14, marginBottom: 4 }}
                   >
                     Explanation
                   </Text>
                   <Text
-                    style={{ color: '#2A1D22', fontSize: 13, lineHeight: 18, fontWeight: '600' }}
+                    style={{ color: '#063B54', fontSize: 13, lineHeight: 18, fontWeight: '600' }}
                   >
                     The correct answer is Option {originalQ.answer} (&quot;
                     {originalQ.options[originalQ.answer - 1]}&quot;). {originalQ.topic} explains
@@ -1534,7 +1534,7 @@ export default function PYQScreen() {
                 onPress={handlePrevReview}
                 style={[styles.outlineBtn, { flex: 1, opacity: reviewIndex === 0 ? 0.4 : 1 }]}
               >
-                <Text style={{ color: '#2A1D22', fontWeight: '800', fontSize: 14 }}>Previous</Text>
+                <Text style={{ color: '#063B54', fontWeight: '800', fontSize: 14 }}>Previous</Text>
               </Pressable>
 
               <Pressable
@@ -1554,7 +1554,7 @@ export default function PYQScreen() {
                   { flex: 1, opacity: reviewIndex === answers.length - 1 ? 0.4 : 1 },
                 ]}
               >
-                <Text style={{ color: '#2A1D22', fontWeight: '800', fontSize: 14 }}>Next</Text>
+                <Text style={{ color: '#063B54', fontWeight: '800', fontSize: 14 }}>Next</Text>
               </Pressable>
             </View>
           </View>
@@ -1568,8 +1568,8 @@ export default function PYQScreen() {
 
 const styles = StyleSheet.create({
   pinkGlassCard: {
-    backgroundColor: 'rgba(255, 243, 245, 0.85)',
-    borderColor: 'rgba(250, 215, 224, 0.90)',
+    backgroundColor: 'rgba(255, 246, 220, 0.85)',
+    borderColor: 'rgba(242, 223, 172, 0.90)',
     borderRadius: 24,
     padding: spacing.md,
   },
@@ -1643,7 +1643,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   resetButton: {
-    backgroundColor: '#2A1D22',
+    backgroundColor: '#063B54',
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderRadius: radius.md,
