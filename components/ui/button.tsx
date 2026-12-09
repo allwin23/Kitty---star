@@ -1,7 +1,7 @@
-import type { PropsWithChildren } from 'react';
+import type { PropsWithChildren, ReactNode } from 'react';
 import {
+  ActivityIndicator,
   Pressable,
-  StyleSheet,
   Text,
   View,
   type StyleProp,
@@ -9,12 +9,14 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'destructive' | 'white';
+type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'destructive' | 'white' | 'teal';
 type ButtonSize = 'sm' | 'md' | 'lg';
 
 type ButtonProps = PropsWithChildren<{
   onPress?: () => void;
   disabled?: boolean;
+  loading?: boolean;
+  icon?: ReactNode;
   variant?: ButtonVariant;
   size?: ButtonSize;
   style?: StyleProp<ViewStyle>;
@@ -32,12 +34,15 @@ const WHITE = '#FFFFFF';
 export function Button({
   children,
   disabled = false,
+  loading = false,
+  icon,
   onPress,
   variant = 'primary',
   size = 'md',
   style,
   textStyle,
 }: ButtonProps) {
+  const isDisabled = disabled || loading;
   // Pick variant colors — all hardcoded, no dynamic palette lookups
   let bg: string;
   let borderClr: string;
@@ -75,6 +80,14 @@ export function Button({
       bg = DANGER;
       borderClr = 'transparent';
       borderW = 0;
+      elev = 3;
+      textClr = WHITE;
+      textWt = '800';
+      break;
+    case 'teal':
+      bg = '#4D8DBA';
+      borderClr = 'rgba(255, 239, 196, 0.24)';
+      borderW = 1;
       elev = 3;
       textClr = WHITE;
       textWt = '800';
@@ -121,12 +134,12 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      disabled={disabled}
+      disabled={isDisabled}
       onPress={onPress}
       style={({ pressed }) => [
         {
-          opacity: disabled ? 0.55 : pressed ? 0.88 : 1,
-          transform: [{ scale: pressed && !disabled ? 0.97 : 1 }],
+          opacity: isDisabled ? 0.55 : pressed ? 0.88 : 1,
+          transform: [{ scale: pressed && !isDisabled ? 0.97 : 1 }],
         },
         style,
       ]}
@@ -136,6 +149,7 @@ export function Button({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
+          gap: 7,
           borderRadius: 20,
           backgroundColor: bg,
           borderColor: borderClr,
@@ -145,6 +159,11 @@ export function Button({
           paddingHorizontal: pH,
         }}
       >
+        {loading ? (
+          <ActivityIndicator size="small" color={textClr} />
+        ) : icon ? (
+          icon
+        ) : null}
         {typeof children === 'string' || typeof children === 'number' ? (
           <Text
             style={[

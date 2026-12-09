@@ -3,25 +3,32 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Platform,
   Pressable,
   ScrollView,
+  StyleSheet,
   Text,
   TextInput,
-  useColorScheme,
   View,
 } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { format } from 'date-fns';
-
-import { submissionService, plannerService } from '@/services/backend';
 import {
-  getInitialPlan,
+  CheckCircle2,
+  Clock,
+  ImagePlus,
+  Send,
+  Upload,
+} from 'lucide-react-native';
+
+import { plannerService, submissionService } from '@/services/backend';
+import {
   getCurrentPlan,
   getMySubmission,
-  getProofImageUrl,
   getPartnerProfile,
+  getProofImageUrl,
 } from '@/services/planner-read.service';
 import { queryKeys } from '@/lib/query-keys';
 import { useAuthStore } from '@/stores';
@@ -30,60 +37,52 @@ import {
   Card,
   HeaderTitleCard,
   Loading,
-  NotificationBadge,
   ProofViewerModal,
   Screen,
 } from '@/components/ui';
-import { Send } from 'lucide-react-native';
 import { CompanionBus } from '@/features/companion/event-bus';
 import { EventBus } from '@/features/notifications/event-bus';
-import type { TodoTask } from '@/features/accountability/todo-list';
-import { colors, glassCardStyle, palette, radius, spacing, typography } from '@/theme';
+import {
+  neuCardStyle,
+  neuInputStyle,
+  neuRaisedSmStyle,
+  neuWellStyle,
+  spacing,
+} from '@/theme';
 
-type PickedImage = {
+interface PickedImage {
   uri: string;
+  fileName: string;
   ext: 'jpg' | 'png' | 'webp';
-  taskId?: string; // undefined = general proof
-};
+}
 
-export default function SubmitScreen() {
-  const colorScheme = useColorScheme();
+export default function SubmitEvidenceScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { planId } = useLocalSearchParams<{ planId: string }>();
+  const { planId } = useLocalSearchParams<{ planId?: string }>();
   const user = useAuthStore((s) => s.user);
-
   const today = format(new Date(), 'yyyy-MM-dd');
 
   const [remark, setRemark] = useState('');
-  const [pickedImages, setPickedImages] = useState<PickedImage[]>([]);
-  const [isSending, setIsSending] = useState(false);
-  const [uploadingTaskId, setUploadingTaskId] = useState<string | null>(null);
+  const [pickedImage, setPickedImage] = useState<PickedImage | null>(null);
+  const [selectedTaskId, setSelectedTaskId] = useState<string>('');
+  const [submitting, setSubmitting] = useState(false);
+  const [uploadingExtra, setUploadingExtra] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [proofUrls, setProofUrls] = useState<Record<string, string>>({});
   const [viewingProof, setViewingProof] = useState<{ url: string; caption?: string | null } | null>(
     null,
   );
 
-  // Queries
-  const partnerProfileQ = useQuery({
-    queryKey: queryKeys.partnerProfile,
-    queryFn: getPartnerProfile,
-    enabled: !!user,
-  });
-
-  const partnerProfile = partnerProfileQ.data;
-  const partnerName =
-    partnerProfile?.full_name?.trim() || partnerProfile?.email?.split('@')[0] || 'Your partner';
-
-  const initialQ = useQuery({
-    queryKey: queryKeys.initialPlan(today),
-    queryFn: () => getInitialPlan(today),
-    enabled: !!user,
-  });
-
-  const currentQ = useQuery({
+  const planQ = useQuery({
     queryKey: queryKeys.currentPlan(today),
     queryFn: () => getCurrentPlan(today),
+    enabled: !!user,
+  });
+
+  const partnerQ = useQuery({
+    queryKey: queryKeys.partnerProfile,
+    queryFn: getPartnerProfile,
     enabled: !!user,
   });
 
@@ -93,60 +92,39 @@ export default function SubmitScreen() {
     enabled: !!user,
   });
 
-  const initialTasks: TodoTask[] = (
-    (
-      initialQ.data as {
-        initial_tasks?: { id: string; title: string; estimated_minutes: number; order: number }[];
-      } | null
-    )?.initial_tasks ?? []
-  )
+  const currentPlan = planQ.data as {
+    id: string;
+    current_tasks?: {
+      id: string;
+      title: string;
+      status: 'pending' | 'completed';
+      order?: number;
+    }[];
+  } | null;
+
+  const tasks = (currentPlan?.current_tasks ?? [])
     .slice()
-    .sort((a, b) => a.order - b.order)
-    .map((t) => ({ ...t, status: 'pending' as const }));
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
-  const currentTasks: TodoTask[] = (
-    (
-      currentQ.data as {
-        current_tasks?: {
-          id: string;
-          title: string;
-          estimated_minutes: number;
-          completed_minutes: number;
-          completed_pomodoros: number;
-          status: 'pending' | 'completed';
-          order: number;
-        }[];
-      } | null
-    )?.current_tasks ?? []
-  )
-    .slice()
-    .sort((a, b) => a.order - b.order)
-    .map((t) => ({
-      id: t.id,
-      title: t.title,
-      estimated_minutes: t.estimated_minutes,
-      completed_minutes: t.completed_minutes,
-      status: t.status,
-      completed_pomodoros: t.completed_pomodoros,
-      order: t.order,
-    }));
+  const partner = partnerQ.data;
+  const partnerName =
+    partner?.full_name?.trim() || partner?.email?.split('@')[0] || 'your partner';
 
-  const submission = submissionQ.data;
-  const isSubmitted = !!submission;
-  const completedCount = currentTasks.filter((t) => t.status === 'completed').length;
-  const totalPomodoros = currentTasks.reduce((acc, t) => acc + (t.completed_pomodoros || 0), 0);
-  const totalPlannedMinutes = currentTasks.reduce((acc, t) => acc + (t.estimated_minutes || 0), 0);
-  const totalCompletedMinutes = currentTasks.reduce((acc, t) => acc + (t.completed_minutes || 0), 0);
-  const totalPlannedHrs = (totalPlannedMinutes / 60).toFixed(1).replace('.0', '');
-  const totalCompletedHrs = (totalCompletedMinutes / 60).toFixed(1).replace('.0', '');
+  const submission = submissionQ.data as {
+    id: string;
+    status: 'pending' | 'approved' | 'rejected';
+    remark?: string | null;
+    submitted_at: string;
+    submission_proofs?: any[] | any;
+  } | null;
 
-  const proofsArray = (
+  const existingProofs = (
     submission?.submission_proofs
       ? Array.isArray(submission.submission_proofs)
         ? submission.submission_proofs
         : [submission.submission_proofs]
       : []
-  ) as any[];
+  ) as { id: string; image_url: string; caption?: string | null }[];
 
   const loadProofUrl = async (path: string) => {
     if (proofUrls[path]) return;
@@ -154,115 +132,69 @@ export default function SubmitScreen() {
     if (url) setProofUrls((prev) => ({ ...prev, [path]: url }));
   };
 
-  const removePickedImage = (imgToRemove: PickedImage) => {
-    setPickedImages((prev) => prev.filter((img) => img.uri !== imgToRemove.uri));
-  };
-
-  const pickLocalProof = async (taskId?: string) => {
+  const pickPhoto = async (): Promise<PickedImage | null> => {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
-      quality: 0.8,
+      quality: 0.85,
       allowsEditing: false,
     });
-
-    if (result.canceled || !result.assets[0]) return;
-
+    if (result.canceled || !result.assets?.[0]) return null;
     const asset = result.assets[0];
-    const ext = asset.uri.split('.').pop()?.toLowerCase() ?? 'jpg';
-    const validExt = (
-      ['jpg', 'jpeg', 'png', 'webp'].includes(ext) ? (ext === 'jpeg' ? 'jpg' : ext) : 'jpg'
-    ) as 'jpg' | 'png' | 'webp';
-
-    setPickedImages((prev) => [...prev, { uri: asset.uri, ext: validExt, taskId }]);
+    const rawName = asset.fileName || asset.uri.split('/').pop() || 'study-proof.jpg';
+    const rawExt = rawName.split('.').pop()?.toLowerCase() || 'jpg';
+    const ext: 'jpg' | 'png' | 'webp' =
+      rawExt === 'png' || rawExt === 'webp' ? rawExt : 'jpg';
+    return { uri: asset.uri, fileName: rawName, ext };
   };
 
-  const pickAndUploadProof = async (taskId?: string) => {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 0.8,
-      allowsEditing: false,
-    });
-
-    if (result.canceled || !result.assets[0] || !user?.id || !submission?.id) return;
-
-    const asset = result.assets[0];
-    const ext = asset.uri.split('.').pop()?.toLowerCase() ?? 'jpg';
-    const validExt = (
-      ['jpg', 'jpeg', 'png', 'webp'].includes(ext) ? (ext === 'jpeg' ? 'jpg' : ext) : 'jpg'
-    ) as 'jpg' | 'png' | 'webp';
-
-    if (taskId) setUploadingTaskId(taskId);
-    try {
-      const response = await fetch(asset.uri);
-      const arrayBuffer = await response.arrayBuffer();
-
-      await submissionService.uploadProof(
-        submission.id,
-        user.id,
-        arrayBuffer,
-        validExt,
-        undefined,
-        taskId,
-      );
-
-      void queryClient.invalidateQueries({ queryKey: queryKeys.mySubmission(today) });
-      Alert.alert('Proof uploaded', 'Proof image uploaded successfully!');
-    } catch (e: any) {
-      Alert.alert('Upload failed', e.message || 'Could not upload proof image.');
-    } finally {
-      setUploadingTaskId(null);
-    }
+  const handleSelectPhoto = async () => {
+    setErrorMsg(null);
+    const chosen = await pickPhoto();
+    if (chosen) setPickedImage(chosen);
   };
 
-  const handleSend = async () => {
-    let effectivePlanId = planId || currentQ.data?.id;
-    if (!effectivePlanId && user?.id) {
+  const handleSubmitDay = async () => {
+    setErrorMsg(null);
+    if (!user?.id) return;
+
+    let effectivePlanId = planId || currentPlan?.id;
+    if (!effectivePlanId) {
       try {
         const livePlan = (await getCurrentPlan(today)) as { id: string } | null;
         effectivePlanId = livePlan?.id;
         if (!effectivePlanId) {
           await plannerService.createDailyPlans(today);
-          const newPlan = (await getCurrentPlan(today)) as { id: string } | null;
-          effectivePlanId = newPlan?.id;
+          const created = (await getCurrentPlan(today)) as { id: string } | null;
+          effectivePlanId = created?.id;
         }
-      } catch (e) {
-        // Fallthrough
+      } catch {
+        // Handled below
       }
     }
 
-    if (!effectivePlanId || !user?.id) {
-      Alert.alert('No active plan', 'Please start a daily plan before submitting.');
+    if (!effectivePlanId) {
+      setErrorMsg('No active daily plan found to submit.');
       return;
     }
 
-    if (pickedImages.length === 0) {
-      Alert.alert('Proof required', 'Please add at least 1 proof image before submitting.');
-      return;
-    }
-
-    setIsSending(true);
-
+    setSubmitting(true);
     try {
-      const subResult = await submissionService.submit(effectivePlanId, remark.trim() || undefined);
+      const createdSub = await submissionService.submit(
+        effectivePlanId,
+        remark.trim() || undefined,
+      );
 
-      if (subResult?.id) {
-        for (const img of pickedImages) {
-          try {
-            const response = await fetch(img.uri);
-            const arrayBuffer = await response.arrayBuffer();
-            await submissionService.uploadProof(
-              subResult.id,
-              user.id,
-              arrayBuffer,
-              img.ext,
-              undefined,
-              img.taskId,
-            );
-          } catch (e: any) {
-            console.warn('Failed uploading image during submit:', e);
-            throw new Error(`Failed to upload proof image: ${e.message || e}`);
-          }
-        }
+      if (pickedImage && createdSub?.id) {
+        const response = await fetch(pickedImage.uri);
+        const arrayBuffer = await response.arrayBuffer();
+        await submissionService.uploadProof(
+          createdSub.id,
+          user.id,
+          arrayBuffer,
+          pickedImage.ext,
+          remark.trim() || undefined,
+          selectedTaskId || undefined,
+        );
       }
 
       CompanionBus.emit({
@@ -281,531 +213,435 @@ export default function SubmitScreen() {
       await queryClient.invalidateQueries({ queryKey: queryKeys.currentPlan(today) });
       await queryClient.invalidateQueries({ queryKey: ['today-report', today] });
 
-      setPickedImages([]);
+      setPickedImage(null);
       setRemark('');
+      setSelectedTaskId('');
 
-      const hasPartner = !!partnerProfile;
-      const successMsg = hasPartner
-        ? `Your daily report has been sent to ${partnerName} for review.`
-        : 'Your daily report has been saved successfully.';
+      const msg = partner
+        ? `Proof delivered to ${partnerName} for review.`
+        : 'Your study proof has been saved.';
 
-      Alert.alert('Day Submitted! 🎉', successMsg, [{ text: 'OK', onPress: () => router.back() }]);
-    } catch (e: any) {
-      Alert.alert('Submission Failed', e.message || 'An error occurred while submitting.');
+      if (Platform.OS === 'web') {
+        router.push('/(app)/accountability');
+      } else {
+        Alert.alert('Proof Submitted', msg, [
+          { text: 'Done', onPress: () => router.push('/(app)/accountability') },
+        ]);
+      }
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to submit study proof.');
     } finally {
-      setIsSending(false);
+      setSubmitting(false);
     }
   };
 
-  const isLoading = initialQ.isLoading || currentQ.isLoading || submissionQ.isLoading;
+  const handleAddMoreProof = async () => {
+    if (!submission?.id || !user?.id) return;
+    const chosen = await pickPhoto();
+    if (!chosen) return;
+    setUploadingExtra(true);
+    setErrorMsg(null);
+    try {
+      const response = await fetch(chosen.uri);
+      const arrayBuffer = await response.arrayBuffer();
+      await submissionService.uploadProof(
+        submission.id,
+        user.id,
+        arrayBuffer,
+        chosen.ext,
+        undefined,
+        selectedTaskId || undefined,
+      );
+      await queryClient.invalidateQueries({ queryKey: queryKeys.mySubmission(today) });
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Could not upload extra proof.');
+    } finally {
+      setUploadingExtra(false);
+    }
+  };
+
+  const isLoading = planQ.isLoading || submissionQ.isLoading;
 
   return (
     <Screen>
       <ScrollView showsVerticalScrollIndicator={false}>
-        <View style={{ gap: spacing.lg, paddingBottom: 120 }}>
-          {/* Header Row: Back Arrow + Dark Obsidian Glass Oval Title Card + Notification Badge */}
-          <View
-            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Pressable onPress={() => router.back()} style={{ padding: 4 }}>
-                <Text style={{ color: palette.textPrimary, fontSize: 20, fontWeight: '800' }}>
-                  ←
-                </Text>
-              </Pressable>
-              <HeaderTitleCard
-                title={isSubmitted ? 'Submission' : 'Submit Plan'}
-                showWavingHand={false}
-              />
-            </View>
-            <NotificationBadge />
-          </View>
+        <View style={{ gap: spacing[16], paddingBottom: 140 }}>
+          {/* Revamped Header matching Next.js Submit Study Proof */}
+          <HeaderTitleCard
+            title="Submit Study Proof"
+            subtitle={`Deliver evidence to ${partnerName} for review`}
+            backUrl="/(app)/accountability"
+          />
 
           {isLoading ? (
-            <Loading />
-          ) : (
-            <>
-              {/* Today's Study Summary Stats Card */}
-              <View style={[glassCardStyle, styles.pinkGlassCard]}>
-                <View style={{ gap: spacing.md }}>
-                  <Text style={styles.sectionTitleText}>Today's Study Summary</Text>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.xs, paddingRight: spacing.xs }}>
-                    <View style={{ alignItems: 'center' }}>
-                      <Text style={{ fontWeight: '800', fontSize: 20, color: palette.cherryBloom }}>
-                        {completedCount}
-                      </Text>
-                      <Text style={styles.cardSubText}>Completed</Text>
-                    </View>
-                    <View style={{ alignItems: 'center' }}>
-                      <Text style={{ fontWeight: '800', fontSize: 20, color: palette.textPrimary }}>
-                        {currentTasks.length}
-                      </Text>
-                      <Text style={styles.cardSubText}>Total Tasks</Text>
-                    </View>
-                    <View style={{ alignItems: 'center' }}>
-                      <Text style={{ fontWeight: '800', fontSize: 20, color: palette.textPrimary }}>
-                        {currentTasks.length > 0
-                          ? `${Math.round((completedCount / currentTasks.length) * 100)}%`
-                          : '0%'}
-                      </Text>
-                      <Text style={styles.cardSubText}>Completion</Text>
-                    </View>
-                    <View style={{ alignItems: 'center' }}>
-                      <Text style={{ fontWeight: '800', fontSize: 20, color: palette.textPrimary }}>
-                        {totalCompletedHrs}/{totalPlannedHrs}h
-                      </Text>
-                      <Text style={styles.cardSubText}>Study Time</Text>
-                    </View>
+            <Loading message="Loading submission status..." />
+          ) : submission ? (
+            <Card>
+              <View style={{ gap: 16 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+                    <View style={styles.sectionBar} />
+                    <Text style={styles.sectionTitle}>Today&apos;s Submission Delivered</Text>
                   </View>
-                </View>
-              </View>
-
-              {/* Initial Plan Snapshot Card */}
-              <View style={[glassCardStyle, styles.pinkGlassCard]}>
-                <View style={{ gap: spacing.md }}>
-                  <Text style={styles.sectionTitleText}>Initial Plan Snapshot</Text>
-                  <Text style={styles.cardSubText}>Snapshot created at the start of the day.</Text>
-                  {initialTasks.length === 0 ? (
-                    <Text style={styles.cardSubText}>No initial plan tasks recorded.</Text>
-                  ) : (
-                    initialTasks.map((t) => (
-                      <View
-                        key={t.id}
-                        style={{
-                          borderBottomWidth: 1,
-                          borderBottomColor: 'rgba(242, 223, 172, 0.60)',
-                          paddingVertical: 6,
-                        }}
-                      >
-                        <Text style={styles.itemTitleText}>{t.title}</Text>
-                        <Text style={styles.cardSubText}>{t.estimated_minutes} min estimated</Text>
-                      </View>
-                    ))
-                  )}
-                </View>
-              </View>
-
-              {/* Tasks Checklist with Individual Proof Attachment */}
-              <View style={[glassCardStyle, styles.pinkGlassCard]}>
-                <View style={{ gap: spacing.md }}>
                   <View
-                    style={{
-                      flexDirection: 'row',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                    }}
+                    style={[
+                      styles.statusBadge,
+                      submission.status === 'approved'
+                        ? { backgroundColor: '#DAF3E9' }
+                        : submission.status === 'rejected'
+                          ? { backgroundColor: '#FCE3E0' }
+                          : { backgroundColor: '#FDECD4' },
+                    ]}
                   >
-                    <Text style={styles.sectionTitleText}>{"Today's Live Tasks & Proofs"}</Text>
-                    <Text style={styles.badgeCountText}>
-                      {completedCount}/{currentTasks.length} done
+                    <Text
+                      style={[
+                        styles.statusBadgeText,
+                        {
+                          color:
+                            submission.status === 'approved'
+                              ? '#187958'
+                              : submission.status === 'rejected'
+                                ? '#B43228'
+                                : '#9F5B0D',
+                        },
+                      ]}
+                    >
+                      {submission.status.toUpperCase()}
                     </Text>
                   </View>
-                  <Text style={styles.cardSubText}>
-                    Attach proof images to each task below to show your work. Tap image to zoom.
+                </View>
+
+                <View style={styles.submittedMetaWell}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <CheckCircle2 size={15} color="#187958" strokeWidth={2.2} />
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: '#063B54' }}>
+                      Sent {format(new Date(submission.submitted_at), 'MMM d, h:mm a')}
+                    </Text>
+                  </View>
+                  {submission.remark ? (
+                    <Text style={{ fontSize: 12, color: '#2E5E76', fontStyle: 'italic' }}>
+                      &ldquo;{submission.remark}&rdquo;
+                    </Text>
+                  ) : null}
+                </View>
+
+                {existingProofs.length > 0 ? (
+                  <View style={{ gap: 8 }}>
+                    <Text style={styles.microLabel}>UPLOADED EVIDENCE ({existingProofs.length})</Text>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                      {existingProofs.map((proof) => {
+                        void loadProofUrl(proof.image_url);
+                        const signed = proofUrls[proof.image_url];
+                        return (
+                          <Pressable
+                            key={proof.id}
+                            onPress={() =>
+                              signed &&
+                              setViewingProof({ url: signed, caption: proof.caption })
+                            }
+                            style={styles.thumbFrame}
+                          >
+                            {signed ? (
+                              <Image source={{ uri: signed }} style={styles.thumbImg} />
+                            ) : (
+                              <ActivityIndicator size="small" color="#086288" />
+                            )}
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
+                ) : null}
+
+                {errorMsg ? (
+                  <View style={styles.errorBanner}>
+                    <Text style={styles.errorText}>{errorMsg}</Text>
+                  </View>
+                ) : null}
+
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    style={{ flex: 1 }}
+                    loading={uploadingExtra}
+                    icon={<ImagePlus size={14} color="#063B54" />}
+                    onPress={() => void handleAddMoreProof()}
+                  >
+                    Add Photo Proof
+                  </Button>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    style={{ flex: 1 }}
+                    onPress={() => router.push('/(app)/accountability')}
+                  >
+                    Back to Plan
+                  </Button>
+                </View>
+              </View>
+            </Card>
+          ) : (
+            <Card>
+              <View style={{ gap: 18 }}>
+                {/* Photographic Evidence Proof Dropzone */}
+                <View style={{ gap: 8 }}>
+                  <Text style={styles.microLabel}>
+                    PHOTOGRAPHIC EVIDENCE PROOF (MANDATORY FOR STREAK)
                   </Text>
 
-                  <View style={{ gap: spacing.sm }}>
-                    {currentTasks.map((task) => {
-                      const taskProofs = proofsArray.filter((p: any) => p.task_id === task.id);
-                      const taskPickedImages = pickedImages.filter((img) => img.taskId === task.id);
-                      const isDone = task.status === 'completed';
-
-                      return (
-                        <View
-                          key={task.id}
-                          style={{
-                            backgroundColor: 'rgba(255, 255, 255, 0.70)',
-                            borderColor: 'rgba(242, 223, 172, 0.90)',
-                            borderRadius: radius.md,
-                            borderWidth: 1.5,
-                            padding: spacing.sm,
-                            gap: spacing.xs,
-                          }}
-                        >
-                          <View
-                            style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}
-                          >
-                            <View
-                              style={{
-                                width: 20,
-                                height: 20,
-                                borderRadius: 4,
-                                borderWidth: 2,
-                                borderColor: isDone
-                                  ? palette.cherryBloom
-                                  : 'rgba(8, 98, 136, 0.35)',
-                                backgroundColor: isDone ? palette.cherryBloom : 'transparent',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                              }}
-                            >
-                              {isDone ? (
-                                <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '800' }}>
-                                  ✓
-                                </Text>
-                              ) : null}
-                            </View>
-                            <Text
-                              style={{
-                                flex: 1,
-                                color: isDone ? palette.textMuted : palette.textPrimary,
-                                fontWeight: '700',
-                                fontSize: 14,
-                                textDecorationLine: isDone ? 'line-through' : 'none',
-                              }}
-                            >
-                              {task.title}
-                            </Text>
-                            <View style={{ alignItems: 'flex-end' }}>
-                              <Text
-                                style={[
-                                  styles.cardSubText,
-                                  { fontWeight: '700', color: palette.cherryBloom },
-                                ]}
-                              >
-                                {task.completed_minutes ?? 0}/{task.estimated_minutes} min
-                              </Text>
-                              {(task.completed_minutes ?? 0) > task.estimated_minutes && (
-                                <Text style={{ color: '#D97706', fontSize: 10, fontWeight: '800' }}>
-                                  🔥 +{(task.completed_minutes ?? 0) - task.estimated_minutes}m
-                                  overtime
-                                </Text>
-                              )}
-                            </View>
-                          </View>
-
-                          {/* Task proofs container */}
-                          <View style={{ marginTop: 4 }}>
-                            {isSubmitted && taskProofs.length > 0 && (
-                              <View
-                                style={{
-                                  flexDirection: 'row',
-                                  flexWrap: 'wrap',
-                                  gap: 6,
-                                  marginBottom: 6,
-                                }}
-                              >
-                                {taskProofs.map((proof: any) => {
-                                  void loadProofUrl(proof.image_url);
-                                  const signedUrl = proofUrls[proof.image_url];
-                                  return (
-                                    <Pressable
-                                      key={proof.id}
-                                      onPress={() =>
-                                        signedUrl &&
-                                        setViewingProof({ url: signedUrl, caption: task.title })
-                                      }
-                                    >
-                                      {signedUrl ? (
-                                        <Image
-                                          source={{ uri: signedUrl }}
-                                          style={{
-                                            width: 54,
-                                            height: 54,
-                                            borderRadius: 8,
-                                            borderWidth: 1,
-                                            borderColor: 'rgba(242, 223, 172, 0.90)',
-                                          }}
-                                        />
-                                      ) : (
-                                        <View
-                                          style={{
-                                            width: 54,
-                                            height: 54,
-                                            borderRadius: 8,
-                                            backgroundColor: 'rgba(0,0,0,0.05)',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                          }}
-                                        >
-                                          <ActivityIndicator
-                                            size="small"
-                                            color={palette.cherryBloom}
-                                          />
-                                        </View>
-                                      )}
-                                    </Pressable>
-                                  );
-                                })}
-                              </View>
-                            )}
-
-                            {!isSubmitted && taskPickedImages.length > 0 && (
-                              <View
-                                style={{
-                                  flexDirection: 'row',
-                                  flexWrap: 'wrap',
-                                  gap: 6,
-                                  marginBottom: 6,
-                                }}
-                              >
-                                {taskPickedImages.map((img) => (
-                                  <View key={img.uri} style={{ position: 'relative' }}>
-                                    <Image
-                                      source={{ uri: img.uri }}
-                                      style={{ width: 54, height: 54, borderRadius: 8 }}
-                                    />
-                                    <Pressable
-                                      onPress={() => removePickedImage(img)}
-                                      style={{
-                                        position: 'absolute',
-                                        top: -4,
-                                        right: -4,
-                                        backgroundColor: 'rgba(0,0,0,0.7)',
-                                        borderRadius: 10,
-                                        width: 18,
-                                        height: 18,
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                      }}
-                                    >
-                                      <Text
-                                        style={{ color: '#fff', fontSize: 10, fontWeight: 'bold' }}
-                                      >
-                                        ✕
-                                      </Text>
-                                    </Pressable>
-                                  </View>
-                                ))}
-                              </View>
-                            )}
-
-                            <Pressable
-                              onPress={() =>
-                                void (isSubmitted
-                                  ? pickAndUploadProof(task.id)
-                                  : pickLocalProof(task.id))
-                              }
-                              disabled={uploadingTaskId === task.id}
-                              style={{
-                                alignSelf: 'flex-start',
-                                flexDirection: 'row',
-                                alignItems: 'center',
-                                gap: 4,
-                                backgroundColor: 'rgba(8, 98, 136, 0.10)',
-                                borderColor: 'rgba(8, 98, 136, 0.25)',
-                                borderWidth: 1,
-                                borderRadius: radius.pill,
-                                paddingHorizontal: 10,
-                                paddingVertical: 4,
-                              }}
-                            >
-                              {uploadingTaskId === task.id ? (
-                                <ActivityIndicator size="small" color={palette.cherryBloom} />
-                              ) : (
-                                <>
-                                  <Text style={{ fontSize: 12 }}>📷</Text>
-                                  <Text
-                                    style={{
-                                      color: palette.cherryBloom,
-                                      fontSize: 12,
-                                      fontWeight: '700',
-                                    }}
-                                  >
-                                    {isSubmitted
-                                      ? '+ Add Task Proof'
-                                      : taskPickedImages.length > 0
-                                        ? '+ Add More'
-                                        : 'Attach Proof'}
-                                  </Text>
-                                </>
-                              )}
-                            </Pressable>
-                          </View>
-                        </View>
-                      );
-                    })}
-                  </View>
-                </View>
-              </View>
-
-              {/* Remark */}
-              {!isSubmitted && (
-                <View style={[glassCardStyle, styles.pinkGlassCard]}>
-                  <View style={{ gap: spacing.sm }}>
-                    <Text style={styles.sectionTitleText}>Notes & Reflection</Text>
-                    <TextInput
-                      style={{
-                        backgroundColor: 'rgba(255, 246, 220, 0.85)',
-                        borderColor: 'rgba(242, 223, 172, 0.90)',
-                        borderRadius: radius.input,
-                        borderWidth: 1.5,
-                        color: palette.textPrimary,
-                        paddingHorizontal: spacing.md,
-                        paddingVertical: spacing.sm,
-                        fontSize: 14,
-                        minHeight: 60,
-                      }}
-                      value={remark}
-                      onChangeText={setRemark}
-                      placeholder="Optional notes or reflection for your partner..."
-                      placeholderTextColor={palette.textMuted}
-                      multiline
-                    />
-                  </View>
-                </View>
-              )}
-
-              {/* Submit / Done Action */}
-              {isSubmitted ? (
-                <View style={[glassCardStyle, styles.pinkGlassCard]}>
-                  <View style={{ gap: spacing.sm, alignItems: 'center' }}>
-                    <Text style={{ fontSize: 32 }}>✅</Text>
-                    <Text style={styles.sectionTitleText}>Day submitted!</Text>
-                    <Text style={styles.cardSubText}>
-                      {`${partnerName} has been notified. You can still upload extra proof images above.`}
-                    </Text>
-                    <Button onPress={() => router.back()}>Back to Accountability</Button>
-                  </View>
-                </View>
-              ) : (
-                <View style={[glassCardStyle, styles.pinkGlassCard]}>
-                  <View style={{ gap: spacing.sm }}>
-                    {pickedImages.length === 0 ? (
-                      <View
-                        style={{
-                          backgroundColor: 'rgba(8, 98, 136, 0.10)',
-                          borderColor: 'rgba(8, 98, 136, 0.30)',
-                          borderRadius: radius.md,
-                          borderWidth: 1,
-                          padding: spacing.sm,
-                        }}
-                      >
-                        <Text
-                          style={{
-                            color: palette.cherryBloom,
-                            fontSize: 13,
-                            fontWeight: '700',
-                            textAlign: 'center',
-                          }}
-                        >
-                          📸 Add at least 1 proof image above before submitting
-                        </Text>
-                        <Text style={[styles.cardSubText, { textAlign: 'center', marginTop: 4 }]}>
-                          Attach proof to individual tasks or add general proof images to show your
-                          work.
+                  <Pressable onPress={() => void handleSelectPhoto()} style={styles.dropzone}>
+                    {pickedImage ? (
+                      <View style={{ alignItems: 'center', gap: 10 }}>
+                        <Image source={{ uri: pickedImage.uri }} style={styles.previewImg} />
+                        <Text style={styles.previewFilename} numberOfLines={1}>
+                          {`${pickedImage.fileName} (Tap to change photo)`}
                         </Text>
                       </View>
                     ) : (
-                      <View
-                        style={{
-                          backgroundColor: 'rgba(8, 98, 136, 0.10)',
-                          borderRadius: radius.md,
-                          padding: spacing.sm,
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: spacing.xs,
-                        }}
-                      >
-                        <Text style={{ fontSize: 16 }}>✅</Text>
-                        <Text
-                          style={{ color: palette.cherryBloom, fontSize: 13, fontWeight: '700' }}
-                        >
-                          {pickedImages.length} proof{pickedImages.length > 1 ? 's' : ''} attached —
-                          ready to submit!
+                      <View style={{ alignItems: 'center', gap: 8, paddingVertical: 14 }}>
+                        <View style={styles.uploadMedallion}>
+                          <Upload size={20} color="#086288" strokeWidth={2.2} />
+                        </View>
+                        <Text style={styles.dropzoneTitle}>
+                          Tap to upload handwritten notes, screen, or workbook
                         </Text>
+                        <Text style={styles.dropzoneSub}>Supports JPG, PNG, WEBP</Text>
                       </View>
                     )}
-                    <Pressable
-                      accessibilityRole="button"
-                      disabled={isSending || currentTasks.length === 0}
-                      onPress={() => {
-                        if (pickedImages.length === 0) {
-                          Alert.alert(
-                            'Proof required',
-                            'Please attach at least 1 proof image above before submitting.',
-                          );
-                          return;
-                        }
-                        void handleSend();
-                      }}
-                      style={({ pressed }) => ({
-                        opacity: isSending || currentTasks.length === 0 ? 0.55 : pressed ? 0.88 : 1,
-                        transform: [{ scale: pressed ? 0.97 : 1 }],
-                        width: '100%',
-                        marginTop: spacing.xs,
-                      })}
-                    >
-                      <View
-                        style={{
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: 8,
-                          width: '100%',
-                          backgroundColor: '#086288',
-                          borderRadius: 20,
-                          borderWidth: 1,
-                          borderColor: 'rgba(255, 255, 255, 0.30)',
-                          paddingVertical: 14,
-                          paddingHorizontal: 16,
-                        }}
-                      >
-                        <Send size={18} color="#FFFFFF" strokeWidth={2.4} />
-                        <Text
-                          style={{
-                            color: '#FFFFFF',
-                            fontWeight: '800',
-                            fontSize: 16,
-                            letterSpacing: 0.2,
-                          }}
-                        >
-                          {isSending
-                            ? 'Sending…'
-                            : `Send to ${partnerName} (${pickedImages.length} proof${pickedImages.length !== 1 ? 's' : ''})`}
-                        </Text>
-                      </View>
-                    </Pressable>
-                  </View>
+                  </Pressable>
                 </View>
-              )}
-            </>
+
+                {/* Link Proof to Specific Task (Optional) */}
+                {tasks.length > 0 ? (
+                  <View style={{ gap: 8 }}>
+                    <Text style={styles.microLabel}>
+                      LINK PROOF TO SPECIFIC TASK (OPTIONAL)
+                    </Text>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                      <Pressable
+                        onPress={() => setSelectedTaskId('')}
+                        style={[
+                          styles.taskLinkChip,
+                          selectedTaskId === '' && styles.taskLinkChipActive,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.taskLinkChipText,
+                            selectedTaskId === '' && styles.taskLinkChipTextActive,
+                          ]}
+                        >
+                          General Proof for Entire Day
+                        </Text>
+                      </Pressable>
+
+                      {tasks.map((t) => {
+                        const active = selectedTaskId === t.id;
+                        return (
+                          <Pressable
+                            key={t.id}
+                            onPress={() => setSelectedTaskId(t.id)}
+                            style={[styles.taskLinkChip, active && styles.taskLinkChipActive]}
+                          >
+                            <Text
+                              numberOfLines={1}
+                              style={[
+                                styles.taskLinkChipText,
+                                active && styles.taskLinkChipTextActive,
+                              ]}
+                            >
+                              {`${t.title} (${t.status === 'completed' ? 'Done' : 'Pending'})`}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
+                ) : null}
+
+                {/* Daily Reflection or Partner Remark */}
+                <View style={{ gap: 8 }}>
+                  <Text style={styles.microLabel}>
+                    DAILY REFLECTION OR PARTNER REMARK
+                  </Text>
+                  <TextInput
+                    multiline
+                    numberOfLines={4}
+                    textAlignVertical="top"
+                    placeholder="What went well today? What was challenging? Leave a note for your partner..."
+                    placeholderTextColor="#5D8296"
+                    value={remark}
+                    onChangeText={setRemark}
+                    style={styles.remarkTextarea}
+                  />
+                </View>
+
+                {errorMsg ? (
+                  <View style={styles.errorBanner}>
+                    <Text style={styles.errorText}>{errorMsg}</Text>
+                  </View>
+                ) : null}
+
+                <Button
+                  size="lg"
+                  loading={submitting}
+                  icon={<Send size={15} color="#FFEFC4" strokeWidth={2.3} />}
+                  onPress={() => void handleSubmitDay()}
+                >
+                  Submit Proof for Review
+                </Button>
+
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                  <Clock size={12} color="#5D8296" />
+                  <Text style={{ fontSize: 11, fontWeight: '600', color: '#5D8296' }}>
+                    Partner reviews before 11:00 AM daily deadline
+                  </Text>
+                </View>
+              </View>
+            </Card>
           )}
         </View>
       </ScrollView>
 
-      {/* Proof Image Fullscreen Viewer */}
-      {viewingProof ? (
-        <ProofViewerModal
-          visible={!!viewingProof}
-          imageUrl={viewingProof.url}
-          caption={viewingProof.caption}
-          onClose={() => setViewingProof(null)}
-        />
-      ) : null}
+      <ProofViewerModal
+        visible={!!viewingProof}
+        imageUrl={viewingProof?.url ?? null}
+        caption={viewingProof?.caption}
+        onClose={() => setViewingProof(null)}
+      />
     </Screen>
   );
 }
 
-const styles = {
-  pinkGlassCard: {
-    backgroundColor: 'rgba(255, 246, 220, 0.85)',
-    borderColor: 'rgba(242, 223, 172, 0.90)',
+const styles = StyleSheet.create({
+  sectionBar: {
+    width: 3,
+    height: 16,
+    borderRadius: 99,
+    backgroundColor: '#086288',
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#063B54',
+  },
+  microLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.7,
+    color: '#2E5E76',
+    textTransform: 'uppercase',
+  },
+  dropzone: {
+    ...neuWellStyle,
+    borderRadius: 18,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: 'rgba(6, 59, 84, 0.24)',
+    padding: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  uploadMedallion: {
+    ...neuRaisedSmStyle,
+    width: 48,
+    height: 48,
     borderRadius: 24,
-    padding: spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  sectionTitleText: {
-    fontSize: 15,
-    fontWeight: '800' as const,
-    color: palette.danger,
-    letterSpacing: -0.2,
-  },
-  cardSubText: {
-    fontSize: 12,
-    lineHeight: 16,
-    color: palette.textSecondary,
-    fontWeight: '500' as const,
-  },
-  itemTitleText: {
-    fontSize: 14,
-    fontWeight: '700' as const,
-    color: palette.textPrimary,
-    letterSpacing: -0.1,
-  },
-  badgeCountText: {
-    color: palette.danger,
+  dropzoneTitle: {
     fontSize: 13,
-    fontWeight: '800' as const,
+    fontWeight: '800',
+    color: '#063B54',
+    textAlign: 'center',
   },
-};
+  dropzoneSub: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#2E5E76',
+  },
+  previewImg: {
+    width: 192,
+    height: 192,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(6, 59, 84, 0.14)',
+  },
+  previewFilename: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#064B68',
+    maxWidth: 260,
+  },
+  taskLinkChip: {
+    ...neuRaisedSmStyle,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    maxWidth: '100%',
+  },
+  taskLinkChipActive: {
+    backgroundColor: '#086288',
+    borderColor: '#086288',
+  },
+  taskLinkChipText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#063B54',
+  },
+  taskLinkChipTextActive: {
+    color: '#FFEFC4',
+  },
+  remarkTextarea: {
+    ...neuInputStyle,
+    borderRadius: 14,
+    padding: 14,
+    minHeight: 96,
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  errorBanner: {
+    padding: 11,
+    borderRadius: 12,
+    backgroundColor: '#FCE3E0',
+    borderWidth: 1,
+    borderColor: 'rgba(180, 50, 40, 0.25)',
+  },
+  errorText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#B43228',
+    textAlign: 'center',
+  },
+  statusBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  statusBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+  },
+  submittedMetaWell: {
+    ...neuWellStyle,
+    borderRadius: 14,
+    padding: 14,
+    gap: 6,
+  },
+  thumbFrame: {
+    ...neuCardStyle,
+    width: 74,
+    height: 74,
+    borderRadius: 12,
+    padding: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  thumbImg: {
+    width: '100%',
+    height: '100%',
+  },
+});

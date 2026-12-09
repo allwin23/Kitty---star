@@ -16,19 +16,21 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import * as Notifications from 'expo-notifications';
 import {
-  ArrowLeft,
   CheckCircle2,
   CheckSquare,
   Clock,
   Coffee,
+  Flag,
   Flame,
   Maximize2,
+  Minimize2,
   Pause,
   Play,
   RotateCcw,
   Sun,
-  Target,
   Timer,
+  Volume2,
+  VolumeX,
 } from 'lucide-react-native';
 
 import { ErrorBoundary } from '@/components/common';
@@ -49,12 +51,21 @@ import {
   usePomodoroStore,
   useChromeBlockerStore,
   resolvePomodoroTaskId,
+  getTaskPomodoroMinutes,
+  canStartPomodoroSession,
   type PomodoroSessionType,
 } from '@/stores';
 import { focusLockSyncService } from '@/lib/focus-lock-sync';
 import { useGrowthAnimStore } from '@/stores/growth-anim-store';
 import { EventBus } from '@/features/notifications/event-bus';
-import { palette, radius, spacing } from '@/theme';
+import {
+  neuCanvasTrayStyle,
+  neuCardStyle,
+  neuRaisedSmStyle,
+  neuRecessedStyle,
+  neuWellStyle,
+  spacing,
+} from '@/theme';
 
 import { todayIso } from '@/lib/supabase-helpers';
 import { syncTodoWidgetTasks } from '@/lib/widget-bridge';
@@ -106,10 +117,12 @@ const cancelLocalNotification = async (notifId: string | null) => {
   if (!notifId || Platform.OS === 'web') return;
   try {
     await Notifications.cancelScheduledNotificationAsync(notifId);
-  } catch (err) {
+  } catch {
     // Ignored
   }
 };
+
+const BASE_DURATION_OPTIONS = [1, 15, 25, 30, 45, 50, 55, 60];
 
 function PomodoroScreenContent() {
   const router = useRouter();
@@ -123,6 +136,7 @@ function PomodoroScreenContent() {
   const handledLaunchSignatureRef = useRef<string | null>(null);
 
   const [completing, setCompleting] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
   const [today, setToday] = useState(() => todayIso());
   const isFocusedRef = useRef(false);
 
@@ -139,20 +153,9 @@ function PomodoroScreenContent() {
     const interval = setInterval(() => {
       checkMidnightRefresh();
     }, 30000);
-    const totalTodayMinutes = currentTasks.reduce(
-    (sum, t) => sum + (Number(t.completed_minutes) || 0),
-    0,
-  );
-  const ringSize = 216;
-  const ringStroke = 12;
-  const ringRadius = (ringSize - ringStroke) / 2;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringOffset = ringCircumference * (1 - progressPct / 100);
-
-  return () => clearInterval(interval);
+    return () => clearInterval(interval);
   }, [checkMidnightRefresh]);
 
-  // Load today's live plan
   const currentPlanQ = useQuery({
     queryKey: queryKeys.currentPlan(today),
     queryFn: () => getCurrentPlan(today),
@@ -167,17 +170,7 @@ function PomodoroScreenContent() {
       checkMidnightRefresh();
       void refetchCurrentPlan();
       usePomodoroStore.getState().syncBackgroundTime();
-      const totalTodayMinutes = currentTasks.reduce(
-    (sum, t) => sum + (Number(t.completed_minutes) || 0),
-    0,
-  );
-  const ringSize = 216;
-  const ringStroke = 12;
-  const ringRadius = (ringSize - ringStroke) / 2;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringOffset = ringCircumference * (1 - progressPct / 100);
-
-  return () => {
+      return () => {
         isFocusedRef.current = false;
       };
     }, [checkMidnightRefresh, refetchCurrentPlan]),
@@ -199,7 +192,6 @@ function PomodoroScreenContent() {
 
   const currentTasks = (currentPlan?.current_tasks ?? []).slice().sort((a, b) => a.order - b.order);
 
-  // Get store values
   const {
     timerSeconds,
     isRunning,
@@ -232,33 +224,34 @@ function PomodoroScreenContent() {
     strictMode,
   } = useChromeBlockerStore();
 
-  // Active task object
-  const activeTask = currentTasks.find((t) => t.id === selectedTaskId);
+  const activeTask = currentTasks.find((t) => t.id === selectedTaskId && t.status !== 'completed') ?? null;
 
-  // Auto-select first active pending task if none selected, or reset if completed/removed
+  // Auto-select first pending task or clear stale completed task when idle
   useEffect(() => {
     if (currentPlan && currentTasks.length > 0) {
       const activePending = currentTasks.find((t) => t.status !== 'completed');
       if (selectedTaskId) {
         const task = currentTasks.find((t) => t.id === selectedTaskId);
         if (!task || task.status === 'completed') {
-          selectTaskForFocus(activePending ?? null);
+          if (!(isRunning && sessionType === 'focus')) {
+            selectTaskForFocus(activePending ?? null);
+          }
         }
-      } else if (activePending) {
+      } else if (activePending && !isRunning) {
         selectTaskForFocus(activePending);
       }
     } else if (currentPlan && currentTasks.length === 0 && selectedTaskId && !isRunning) {
       selectTaskForFocus(null);
     }
-  }, [currentTasks, selectedTaskId, selectTaskForFocus, currentPlan, isRunning]);
+  }, [currentTasks, selectedTaskId, selectTaskForFocus, currentPlan, isRunning, sessionType]);
 
-  // Keep Android home-screen To-Do widget synced with today's tasks
+  // Sync home-screen widget
   useEffect(() => {
     if (!currentPlan) return;
     void syncTodoWidgetTasks(currentTasks, today);
   }, [currentPlan, currentTasks, today]);
 
-  // Deep-link launch from home-screen To-Do widget: select task, start timer, open Full-Screen immediately
+  // Deep-link launch from home-screen To-Do widget or Tools Adding Widget
   useEffect(() => {
     const wantsAutoStart = params.autoStart === '1' || params.autoStart === 'true';
     const wantsFullScreen = params.fullScreen === '1' || params.fullScreen === 'true';
@@ -328,7 +321,7 @@ function PomodoroScreenContent() {
     router,
   ]);
 
-  // 3-Second delay timer -> automatically open Full-Screen Running View ONLY ONCE per session
+  // Auto-open Ocean Swiss Takeover 3 seconds after starting focus (once per session)
   useEffect(() => {
     let timeout: ReturnType<typeof setTimeout> | null = null;
     if (isRunning && !isPaused && !hasAutoOpened && !isFullScreen) {
@@ -337,55 +330,29 @@ function PomodoroScreenContent() {
         setHasAutoOpened(true);
       }, 3000);
     }
-    const totalTodayMinutes = currentTasks.reduce(
-    (sum, t) => sum + (Number(t.completed_minutes) || 0),
-    0,
-  );
-  const ringSize = 216;
-  const ringStroke = 12;
-  const ringRadius = (ringSize - ringStroke) / 2;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringOffset = ringCircumference * (1 - progressPct / 100);
-
-  return () => {
+    return () => {
       if (timeout) clearTimeout(timeout);
     };
   }, [isRunning, isPaused, hasAutoOpened, isFullScreen, setFullScreen, setHasAutoOpened]);
 
-  // User explicit "Run in Background" handler
-  const handleRunInBackground = () => {
-    setFullScreen(false);
-    setHasAutoOpened(true);
-  };
-
-  // Keep screen active (prevent screen timeout) when in Full-Screen View
+  // Keep screen active when Full-Screen or running
   const keepAwakeActiveRef = useRef(false);
   useEffect(() => {
     if (Platform.OS === 'web') return;
-    if (isFullScreen) {
+    if (isFullScreen || (isRunning && !isPaused)) {
       keepAwakeActiveRef.current = true;
       void activateKeepAwakeAsync('pomodoro-keep-awake-tag').catch(() => {});
     } else if (keepAwakeActiveRef.current) {
       keepAwakeActiveRef.current = false;
       void deactivateKeepAwake('pomodoro-keep-awake-tag').catch(() => {});
     }
-    const totalTodayMinutes = currentTasks.reduce(
-    (sum, t) => sum + (Number(t.completed_minutes) || 0),
-    0,
-  );
-  const ringSize = 216;
-  const ringStroke = 12;
-  const ringRadius = (ringSize - ringStroke) / 2;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringOffset = ringCircumference * (1 - progressPct / 100);
-
-  return () => {
+    return () => {
       if (keepAwakeActiveRef.current) {
         keepAwakeActiveRef.current = false;
         void deactivateKeepAwake('pomodoro-keep-awake-tag').catch(() => {});
       }
     };
-  }, [isFullScreen]);
+  }, [isFullScreen, isRunning, isPaused]);
 
   const showSafeAlert = useCallback((title: string, message: string) => {
     if (Platform.OS === 'web') {
@@ -401,21 +368,18 @@ function PomodoroScreenContent() {
     }
   }, []);
 
-  // Complete pomodoro session mutation
   const completeMutation = useMutation({
     mutationFn: async () => {
       const activeDate = todayIso();
       let targetPlan = currentPlan;
       if (!targetPlan || activeDate !== today) {
-        // Try fetching active plan directly
         targetPlan = (await getCurrentPlan(activeDate)) as typeof currentPlan;
         if (!targetPlan) {
-          // Try auto-creating today's plan if draft exists
           try {
             await plannerService.createDailyPlans(activeDate);
             targetPlan = (await getCurrentPlan(activeDate)) as typeof currentPlan;
-          } catch (e) {
-            // Ignored, will throw fallback error below
+          } catch {
+            // Ignored
           }
         }
       }
@@ -426,14 +390,15 @@ function PomodoroScreenContent() {
       const resolvedTaskId = resolvePomodoroTaskId(sessionType, selectedTaskId, planTasks);
 
       if (sessionType === 'focus' && !resolvedTaskId) {
-        throw new Error('Add at least one task to today\'s plan before logging a focus session.');
+        throw new Error("Add at least one task to today's plan before logging a focus session.");
       }
 
       if (resolvedTaskId && resolvedTaskId !== selectedTaskId) {
         setSelectedTaskId(resolvedTaskId);
       }
 
-      const safeDuration = Number.isFinite(durationMinutes) && durationMinutes >= 1 ? durationMinutes : 25;
+      const safeDuration =
+        Number.isFinite(durationMinutes) && durationMinutes >= 1 ? durationMinutes : 25;
       const safeTimerSecs = Number.isFinite(timerSeconds) && timerSeconds >= 0 ? timerSeconds : 0;
       const elapsedSeconds = safeDuration * 60 - safeTimerSecs;
       const loggedDuration =
@@ -458,7 +423,7 @@ function PomodoroScreenContent() {
         try {
           await focusLockSyncService.completeFocusLockSession();
         } catch (e) {
-          console.error('[Pomodoro] Failed to sync session completion to Supabase:', e);
+          console.error('[Pomodoro] Failed to sync session completion:', e);
         }
       }
 
@@ -520,8 +485,8 @@ function PomodoroScreenContent() {
         if (isAuto) {
           await completeMutation.mutateAsync();
         } else {
-          const title = 'Complete session early?';
-          const msg = 'Do you want to log this pomodoro now with the current active duration?';
+          const title = 'Finish Session Early?';
+          const msg = 'Log this Pomodoro session now with the elapsed focus time?';
           if (Platform.OS === 'web') {
             if (window.confirm(`${title}\n\n${msg}`)) {
               await completeMutation.mutateAsync();
@@ -529,7 +494,7 @@ function PomodoroScreenContent() {
           } else {
             Alert.alert(title, msg, [
               { text: 'Cancel', style: 'cancel' },
-              { text: 'Complete', onPress: () => void completeMutation.mutate() },
+              { text: 'Finish & Log', onPress: () => void completeMutation.mutate() },
             ]);
           }
         }
@@ -543,80 +508,57 @@ function PomodoroScreenContent() {
   const handleCompleteRef = useRef(handleComplete);
   handleCompleteRef.current = handleComplete;
 
-  // Tick timer seconds every second
+  // Live countdown ticker
   useEffect(() => {
     let interval: ReturnType<typeof setInterval> | null = null;
     if (isRunning && !isPaused) {
+      tick();
       interval = setInterval(() => {
         tick();
-      }, 1000);
+      }, 250);
     }
-    const totalTodayMinutes = currentTasks.reduce(
-    (sum, t) => sum + (Number(t.completed_minutes) || 0),
-    0,
-  );
-  const ringSize = 216;
-  const ringStroke = 12;
-  const ringRadius = (ringSize - ringStroke) / 2;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringOffset = ringCircumference * (1 - progressPct / 100);
-
-  return () => {
+    return () => {
       if (interval) clearInterval(interval);
     };
   }, [isRunning, isPaused, tick]);
 
-  // Auto-complete session when timer runs down to 0 — guarded to fire only once
   const completionAttemptedRef = useRef(false);
-
   useEffect(() => {
-    // Reset the guard whenever timer is no longer at 0 or not running
     if (!isRunning || timerSeconds > 0) {
       completionAttemptedRef.current = false;
       return;
     }
-
-    // Timer hit 0 and is running — attempt completion exactly once
     if (isRunning && timerSeconds === 0 && !completionAttemptedRef.current) {
       completionAttemptedRef.current = true;
       const timer = setTimeout(() => {
         void handleCompleteRef.current(true);
       }, 100);
-      const totalTodayMinutes = currentTasks.reduce(
-    (sum, t) => sum + (Number(t.completed_minutes) || 0),
-    0,
-  );
-  const ringSize = 216;
-  const ringStroke = 12;
-  const ringRadius = (ringSize - ringStroke) / 2;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringOffset = ringCircumference * (1 - progressPct / 100);
-
-  return () => clearTimeout(timer);
+      return () => clearTimeout(timer);
     }
   }, [timerSeconds, isRunning]);
 
+  const canStart = canStartPomodoroSession(sessionType, activeTask?.id ?? null);
+
   const handleStart = async () => {
-    if (sessionType === 'focus' && (!selectedTaskId || !activeTask)) {
-      const msg = 'Please select a task from the list below before starting your focus session.';
+    if (!canStart) {
+      const msg = 'Please select a pending task below to set your focus duration first.';
       if (Platform.OS === 'web') {
         window.alert(msg);
       } else {
-        Alert.alert('Select a task', msg);
+        Alert.alert('Select a Task First', msg);
       }
       return;
     }
+
     if (user?.id) {
       EventBus.emit({
         type: 'SessionStarted',
         userId: user.id,
         targetId: `start-${Date.now()}`,
-        data: {
-          taskTitle: activeTask?.title || 'Study Session',
-        },
+        data: { taskTitle: activeTask?.title || 'Study Session' },
       });
     }
-    // Sync focus session to Supabase if enabled
+
     if (sessionType === 'focus' && isChromeSyncEnabled) {
       try {
         await focusLockSyncService.startFocusLockSession(
@@ -626,21 +568,16 @@ function PomodoroScreenContent() {
           customDomains,
         );
       } catch (err: any) {
-        if (Platform.OS === 'web') {
-          window.alert(`Could not sync session to desktop browser: ${err.message}`);
-        } else {
-          Alert.alert(
-            'Focus Sync Failed',
-            `Could not sync session to desktop browser: ${err.message}`,
-          );
-        }
-        return; // Aborts the timer start so no false indication occurs!
+        showSafeAlert(
+          'Focus Sync Failed',
+          `Could not sync session to desktop browser: ${err.message}`,
+        );
+        return;
       }
     }
 
     startTimer();
 
-    // Schedule local device notification for session completion
     const notifId = await scheduleLocalFinishNotification(
       activeTask?.title || 'Study Session',
       sessionType,
@@ -668,19 +605,14 @@ function PomodoroScreenContent() {
   };
 
   const handleReset = async () => {
-    if (sessionType === 'focus' && isChromeSyncEnabled && strictMode) {
-      const msg =
-        'Strict Mode is active: You cannot cancel or discard this focus session until the timer expires.';
-      if (Platform.OS === 'web') {
-        window.alert(msg);
-      } else {
-        Alert.alert('Strict Mode Active', msg);
-      }
+    if (sessionType === 'focus' && isChromeSyncEnabled && strictMode && isRunning) {
+      showSafeAlert(
+        'Strict Mode Active',
+        'Strict Mode is active: you cannot cancel this focus session until the timer finishes.',
+      );
       return;
     }
 
-    const title = 'Reset timer?';
-    const msg = 'Are you sure you want to discard this timer session?';
     const performReset = async () => {
       if (scheduledNotifId) {
         await cancelLocalNotification(scheduledNotifId);
@@ -689,43 +621,42 @@ function PomodoroScreenContent() {
         try {
           await focusLockSyncService.cancelFocusLockSession();
         } catch (e) {
-          console.error('[Pomodoro] Failed to cancel focus session in Supabase:', e);
+          console.error('[Pomodoro] Failed to cancel focus lock sync:', e);
         }
       }
       resetTimer();
     };
 
+    if (!isRunning) {
+      void performReset();
+      return;
+    }
+
     if (Platform.OS === 'web') {
-      if (window.confirm(`${title}\n\n${msg}`)) {
+      if (window.confirm('Discard the active Pomodoro timer session?')) {
         void performReset();
       }
     } else {
-      Alert.alert(title, msg, [
+      Alert.alert('Reset Timer?', 'Discard the active Pomodoro timer session?', [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Discard', style: 'destructive', onPress: () => void performReset() },
       ]);
     }
   };
 
-  // Format seconds to MM:SS or HH:MM:SS
   const formatTime = (seconds: number) => {
     const safeSeconds = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
     const hrs = Math.floor(safeSeconds / 3600);
     const mins = Math.floor((safeSeconds % 3600) / 60);
     const secs = safeSeconds % 60;
-
     const pad = (n: number) => String(n).padStart(2, '0');
-    if (hrs > 0) {
-      return `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
-    }
-    return `${pad(mins)}:${pad(secs)}`;
+    return hrs > 0 ? `${pad(hrs)}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
   };
 
-  // Loading and error states
   if (currentPlanQ.isLoading) {
     return (
       <Screen centered>
-        <Loading />
+        <Loading message="Loading today's study plan..." />
       </Screen>
     );
   }
@@ -743,22 +674,22 @@ function PomodoroScreenContent() {
 
   if (!currentPlan) {
     return (
-      <Screen centered>
-        <View
-          style={{
-            gap: spacing[16],
-            alignItems: 'center',
-            width: '100%',
-            paddingHorizontal: spacing[24],
-          }}
-        >
-          <EmptyState
-            title="No active plan started"
-            description="You must start today's plan on the Plan tab before you can use the Pomodoro timer."
+      <Screen>
+        <View style={{ gap: spacing[16], paddingBottom: 120 }}>
+          <HeaderTitleCard
+            title="Pomodoro Focus Engine"
+            subtitle="Select a task from today's plan to focus."
           />
-          <Button variant="white" size="lg" onPress={() => router.push('/(app)/accountability')}>
-            Go to Plan tab
-          </Button>
+          <EmptyState
+            icon={<Timer size={28} color="#086288" />}
+            title="No active plan started"
+            description="Start today's plan on the Plan tab before using the Pomodoro timer."
+            action={
+              <Button variant="primary" size="lg" onPress={() => router.push('/(app)/accountability')}>
+                Go to Plan Tab
+              </Button>
+            }
+          />
         </View>
       </Screen>
     );
@@ -766,22 +697,22 @@ function PomodoroScreenContent() {
 
   if (currentTasks.length === 0) {
     return (
-      <Screen centered>
-        <View
-          style={{
-            gap: spacing[16],
-            alignItems: 'center',
-            width: '100%',
-            paddingHorizontal: spacing[24],
-          }}
-        >
-          <EmptyState
-            title="No tasks in plan"
-            description="Add some tasks on the Plan tab first so you have something to focus on."
+      <Screen>
+        <View style={{ gap: spacing[16], paddingBottom: 120 }}>
+          <HeaderTitleCard
+            title="Pomodoro Focus Engine"
+            subtitle="Select a task from today's plan to focus."
           />
-          <Button variant="white" size="lg" onPress={() => router.push('/(app)/accountability')}>
-            Go to Plan tab
-          </Button>
+          <EmptyState
+            icon={<CheckSquare size={28} color="#086288" />}
+            title="No tasks in today's plan"
+            description="Add tasks on the Plan tab first so you have a task to select for your focus session."
+            action={
+              <Button variant="primary" size="lg" onPress={() => router.push('/(app)/accountability')}>
+                Go to Plan Tab
+              </Button>
+            }
+          />
         </View>
       </Screen>
     );
@@ -791,169 +722,164 @@ function PomodoroScreenContent() {
   const safeTimerSecs = Math.max(0, Number(timerSeconds) || 0);
   const progressPct = isNaN(totalDurationSecs)
     ? 0
-    : Math.min(
-        100,
-        Math.max(0, Math.round(((totalDurationSecs - safeTimerSecs) / totalDurationSecs) * 100)),
-      );
+    : Math.min(100, Math.max(0, Math.round(((totalDurationSecs - safeTimerSecs) / totalDurationSecs) * 100)));
 
   const totalTodayMinutes = currentTasks.reduce(
-    (sum, t) => sum + (Number(t.completed_minutes) || 0),
+    (sum, t) => sum + Math.max(0, Number(t.completed_minutes) || 0),
     0,
   );
-  const ringSize = 216;
+  const taskDecidedMins = activeTask ? getTaskPomodoroMinutes(activeTask) : null;
+  const durationOptions = Array.from(
+    new Set(
+      taskDecidedMins && !BASE_DURATION_OPTIONS.includes(taskDecidedMins)
+        ? [taskDecidedMins, ...BASE_DURATION_OPTIONS]
+        : BASE_DURATION_OPTIONS,
+    ),
+  ).sort((a, b) => a - b);
+
+  const ringSize = 236;
   const ringStroke = 12;
   const ringRadius = (ringSize - ringStroke) / 2;
   const ringCircumference = 2 * Math.PI * ringRadius;
   const ringOffset = ringCircumference * (1 - progressPct / 100);
+
+  const sessionIndexLabel =
+    sessionType === 'focus'
+      ? '01 // FOCUS BLOCK'
+      : sessionType === 'short_break'
+        ? '02 // SHORT BREAK'
+        : '03 // LONG BREAK';
+  const statusText = !isRunning
+    ? 'STANDBY'
+    : isPaused
+      ? 'PAUSED'
+      : sessionType === 'focus'
+        ? 'LIVE FOCUS'
+        : 'REST ACTIVE';
+  const swissDotColor =
+    !isRunning || isPaused ? '#9CC3D9' : sessionType === 'focus' ? '#F97316' : '#34D399';
 
   return (
     <Screen>
       <ScrollView showsVerticalScrollIndicator={false}>
-        <View style={{ gap: spacing[24], paddingBottom: 120 }}>
-          {/* Header & Mode Tabs */}
-          <View style={{ gap: spacing[16] }}>
+        <View style={{ gap: spacing[16], paddingBottom: 140 }}>
+          {/* Header + Fullscreen Minimalist Takeover Toggle */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
             <HeaderTitleCard
-              title="Study Timer"
-              subtitle="Stay focused and track your study sessions"
+              style={{ flex: 1, minWidth: 0 }}
+              title="Pomodoro Focus Engine"
+              subtitle="Select a task to decide duration, then lock in."
             />
-
-            {/* Background running mini banner */}
-            {isRunning && !isFullScreen && (
-              <Pressable onPress={() => setFullScreen(true)} style={styles.runningBanner}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-                  <View style={styles.livePulseDot} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 13 }}>
-                      Timer Running in Background ({formatTime(timerSeconds)})
-                    </Text>
-                    <Text
-                      style={{
-                        color: 'rgba(255, 255, 255, 0.75)',
-                        fontSize: 11,
-                        fontWeight: '600',
-                      }}
-                    >
-                      Tap to open full-screen mode & keep screen active
-                    </Text>
-                  </View>
-                </View>
-                <Maximize2 size={16} color="#FFFFFF" strokeWidth={2.4} />
-              </Pressable>
-            )}
-
-            <View style={styles.tabsContainer}>
-              {(['focus', 'short_break', 'long_break'] as PomodoroSessionType[]).map((type) => {
-                const isActive = sessionType === type;
-                const IconComponent =
-                  type === 'focus' ? Timer : type === 'short_break' ? Coffee : Sun;
-
-                const labelText =
-                  type === 'focus'
-                    ? 'Focus'
-                    : type === 'short_break'
-                      ? 'Short Break'
-                      : 'Long Break';
-
-                const totalTodayMinutes = currentTasks.reduce(
-    (sum, t) => sum + (Number(t.completed_minutes) || 0),
-    0,
-  );
-  const ringSize = 216;
-  const ringStroke = 12;
-  const ringRadius = (ringSize - ringStroke) / 2;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringOffset = ringCircumference * (1 - progressPct / 100);
-
-  return (
-                  <Pressable
-                    key={type}
-                    disabled={isRunning}
-                    onPress={() => setSessionType(type, activeTask)}
-                    style={[
-                      styles.tabButton,
-                      isActive && styles.activeTabButton,
-                      isRunning && { opacity: 0.5 },
-                    ]}
-                  >
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                      <IconComponent
-                        size={15}
-                        color={isActive ? palette.danger : palette.textSecondary}
-                        strokeWidth={2.2}
-                      />
-                      <Text
-                        style={{
-                          fontSize: 13,
-                          fontWeight: '800',
-                          color: isActive ? palette.danger : palette.textSecondary,
-                        }}
-                      >
-                        {labelText}
-                      </Text>
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <Pressable
+              onPress={() => {
+                setHasAutoOpened(true);
+                setFullScreen(true);
+              }}
+              accessibilityLabel="Fullscreen Minimalist Ocean Mode"
+              style={styles.expandHeaderBtn}
+            >
+              <Maximize2 size={18} color="#063B54" strokeWidth={2.2} />
+            </Pressable>
           </View>
 
-          {/* Timer Display Card */}
-          <Card>
-            <View style={{ alignItems: 'center', gap: spacing[16], paddingVertical: spacing[12] }}>
-              <View
-                style={{
-                  width: '100%',
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 8,
-                }}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
-                  <Target size={15} color={palette.danger} strokeWidth={2.4} />
-                  <Text
-                    numberOfLines={1}
-                    style={{
-                      color: palette.textSecondary,
-                      fontSize: 13,
-                      fontWeight: '700',
-                      flex: 1,
-                    }}
-                  >
-                    {sessionType === 'focus'
-                      ? activeTask
-                        ? activeTask.title
-                        : 'Select a task below'
-                      : sessionType === 'short_break'
-                        ? 'Short Break'
-                        : 'Long Break'}
-                  </Text>
-                </View>
+          {/* Background Running Banner */}
+          {isRunning && !isFullScreen ? (
+            <Pressable onPress={() => setFullScreen(true)} style={styles.runningBanner}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
                 <View
-                  style={{
-                    backgroundColor: '#FFEFC4',
-                    borderRadius: 999,
-                    paddingHorizontal: 10,
-                    paddingVertical: 4,
-                    borderWidth: 1,
-                    borderColor: 'rgba(6, 59, 84, 0.12)',
-                  }}
-                >
-                  <Text style={{ fontSize: 11, fontWeight: '800', color: '#086288' }}>
-                    {formatHoursLabel(totalTodayMinutes)} focused
+                  style={[
+                    styles.livePulseDot,
+                    { backgroundColor: isPaused ? '#F59E0B' : '#34D399' },
+                  ]}
+                />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: '#FFEFC4', fontWeight: '800', fontSize: 13 }} numberOfLines={1}>
+                    {`Timer Running (${formatTime(timerSeconds)})${activeTask ? ` • ${activeTask.title}` : ''}`}
+                  </Text>
+                  <Text style={{ color: '#FFB98A', fontSize: 11, fontWeight: '600' }}>
+                    Tap to open Ocean Minimalist Takeover
                   </Text>
                 </View>
               </View>
+              <Maximize2 size={16} color="#FFEFC4" strokeWidth={2.3} />
+            </Pressable>
+          ) : null}
 
-              {/* Circular SVG Progress Ring + Huge Timer */}
-              <View
-                style={{
-                  width: ringSize,
-                  height: ringSize,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
+          {/* Main Focus Stage Card */}
+          <Card>
+            <View style={{ alignItems: 'center', gap: 18 }}>
+              {/* Mode Selector Tabs (Recessed Warm Well) */}
+              <View style={styles.modeTray}>
+                {(
+                  [
+                    { type: 'focus', label: 'Focus', Icon: Timer },
+                    { type: 'short_break', label: 'Short (5m)', Icon: Coffee },
+                    { type: 'long_break', label: 'Long (15m)', Icon: Sun },
+                  ] as const
+                ).map(({ type, label, Icon }) => {
+                  const active = sessionType === type;
+                  return (
+                    <Pressable
+                      key={type}
+                      disabled={isRunning}
+                      onPress={() => setSessionType(type, activeTask)}
+                      style={[
+                        styles.modePill,
+                        active && styles.modePillActive,
+                        isRunning && { opacity: 0.5 },
+                      ]}
+                    >
+                      <Icon
+                        size={14}
+                        color={active ? '#064B68' : '#2E5E76'}
+                        strokeWidth={2.3}
+                      />
+                      <Text style={[styles.modeText, active && styles.modeTextActive]}>
+                        {label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              {/* Selected Task Status Capsule */}
+              <View style={{ width: '100%', alignItems: 'center' }}>
+                {sessionType === 'focus' ? (
+                  activeTask ? (
+                    <View style={styles.selectedTaskBanner}>
+                      <CheckSquare size={15} color="#086288" strokeWidth={2.3} />
+                      <Text style={styles.selectedTaskLabel} numberOfLines={1}>
+                        {`Focusing: "${activeTask.title}"`}
+                      </Text>
+                      <View style={styles.taskMinsPill}>
+                        <Text style={styles.taskMinsText}>{`${durationMinutes}m`}</Text>
+                      </View>
+                      {!isRunning ? (
+                        <Pressable onPress={() => selectTaskForFocus(null)}>
+                          <Text style={{ color: '#5D8296', fontWeight: '800', fontSize: 13 }}>✕</Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  ) : (
+                    <View style={styles.selectPromptBanner}>
+                      <Clock size={14} color="#9F5B0D" strokeWidth={2.3} />
+                      <Text style={styles.selectPromptText}>
+                        Select a pending task below to unlock Start
+                      </Text>
+                    </View>
+                  )
+                ) : (
+                  <View style={styles.selectedTaskBanner}>
+                    <Coffee size={15} color="#187958" strokeWidth={2.3} />
+                    <Text style={[styles.selectedTaskLabel, { color: '#187958' }]}>
+                      Take a breather before your next focus block
+                    </Text>
+                  </View>
+                )}
+              </View>
+
+              {/* Circular SVG Timer Ring */}
+              <View style={{ width: ringSize, height: ringSize, alignItems: 'center', justifyContent: 'center' }}>
                 <Svg
                   width={ringSize}
                   height={ringSize}
@@ -971,7 +897,7 @@ function PomodoroScreenContent() {
                     cx={ringSize / 2}
                     cy={ringSize / 2}
                     r={ringRadius}
-                    stroke={isRunning && !isPaused ? '#086288' : '#4D8DBA'}
+                    stroke={sessionType === 'focus' ? '#086288' : '#187958'}
                     strokeWidth={ringStroke}
                     strokeDasharray={`${ringCircumference} ${ringCircumference}`}
                     strokeDashoffset={ringOffset}
@@ -979,17 +905,18 @@ function PomodoroScreenContent() {
                     fill="none"
                   />
                 </Svg>
-                <View style={{ alignItems: 'center', paddingHorizontal: 16 }}>
+
+                <View style={{ alignItems: 'center', paddingHorizontal: 14 }}>
                   <Text
                     numberOfLines={1}
                     adjustsFontSizeToFit
                     style={{
                       fontSize: 44,
                       fontWeight: '800',
-                      color: isRunning && !isPaused ? '#086288' : palette.textPrimary,
-                      fontFamily: Platform.OS === 'web' ? "'Martian Mono', monospace" : 'monospace',
+                      color: '#063B54',
+                      fontFamily: Platform.OS === 'web' ? 'monospace' : 'monospace',
+                      fontVariant: ['tabular-nums'],
                       letterSpacing: -1,
-                      textAlign: 'center',
                     }}
                   >
                     {formatTime(timerSeconds)}
@@ -999,536 +926,482 @@ function PomodoroScreenContent() {
                       marginTop: 4,
                       fontSize: 11,
                       fontWeight: '800',
-                      color: '#2E5E76',
-                      letterSpacing: 0.6,
+                      letterSpacing: 1.4,
+                      color: sessionType === 'focus' ? '#064B68' : '#187958',
+                      textTransform: 'uppercase',
                     }}
                   >
-                    {durationMinutes}M GOAL • {progressPct}%
+                    {isPaused
+                      ? 'Timer Paused'
+                      : sessionType === 'focus'
+                        ? 'Deep Focus'
+                        : sessionType === 'short_break'
+                          ? 'Short Break'
+                          : 'Long Break'}
                   </Text>
                 </View>
               </View>
-              {isRunning && sessionType === 'focus' && strictMode && (
-                <Text
-                  style={{
-                    color: palette.danger,
-                    fontSize: 12,
-                    fontWeight: '700',
-                    textAlign: 'center',
-                    marginTop: 4,
-                  }}
-                >
-                  🔒 Strict Blocker Mode Active
-                </Text>
+
+              {/* Primary Controls (Aligned Single Row + Optional Finish Early Dock) */}
+              <View style={{ width: '100%', alignItems: 'center', gap: 10 }}>
+                <View style={styles.primaryControlsRow}>
+                  <Pressable onPress={() => void handleReset()} style={styles.circleCtrlBtn}>
+                    <RotateCcw size={17} color="#063B54" strokeWidth={2.2} />
+                  </Pressable>
+
+                  {!isRunning ? (
+                    <Button
+                      variant="primary"
+                      size="md"
+                      disabled={!canStart}
+                      onPress={() => void handleStart()}
+                      style={{ flexShrink: 1 }}
+                      icon={<Play size={15} color="#FFEFC4" fill="#FFEFC4" />}
+                    >
+                      {sessionType === 'focus'
+                        ? canStart
+                          ? 'Start Focusing'
+                          : 'Select Task First'
+                        : 'Start Break'}
+                    </Button>
+                  ) : isPaused ? (
+                    <Button
+                      variant="primary"
+                      size="md"
+                      onPress={() => void handleResume()}
+                      icon={<Play size={15} color="#FFEFC4" fill="#FFEFC4" />}
+                    >
+                      Resume
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="primary"
+                      size="md"
+                      onPress={() => void handlePause()}
+                      icon={<Pause size={15} color="#FFEFC4" fill="#FFEFC4" />}
+                    >
+                      Pause
+                    </Button>
+                  )}
+
+                  <Pressable onPress={() => setSoundEnabled((v) => !v)} style={styles.circleCtrlBtn}>
+                    {soundEnabled ? (
+                      <Volume2 size={17} color="#4D8DBA" strokeWidth={2.2} />
+                    ) : (
+                      <VolumeX size={17} color="#5D8296" strokeWidth={2.2} />
+                    )}
+                  </Pressable>
+                </View>
+
+                {isRunning ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={completing}
+                    onPress={() => void handleComplete(false)}
+                    style={{ borderRadius: 999 }}
+                    icon={<Flag size={13} color="#063B54" />}
+                  >
+                    Finish Early
+                  </Button>
+                ) : null}
+              </View>
+
+              {/* Session Duration Selector */}
+              <View style={styles.durationSection}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Clock size={14} color="#086288" strokeWidth={2.3} />
+                    <Text style={styles.microLabel}>SESSION DURATION</Text>
+                  </View>
+                  {sessionType === 'focus' && activeTask ? (
+                    <Text style={{ fontSize: 11, fontWeight: '700', color: '#064B68' }}>
+                      {`Auto-set: ${taskDecidedMins}m`}
+                    </Text>
+                  ) : null}
+                </View>
+
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {durationOptions.map((mins) => {
+                    const isSel = durationMinutes === mins;
+                    return (
+                      <Pressable
+                        key={mins}
+                        disabled={isRunning}
+                        onPress={() => setDurationMinutes(mins)}
+                        style={[
+                          styles.durationChip,
+                          isSel && styles.durationChipActive,
+                          isRunning && { opacity: 0.5 },
+                        ]}
+                      >
+                        <Text style={[styles.durationChipText, isSel && styles.durationChipTextActive]}>
+                          {`${mins}m`}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+
+              {/* Footer Hours Summary */}
+              <View style={styles.stageFooter}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Clock size={14} color="#086288" strokeWidth={2.2} />
+                  <Text style={{ fontSize: 12, fontWeight: '600', color: '#2E5E76' }}>
+                    Hours Focused Today:{' '}
+                    <Text style={{ fontWeight: '800', color: '#063B54' }}>
+                      {formatHoursLabel(totalTodayMinutes)}
+                    </Text>
+                  </Text>
+                </View>
+              </View>
+            </View>
+          </Card>
+
+          {/* Today's Focus Tasks Section Card */}
+          <Card>
+            <View style={{ gap: 14 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, flex: 1 }}>
+                  <View style={styles.sectionBar} />
+                  <View style={{ flex: 1 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <CheckSquare size={16} color="#086288" strokeWidth={2.3} />
+                      <Text style={styles.cardHeading}>Today&apos;s Focus Tasks</Text>
+                    </View>
+                    <Text style={{ fontSize: 12, color: '#2E5E76', marginTop: 2 }}>
+                      Select a task to set duration and unlock Start.
+                    </Text>
+                  </View>
+                </View>
+
+                <Pressable onPress={() => router.push('/(app)/accountability')}>
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: '#064B68' }}>
+                    Edit Plan →
+                  </Text>
+                </Pressable>
+              </View>
+
+              {currentPlan.status === 'submitted' ? (
+                <EmptyState
+                  title="Day Submitted"
+                  description="You have already submitted today's plan to your partner for verification."
+                />
+              ) : (
+                <View style={{ gap: 10 }}>
+                  {currentTasks.map((task) => {
+                    const isCompleted = task.status === 'completed';
+                    const isSelected = activeTask?.id === task.id;
+                    const estMins = Math.max(1, Number(task.estimated_minutes) || 25);
+                    const compMins = Math.max(0, Number(task.completed_minutes) || 0);
+                    const remainingMins = Math.max(0, estMins - compMins);
+                    const overtimeMins = compMins > estMins ? compMins - estMins : 0;
+                    const taskProgressPct = isNaN(compMins / estMins)
+                      ? 0
+                      : Math.min(100, Math.max(0, Math.round((compMins / estMins) * 100)));
+                    const decidedMins = getTaskPomodoroMinutes(task);
+
+                    let stateLabel = 'Not Started';
+                    let badgeBg = '#FFEFC4';
+                    let badgeText = '#2E5E76';
+                    if (isCompleted) {
+                      stateLabel = 'Completed';
+                      badgeBg = '#DAF3E9';
+                      badgeText = '#187958';
+                    } else if (overtimeMins > 0) {
+                      stateLabel = `Overtime (+${overtimeMins}m)`;
+                      badgeBg = '#FDECD4';
+                      badgeText = '#9F5B0D';
+                    } else if (compMins > 0) {
+                      stateLabel = 'In Progress';
+                      badgeBg = '#FFE4CE';
+                      badgeText = '#B84208';
+                    }
+
+                    const disabled = isCompleted || (isRunning && sessionType === 'focus');
+
+                    return (
+                      <Pressable
+                        key={task.id}
+                        disabled={disabled}
+                        onPress={() => selectTaskForFocus(isSelected ? null : task)}
+                        style={[
+                          styles.taskRow,
+                          isSelected ? styles.taskRowSelected : styles.taskRowIdle,
+                          isCompleted && { opacity: 0.65 },
+                        ]}
+                      >
+                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
+                            <View
+                              style={[
+                                styles.radioDot,
+                                isSelected
+                                  ? { borderColor: '#086288', backgroundColor: '#086288' }
+                                  : isCompleted
+                                    ? { borderColor: '#187958', backgroundColor: '#187958' }
+                                    : { borderColor: '#4D8DBA' },
+                              ]}
+                            >
+                              {isSelected || isCompleted ? (
+                                <Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '800' }}>✓</Text>
+                              ) : null}
+                            </View>
+                            <Text
+                              numberOfLines={1}
+                              style={[
+                                styles.taskTitle,
+                                isCompleted && { textDecorationLine: 'line-through', color: '#2E5E76' },
+                              ]}
+                            >
+                              {task.title}
+                            </Text>
+                          </View>
+
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                            {isSelected ? (
+                              <View style={styles.selectedPill}>
+                                <Text style={styles.selectedPillText}>{`${decidedMins}m`}</Text>
+                              </View>
+                            ) : null}
+                            <View style={[styles.stateBadge, { backgroundColor: badgeBg }]}>
+                              <Text style={[styles.stateBadgeText, { color: badgeText }]}>
+                                {stateLabel}
+                              </Text>
+                            </View>
+                          </View>
+                        </View>
+
+                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                            <Timer size={12} color="#086288" strokeWidth={2.2} />
+                            <Text style={{ fontSize: 11, fontWeight: '700', color: '#2E5E76' }}>
+                              {formatHoursRatio(compMins, estMins)}
+                            </Text>
+                          </View>
+                          {overtimeMins > 0 ? (
+                            <Text style={{ fontSize: 11, fontWeight: '800', color: '#9F5B0D' }}>
+                              {`+${formatHoursLabel(overtimeMins)} Overtime`}
+                            </Text>
+                          ) : !isCompleted && remainingMins > 0 ? (
+                            <Text style={{ fontSize: 11, fontWeight: '600', color: '#2E5E76' }}>
+                              {`${formatHoursLabel(remainingMins)} left`}
+                            </Text>
+                          ) : (
+                            <Text style={{ fontSize: 11, fontWeight: '800', color: '#187958' }}>
+                              Goal Met
+                            </Text>
+                          )}
+                        </View>
+
+                        <View style={styles.taskProgressTrack}>
+                          <View
+                            style={{
+                              width: `${taskProgressPct}%`,
+                              height: '100%',
+                              borderRadius: 99,
+                              backgroundColor: isCompleted
+                                ? '#187958'
+                                : overtimeMins > 0
+                                  ? '#9F5B0D'
+                                  : '#086288',
+                            }}
+                          />
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </View>
               )}
             </View>
           </Card>
-
-          {/* Session Controls (Moved outside of the Card!) */}
-          <View
-            style={{
-              flexDirection: 'row',
-              gap: spacing[12],
-              justifyContent: 'center',
-              marginTop: spacing[16],
-              marginBottom: spacing[8],
-            }}
-          >
-            {!isRunning ? (
-              <Pressable
-                disabled={sessionType === 'focus' && !selectedTaskId}
-                onPress={handleStart}
-                style={({ pressed }) => ({
-                  alignSelf: 'center',
-                  opacity: sessionType === 'focus' && !selectedTaskId ? 0.5 : pressed ? 0.88 : 1,
-                  transform: [
-                    { scale: pressed && !(sessionType === 'focus' && !selectedTaskId) ? 0.97 : 1 },
-                  ],
-                })}
-              >
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 8,
-                    paddingHorizontal: 36,
-                    height: 52,
-                    backgroundColor: '#086288',
-                    borderRadius: 26,
-                    borderWidth: 1,
-                    borderColor: 'rgba(255, 239, 196, 0.28)',
-                  }}
-                >
-                  <Play size={18} color="#FFEFC4" fill="#FFEFC4" strokeWidth={2} />
-                  <Text style={{ color: '#FFEFC4', fontWeight: '800', fontSize: 16 }}>
-                    Start Session
-                  </Text>
-                </View>
-              </Pressable>
-            ) : (
-              <>
-                {isPaused ? (
-                  <Pressable
-                    onPress={handleResume}
-                    style={({ pressed }) => ({
-                      flex: 1,
-                      opacity: pressed ? 0.88 : 1,
-                      transform: [{ scale: pressed ? 0.97 : 1 }],
-                    })}
-                  >
-                    <View
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 8,
-                        width: '100%',
-                        height: 44,
-                        backgroundColor: '#086288',
-                        borderRadius: 22,
-                        borderWidth: 1,
-                        borderColor: 'rgba(255, 239, 196, 0.28)',
-                      }}
-                    >
-                      <Play size={16} color="#FFEFC4" fill="#FFEFC4" strokeWidth={2} />
-                      <Text style={{ color: '#FFEFC4', fontWeight: '800', fontSize: 14 }}>
-                        Resume
-                      </Text>
-                    </View>
-                  </Pressable>
-                ) : (
-                  <Pressable
-                    onPress={handlePause}
-                    style={({ pressed }) => ({
-                      flex: 1,
-                      opacity: pressed ? 0.88 : 1,
-                      transform: [{ scale: pressed ? 0.97 : 1 }],
-                    })}
-                  >
-                    <View
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 8,
-                        width: '100%',
-                        height: 44,
-                        backgroundColor: '#FFF6DC',
-                        borderRadius: 22,
-                        borderWidth: 1.5,
-                        borderColor: 'rgba(8, 98, 136, 0.32)',
-                      }}
-                    >
-                      <Pause size={16} color="#086288" strokeWidth={2.4} />
-                      <Text style={{ color: '#086288', fontWeight: '800', fontSize: 14 }}>
-                        Pause
-                      </Text>
-                    </View>
-                  </Pressable>
-                )}
-
-                <Pressable
-                  onPress={handleReset}
-                  style={({ pressed }) => ({
-                    flex: 1,
-                    opacity: pressed ? 0.88 : 1,
-                    transform: [{ scale: pressed ? 0.97 : 1 }],
-                  })}
-                >
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 8,
-                      width: '100%',
-                      height: 44,
-                      backgroundColor: '#B43228',
-                      borderRadius: 22,
-                      borderWidth: 1,
-                      borderColor: 'rgba(255, 255, 255, 0.25)',
-                    }}
-                  >
-                    <RotateCcw size={16} color="#FFFFFF" strokeWidth={2.2} />
-                    <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 14 }}>Reset</Text>
-                  </View>
-                </Pressable>
-              </>
-            )}
-          </View>
-
-          {/* Duration Chips Settings */}
-          <Card>
-            <View style={{ gap: spacing[12] }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Clock size={16} color={palette.danger} strokeWidth={2.4} />
-                <Text style={styles.sectionHeaderTitle}>SELECT SESSION DURATION</Text>
-              </View>
-
-              <View style={{ flexDirection: 'row', gap: spacing[8], flexWrap: 'wrap' }}>
-                {[1, 25, 30, 45, 50, 55, 60].map((mins) => {
-                  const isSel = durationMinutes === mins;
-                  const totalTodayMinutes = currentTasks.reduce(
-    (sum, t) => sum + (Number(t.completed_minutes) || 0),
-    0,
-  );
-  const ringSize = 216;
-  const ringStroke = 12;
-  const ringRadius = (ringSize - ringStroke) / 2;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringOffset = ringCircumference * (1 - progressPct / 100);
-
-  return (
-                    <Pressable
-                      key={mins}
-                      disabled={isRunning}
-                      onPress={() => setDurationMinutes(mins)}
-                      style={[
-                        styles.durationChip,
-                        isSel && styles.activeDurationChip,
-                        isRunning && { opacity: 0.5 },
-                      ]}
-                    >
-                      <Text
-                        style={{
-                          fontWeight: '800',
-                          color: isSel ? '#FFFFFF' : palette.textPrimary,
-                          fontSize: 14,
-                        }}
-                      >
-                        {mins}m
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-          </Card>
-
-          {/* Glass Card for Today's Focus Tasks Header & Description */}
-          <Card>
-            <View style={{ gap: spacing[8] }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <CheckSquare size={18} color={palette.danger} strokeWidth={2.4} />
-                <Text style={styles.sectionHeaderTitle}>TODAY'S FOCUS TASKS</Text>
-              </View>
-              <Text
-                style={{
-                  color: palette.textSecondary,
-                  fontSize: 13,
-                  lineHeight: 18,
-                  fontWeight: '500',
-                }}
-              >
-                Select a task to allocate your focus session. Tasks update automatically when study
-                time is logged.
-              </Text>
-            </View>
-          </Card>
-
-          {/* Today's Live Task List Items */}
-          <View style={{ gap: spacing[12] }}>
-            {currentPlan.status === 'submitted' ? (
-              <EmptyState
-                title="Day Submitted"
-                description="You have already submitted today's plan to your partner."
-              />
-            ) : (
-              currentTasks.map((task) => {
-                const isCompleted = task.status === 'completed';
-                const isSelected = selectedTaskId === task.id;
-
-                const estMins = Math.max(1, Number(task.estimated_minutes) || 1);
-                const compMins = Math.max(0, Number(task.completed_minutes) || 0);
-                const remainingMins = Math.max(0, estMins - compMins);
-                const overtimeMins = compMins > estMins ? compMins - estMins : 0;
-
-                const taskProgressPct = isNaN(compMins / estMins)
-                  ? 0
-                  : Math.min(100, Math.max(0, Math.round((compMins / estMins) * 100)));
-
-                let stateLabel = 'Not Started';
-                let badgeColor: string = palette.textSecondary;
-                let badgeBg: string = 'rgba(255, 246, 220, 0.85)';
-
-                if (isCompleted) {
-                  stateLabel = 'Completed';
-                  badgeColor = '#047857';
-                  badgeBg = '#D1FAE5';
-                } else if (overtimeMins > 0) {
-                  stateLabel = `Overtime (+${overtimeMins}m)`;
-                  badgeColor = '#D97706';
-                  badgeBg = '#FEF3C7';
-                } else if (compMins > 0) {
-                  stateLabel = 'In Progress';
-                  badgeColor = palette.danger;
-                  badgeBg = 'rgba(77, 141, 186, 0.15)';
-                }
-
-                const handleSelectTask = () => {
-                  if (isCompleted) return;
-                  if (isRunning && sessionType === 'focus') return;
-                  selectTaskForFocus(isSelected ? null : task);
-                };
-
-                const totalTodayMinutes = currentTasks.reduce(
-    (sum, t) => sum + (Number(t.completed_minutes) || 0),
-    0,
-  );
-  const ringSize = 216;
-  const ringStroke = 12;
-  const ringRadius = (ringSize - ringStroke) / 2;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringOffset = ringCircumference * (1 - progressPct / 100);
-
-  return (
-                  <Pressable
-                    key={task.id}
-                    disabled={isCompleted || (isRunning && sessionType === 'focus')}
-                    onPress={handleSelectTask}
-                    style={[
-                      styles.taskCard,
-                      isSelected && styles.selectedTaskCard,
-                      isCompleted && { opacity: 0.65 },
-                    ]}
-                  >
-                    <View style={{ gap: spacing[8] }}>
-                      {/* Title & Badge */}
-                      <View
-                        style={{
-                          flexDirection: 'row',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                        }}
-                      >
-                        <Text
-                          style={[
-                            styles.taskTitle,
-                            isCompleted && {
-                              textDecorationLine: 'line-through',
-                              color: palette.textSecondary,
-                            },
-                          ]}
-                          numberOfLines={1}
-                        >
-                          {task.title}
-                        </Text>
-
-                        <View style={[styles.badge, { backgroundColor: badgeBg }]}>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                            {stateLabel === 'Completed' ? (
-                              <CheckCircle2 size={11} color={badgeColor} strokeWidth={2.4} />
-                            ) : overtimeMins > 0 ? (
-                              <Flame size={11} color={badgeColor} strokeWidth={2.4} />
-                            ) : stateLabel === 'In Progress' ? (
-                              <Flame size={11} color={badgeColor} strokeWidth={2.4} />
-                            ) : (
-                              <Clock size={11} color={badgeColor} strokeWidth={2} />
-                            )}
-                            <Text style={{ fontSize: 11, fontWeight: '800', color: badgeColor }}>
-                              {stateLabel}
-                            </Text>
-                          </View>
-                        </View>
-                      </View>
-
-                      {/* Pomodoro stats details */}
-                      <View
-                        style={{
-                          flexDirection: 'row',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          marginTop: 2,
-                        }}
-                      >
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                          <Timer size={14} color={palette.danger} strokeWidth={2.2} />
-                          <Text
-                            style={{
-                              fontSize: 13,
-                              color: palette.textSecondary,
-                              fontWeight: '600',
-                            }}
-                          >
-                            {formatHoursRatio(compMins, estMins)} ({compMins}/{estMins}m)
-                          </Text>
-                        </View>
-
-                        {overtimeMins > 0 ? (
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                            <Flame size={13} color="#D97706" strokeWidth={2.4} />
-                            <Text style={{ fontSize: 13, color: '#D97706', fontWeight: '800' }}>
-                              +{overtimeMins}m Overtime
-                            </Text>
-                          </View>
-                        ) : !isCompleted && remainingMins > 0 ? (
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                            <Clock size={13} color={palette.textSecondary} strokeWidth={2} />
-                            <Text
-                              style={{
-                                fontSize: 13,
-                                color: palette.textSecondary,
-                                fontWeight: '600',
-                              }}
-                            >
-                              {remainingMins}m remaining
-                            </Text>
-                          </View>
-                        ) : (
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                            <CheckCircle2 size={13} color="#047857" strokeWidth={2.4} />
-                            <Text style={{ fontSize: 13, color: '#047857', fontWeight: '800' }}>
-                              Goal Met
-                            </Text>
-                          </View>
-                        )}
-                      </View>
-
-                      {/* Progress Bar */}
-                      <View
-                        style={{
-                          height: 6,
-                          backgroundColor: '#F2DFAC',
-                          borderRadius: radius.full,
-                          marginTop: 4,
-                          overflow: 'hidden',
-                        }}
-                      >
-                        <View
-                          style={{
-                            width: `${taskProgressPct}%`,
-                            height: '100%',
-                            backgroundColor: isCompleted
-                              ? '#187958'
-                              : overtimeMins > 0
-                                ? '#9F5B0D'
-                                : '#086288',
-                            borderRadius: radius.full,
-                          }}
-                        />
-                      </View>
-                    </View>
-                  </Pressable>
-                );
-              })
-            )}
-          </View>
         </View>
       </ScrollView>
 
-      {/* ──────────────────────────────────────────────────────────────────────── */}
-      {/* CLASSIC SWISS PAPER EDITORIAL FULL-SCREEN TAKEOVER MODAL */}
-      {/* ──────────────────────────────────────────────────────────────────────── */}
-      <Modal visible={isFullScreen} animationType="slide" transparent={false} statusBarTranslucent>
-        <View style={styles.fullScreenContainer}>
+      {/* ──────────────────────────────────────────────────────────────────── */}
+      {/* MINIMALIST SWISS EDITORIAL FULL-SCREEN TAKEOVER — OCEAN THEME EDITION */}
+      {/* ──────────────────────────────────────────────────────────────────── */}
+      <Modal
+        visible={isFullScreen}
+        animationType="slide"
+        transparent={false}
+        statusBarTranslucent
+        onRequestClose={() => setFullScreen(false)}
+      >
+        <View style={styles.swissOceanContainer}>
           {/* Top Editorial Rule Bar */}
-          <View style={styles.fullScreenHeaderRow}>
-            <View style={styles.liveLedRow}>
-              <View
-                style={[
-                  styles.livePulseDot,
-                  {
-                    backgroundColor: !isRunning || isPaused
-                      ? '#8A857C'
-                      : sessionType === 'focus'
-                        ? '#D92B2B'
-                        : '#187958',
-                  },
-                ]}
-              />
-              <Text style={styles.swissHeaderLabel}>
-                {sessionType === 'focus'
-                  ? '01 // FOCUS BLOCK'
-                  : sessionType === 'short_break'
-                    ? '02 // SHORT BREAK'
-                    : '03 // LONG BREAK'}
+          <View style={styles.swissOceanHeaderRow}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+              <View style={[styles.livePulseDot, { backgroundColor: swissDotColor }]} />
+              <Text style={styles.swissOceanHeaderLabel} numberOfLines={1}>
+                {`${sessionIndexLabel} — ${statusText}`}
               </Text>
             </View>
 
-            <Pressable onPress={handleRunInBackground} style={styles.runInBackgroundBtnTop}>
-              <ArrowLeft size={14} color="#111111" strokeWidth={2.2} />
-              <Text style={styles.swissExitLabel}>EXIT</Text>
-            </Pressable>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Pressable
+                onPress={() => setSoundEnabled((v) => !v)}
+                style={styles.swissHeaderBtn}
+                accessibilityLabel={soundEnabled ? 'Mute Chime' : 'Enable Chime'}
+              >
+                {soundEnabled ? (
+                  <Volume2 size={14} color="#FFEFC4" strokeWidth={2.1} />
+                ) : (
+                  <VolumeX size={14} color="#9CC3D9" strokeWidth={2.1} />
+                )}
+              </Pressable>
+
+              <Pressable onPress={() => setFullScreen(false)} style={styles.swissExitBtn}>
+                <Minimize2 size={13} color="#FFEFC4" strokeWidth={2.2} />
+                <Text style={styles.swissExitText}>EXIT</Text>
+              </Pressable>
+            </View>
           </View>
 
-          {/* Main Swiss Architectural Grid */}
-          <View style={styles.fullScreenCenterContent}>
+          {/* Compact Hairline Mode Strip */}
+          <View style={styles.swissModeStrip}>
+            {(
+              [
+                { type: 'focus', label: 'FOCUS' },
+                { type: 'short_break', label: 'SHORT 5M' },
+                { type: 'long_break', label: 'LONG 15M' },
+              ] as const
+            ).map((mode) => {
+              const active = sessionType === mode.type;
+              return (
+                <Pressable
+                  key={mode.type}
+                  disabled={isRunning}
+                  onPress={() => setSessionType(mode.type, activeTask)}
+                  style={[
+                    styles.swissModeCell,
+                    active && styles.swissModeCellActive,
+                    isRunning && { opacity: 0.5 },
+                  ]}
+                >
+                  <Text style={[styles.swissModeLabel, active && styles.swissModeLabelActive]}>
+                    {mode.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {/* Main Architectural Grid Center */}
+          <View style={styles.swissCenterGrid}>
+            {/* Task & Spec Hairline Strip */}
             <View style={styles.swissSpecStrip}>
-              <Text style={styles.swissSpecLabel}>
+              <Text style={styles.swissSpecEyebrow}>
                 {sessionType === 'focus' ? 'ASSIGNED SPECIFICATION // TASK' : 'RECOVERY INTERVAL'}
               </Text>
-              <Text style={styles.fullScreenTaskTitle} numberOfLines={2}>
+              <Text style={styles.swissSpecTitle} numberOfLines={2}>
                 {sessionType === 'focus'
-                  ? activeTask?.title || 'STUDY FOCUS SESSION'
+                  ? activeTask?.title || 'Select a pending task to lock focus'
                   : sessionType === 'short_break'
-                    ? 'Short recovery pause (5 min)'
-                    : 'Extended recharge interval (15 min)'}
+                    ? 'Short recovery pause (5 minutes)'
+                    : 'Extended recharge interval (15 minutes)'}
               </Text>
-              <Text style={styles.swissMetaLine}>
-                {`TARGET ${durationMinutes}M  •  ${progressPct}% ELAPSED  •  ${isPaused ? 'PAUSED' : 'LIVE CLOCK'}`}
+              <Text style={styles.swissSpecMeta}>
+                {`TARGET // ${durationMinutes} MIN   •   ${progressPct}% ELAPSED`}
               </Text>
             </View>
 
-            {/* Monumental Tabular Swiss Countdown */}
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              style={[styles.fullScreenClockText, isPaused && { color: '#736F66' }]}
-            >
-              {formatTime(timerSeconds)}
-            </Text>
+            {/* Monumental Tabular Countdown */}
+            <View style={{ paddingVertical: 14, alignItems: 'center', justifyContent: 'center' }}>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={[
+                  styles.swissCountdown,
+                  isPaused && { color: 'rgba(255, 246, 220, 0.52)' },
+                ]}
+              >
+                {formatTime(timerSeconds)}
+              </Text>
+            </View>
 
-            {sessionType === 'focus' && strictMode && (
-              <Text style={styles.swissStrictTag}>STRICT BLOCKER // ACTIVE</Text>
-            )}
-
-            {/* Full-Width 2px Hairline Progress Rule */}
-            <View style={styles.swissProgressWrap}>
-              <View style={styles.fullScreenProgressBarTrack}>
-                <View style={[styles.fullScreenProgressBarFill, { width: `${progressPct}%` }]} />
+            {/* Full-Width Architectural 2px Hairline Track */}
+            <View style={{ gap: 8 }}>
+              <View style={styles.swissTrack}>
+                <View style={[styles.swissTrackFill, { width: `${progressPct}%` }]} />
+                <View
+                  style={[
+                    styles.swissTrackDot,
+                    {
+                      left: `${Math.min(99, Math.max(0, progressPct))}%`,
+                      backgroundColor: swissDotColor,
+                    },
+                  ]}
+                />
               </View>
-              <View style={styles.swissScaleRow}>
-                <Text style={styles.swissScaleLabel}>00:00</Text>
-                <Text style={styles.swissScaleLabel}>{isPaused ? 'HOLD // PAUSED' : 'CLOCK ACTIVE'}</Text>
-                <Text style={styles.swissScaleLabel}>{`${String(durationMinutes).padStart(2, '0')}:00`}</Text>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Text style={styles.swissScaleText}>00:00</Text>
+                <Text style={styles.swissScaleText}>
+                  {isRunning ? (isPaused ? 'HOLD // PAUSED' : 'CLOCK ACTIVE') : 'READY TO ENGAGE'}
+                </Text>
+                <Text style={styles.swissScaleText}>
+                  {`${String(durationMinutes).padStart(2, '0')}:00`}
+                </Text>
               </View>
             </View>
           </View>
 
-          {/* Bottom Precision Control Dock */}
-          <View style={styles.fullScreenBottomContainer}>
+          {/* Bottom Precision Control Dock (#064D6B Deep Ocean Anchor) */}
+          <View style={styles.swissDock}>
             <View style={{ flexDirection: 'row', gap: 10 }}>
-              {isPaused ? (
+              {!isRunning ? (
                 <Pressable
-                  onPress={handleResume}
-                  style={[styles.fsMainActionBtn, { backgroundColor: '#111111' }]}
+                  disabled={!canStart}
+                  onPress={() => void handleStart()}
+                  style={[styles.swissPrimaryBtn, !canStart && { opacity: 0.45 }]}
                 >
-                  <Play size={16} color="#F5F3EE" fill="#F5F3EE" strokeWidth={2} />
-                  <Text style={styles.swissPrimaryBtnText}>RESUME</Text>
+                  <Play size={15} color="#063B54" fill="#063B54" />
+                  <Text style={styles.swissPrimaryText}>
+                    {sessionType === 'focus'
+                      ? canStart
+                        ? 'START SESSION'
+                        : 'SELECT TASK'
+                      : 'START BREAK'}
+                  </Text>
+                </Pressable>
+              ) : isPaused ? (
+                <Pressable onPress={() => void handleResume()} style={styles.swissPrimaryBtn}>
+                  <Play size={15} color="#063B54" fill="#063B54" />
+                  <Text style={styles.swissPrimaryText}>RESUME</Text>
                 </Pressable>
               ) : (
-                <Pressable
-                  onPress={handlePause}
-                  style={[styles.fsMainActionBtn, { backgroundColor: '#111111' }]}
-                >
-                  <Pause size={16} color="#F5F3EE" strokeWidth={2.2} />
-                  <Text style={styles.swissPrimaryBtnText}>PAUSE</Text>
+                <Pressable onPress={() => void handlePause()} style={styles.swissPrimaryBtn}>
+                  <Pause size={15} color="#063B54" fill="#063B54" />
+                  <Text style={styles.swissPrimaryText}>PAUSE</Text>
                 </Pressable>
               )}
 
-              <Pressable
-                onPress={handleReset}
-                style={[
-                  styles.fsMainActionBtn,
-                  {
-                    backgroundColor: 'transparent',
-                    borderColor: '#111111',
-                    borderWidth: 1,
-                  },
-                ]}
-              >
-                <RotateCcw size={16} color="#111111" strokeWidth={2} />
-                <Text style={styles.swissSecondaryBtnText}>RESET</Text>
+              {isRunning ? (
+                <Pressable
+                  disabled={completing}
+                  onPress={() => void handleComplete(false)}
+                  style={styles.swissSecondaryBtn}
+                >
+                  <Flag size={14} color="#FFEFC4" />
+                  <Text style={styles.swissSecondaryText}>FINISH</Text>
+                </Pressable>
+              ) : null}
+
+              <Pressable onPress={() => void handleReset()} style={styles.swissSecondaryBtn}>
+                <RotateCcw size={14} color="#FFEFC4" />
+                <Text style={styles.swissSecondaryText}>RESET</Text>
+              </Pressable>
+            </View>
+
+            <View style={styles.swissDockMeta}>
+              <Text style={styles.swissDockMetaText}>
+                {`TODAY: ${formatHoursLabel(totalTodayMinutes)}`}
+              </Text>
+              <Pressable onPress={() => setFullScreen(false)}>
+                <Text style={[styles.swissDockMetaText, { textDecorationLine: 'underline' }]}>
+                  RUN IN BACKGROUND
+                </Text>
               </Pressable>
             </View>
           </View>
@@ -1547,260 +1420,420 @@ export default function PomodoroScreen() {
 }
 
 const styles = StyleSheet.create({
-  sectionHeaderTitle: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: palette.danger,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-  },
-  tabsContainer: {
-    flexDirection: 'row',
-    borderRadius: 16,
-    backgroundColor: '#064D6B',
-    borderColor: 'rgba(255, 239, 196, 0.20)',
-    borderWidth: 1,
-    padding: 4,
-  },
-  tabButton: {
-    flex: 1,
-    paddingVertical: spacing[8],
-    alignItems: 'center',
+  expandHeaderBtn: {
+    ...neuRaisedSmStyle,
+    width: 40,
+    height: 40,
     borderRadius: 12,
-  },
-  activeTabButton: {
-    backgroundColor: '#FFF6DC',
-    elevation: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   runningBanner: {
+    ...neuCanvasTrayStyle,
     backgroundColor: '#064B68',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 239, 196, 0.24)',
     borderRadius: 16,
-    padding: 12,
+    padding: 13,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    elevation: 6,
+    gap: 10,
   },
   livePulseDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: '#187958',
+    width: 9,
+    height: 9,
+    borderRadius: 4.5,
+  },
+  modeTray: {
+    ...neuRecessedStyle,
+    borderRadius: 16,
+    flexDirection: 'row',
+    width: '100%',
+    padding: 4,
+    gap: 4,
+  },
+  modePill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingVertical: 8,
+    paddingHorizontal: 6,
+    borderRadius: 12,
+  },
+  modePillActive: {
+    ...neuRaisedSmStyle,
+    borderRadius: 12,
+  },
+  modeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#2E5E76',
+  },
+  modeTextActive: {
+    color: '#064B68',
+  },
+  selectedTaskBanner: {
+    ...neuWellStyle,
+    borderRadius: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    maxWidth: '100%',
+  },
+  selectedTaskLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#064B68',
+    flexShrink: 1,
+  },
+  taskMinsPill: {
+    backgroundColor: '#FFE4CE',
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  taskMinsText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#B84208',
+    fontVariant: ['tabular-nums'],
+  },
+  selectPromptBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 14,
+    backgroundColor: '#FDECD4',
+    borderWidth: 1,
+    borderColor: 'rgba(6, 59, 84, 0.12)',
+  },
+  selectPromptText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#9F5B0D',
+  },
+  primaryControlsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+  },
+  circleCtrlBtn: {
+    ...neuRaisedSmStyle,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  durationSection: {
+    width: '100%',
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(6, 59, 84, 0.10)',
+    gap: 10,
+  },
+  microLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.7,
+    color: '#2E5E76',
+    textTransform: 'uppercase',
   },
   durationChip: {
-    borderRadius: radius.input,
-    borderWidth: 1,
-    borderColor: 'rgba(6, 59, 84, 0.14)',
-    backgroundColor: '#FFEFC4',
-    paddingHorizontal: spacing[16],
-    paddingVertical: spacing[8],
-    alignItems: 'center',
-    justifyContent: 'center',
+    ...neuRaisedSmStyle,
+    borderRadius: 11,
+    paddingHorizontal: 13,
+    paddingVertical: 7,
   },
-  activeDurationChip: {
+  durationChipActive: {
     backgroundColor: '#086288',
     borderColor: '#086288',
   },
-  taskCard: {
-    backgroundColor: '#FFF6DC',
-    borderColor: 'rgba(6, 59, 84, 0.12)',
-    borderWidth: 1,
-    borderRadius: 20,
-    padding: spacing[16],
-    elevation: 3,
+  durationChipText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#063B54',
+    fontVariant: ['tabular-nums'],
   },
-  selectedTaskCard: {
-    borderColor: '#086288',
+  durationChipTextActive: {
+    color: '#FFEFC4',
+  },
+  stageFooter: {
+    width: '100%',
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(6, 59, 84, 0.10)',
+    alignItems: 'center',
+  },
+  sectionBar: {
+    width: 3,
+    height: 16,
+    borderRadius: 99,
+    backgroundColor: '#086288',
+    marginTop: 2,
+  },
+  cardHeading: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#063B54',
+  },
+  taskRow: {
+    padding: 14,
+    gap: 9,
+  },
+  taskRowIdle: {
+    ...neuRaisedSmStyle,
+    borderRadius: 16,
+  },
+  taskRowSelected: {
+    ...neuWellStyle,
+    borderRadius: 16,
     borderWidth: 2,
-    backgroundColor: '#FFEFC4',
+    borderColor: '#086288',
+  },
+  radioDot: {
+    width: 17,
+    height: 17,
+    borderRadius: 8.5,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   taskTitle: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '800',
+    color: '#063B54',
     flex: 1,
-    marginRight: spacing[8],
-    color: palette.textPrimary,
   },
-  badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: radius.pill,
-  },
-  primaryActionBtn: {
-    flex: 1,
-    height: 52,
-    borderRadius: 26,
+  selectedPill: {
     backgroundColor: '#086288',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
   },
-  secondaryActionBtn: {
-    flex: 1,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: '#FFF6DC',
-    borderColor: 'rgba(8, 98, 136, 0.35)',
-    borderWidth: 1.5,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
+  selectedPillText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#FFEFC4',
+    fontVariant: ['tabular-nums'],
   },
-  destructiveActionBtn: {
-    flex: 1,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: '#B43228',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
+  stateBadge: {
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  stateBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  taskProgressTrack: {
+    ...neuRecessedStyle,
+    width: '100%',
+    height: 7,
+    overflow: 'hidden',
   },
 
-  /* FULL-SCREEN RUNNING TIMER STYLES (Classic Swiss Paper Editorial) */
-  fullScreenContainer: {
+  /* Minimalist Swiss Editorial Full-Screen Takeover in Coastal Ocean Theme */
+  swissOceanContainer: {
     flex: 1,
-    backgroundColor: '#F5F3EE',
-    paddingTop: Platform.OS === 'ios' ? 56 : 38,
-    paddingBottom: Platform.OS === 'ios' ? 36 : 24,
-    paddingHorizontal: 22,
+    backgroundColor: '#086288',
+    paddingTop: Platform.OS === 'ios' ? 54 : 38,
     justifyContent: 'space-between',
   },
-  fullScreenHeaderRow: {
+  swissOceanHeaderRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: '#D8D3C8',
+    justifyContent: 'space-between',
+    paddingHorizontal: 22,
     paddingBottom: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 239, 196, 0.24)',
+    gap: 10,
   },
-  swissHeaderLabel: {
-    color: '#111111',
+  swissOceanHeaderLabel: {
+    color: '#FFEFC4',
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 1.8,
   },
-  runInBackgroundBtnTop: {
+  swissHeaderBtn: {
+    borderWidth: 1,
+    borderColor: 'rgba(255, 239, 196, 0.35)',
+    borderRadius: 0,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  swissExitBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    borderColor: '#111111',
     borderWidth: 1,
+    borderColor: '#FFEFC4',
     borderRadius: 0,
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
-  swissExitLabel: {
-    color: '#111111',
-    fontSize: 11,
+  swissExitText: {
+    color: '#FFEFC4',
+    fontSize: 10,
     fontWeight: '800',
-    letterSpacing: 1.5,
+    letterSpacing: 1.6,
   },
-  fullScreenCenterContent: {
+  swissModeStrip: {
+    flexDirection: 'row',
+    marginHorizontal: 22,
+    marginTop: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 239, 196, 0.26)',
+  },
+  swissModeCell: {
+    flex: 1,
+    paddingVertical: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRightWidth: 1,
+    borderRightColor: 'rgba(255, 239, 196, 0.20)',
+  },
+  swissModeCellActive: {
+    backgroundColor: '#FFF6DC',
+  },
+  swissModeLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.4,
+    color: 'rgba(255, 239, 196, 0.78)',
+  },
+  swissModeLabelActive: {
+    color: '#063B54',
+  },
+  swissCenterGrid: {
     flex: 1,
     justifyContent: 'center',
+    paddingHorizontal: 22,
     gap: 24,
-    marginVertical: 12,
   },
   swissSpecStrip: {
     borderTopWidth: 1,
     borderBottomWidth: 1,
-    borderColor: '#D8D3C8',
+    borderColor: 'rgba(255, 239, 196, 0.24)',
     paddingVertical: 14,
     gap: 6,
   },
-  swissSpecLabel: {
-    color: '#6E6A61',
+  swissSpecEyebrow: {
+    color: '#FFB98A',
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1.8,
   },
-  fullScreenTaskTitle: {
-    color: '#111111',
+  swissSpecTitle: {
+    color: '#FFF6DC',
     fontSize: 22,
     fontWeight: '800',
     letterSpacing: -0.4,
   },
-  swissMetaLine: {
-    color: '#5E5B54',
+  swissSpecMeta: {
+    color: 'rgba(255, 239, 196, 0.80)',
     fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 1.2,
+    letterSpacing: 1.3,
     marginTop: 2,
-  },
-  liveLedRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  fullScreenClockText: {
-    fontSize: 82,
-    fontWeight: '800',
-    color: '#111111',
-    letterSpacing: -3,
-    textAlign: 'center',
     fontVariant: ['tabular-nums'],
   },
-  swissStrictTag: {
-    color: '#D92B2B',
-    fontSize: 11,
+  swissCountdown: {
+    fontSize: 82,
     fontWeight: '800',
-    letterSpacing: 1.6,
+    color: '#FFF6DC',
+    fontFamily: 'monospace',
+    fontVariant: ['tabular-nums'],
+    letterSpacing: -3,
     textAlign: 'center',
   },
-  swissProgressWrap: {
-    width: '100%',
-    gap: 8,
-  },
-  fullScreenProgressBarTrack: {
+  swissTrack: {
     width: '100%',
     height: 2,
-    backgroundColor: '#D8D3C8',
-    overflow: 'hidden',
+    backgroundColor: 'rgba(255, 239, 196, 0.24)',
+    position: 'relative',
+    justifyContent: 'center',
   },
-  fullScreenProgressBarFill: {
+  swissTrackFill: {
     height: '100%',
-    backgroundColor: '#111111',
+    backgroundColor: '#FFEFC4',
   },
-  swissScaleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+  swissTrackDot: {
+    position: 'absolute',
+    top: -4,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
   },
-  swissScaleLabel: {
-    color: '#6E6A61',
+  swissScaleText: {
+    color: '#FFB98A',
     fontSize: 10,
     fontWeight: '800',
-    letterSpacing: 1.4,
+    letterSpacing: 1.5,
+    fontVariant: ['tabular-nums'],
   },
-  fullScreenBottomContainer: {
+  swissDock: {
+    backgroundColor: '#064D6B',
     borderTopWidth: 1,
-    borderTopColor: '#D8D3C8',
+    borderTopColor: 'rgba(255, 239, 196, 0.24)',
+    paddingHorizontal: 22,
     paddingTop: 16,
+    paddingBottom: Platform.OS === 'ios' ? 34 : 24,
+    gap: 14,
   },
-  fsMainActionBtn: {
-    flex: 1,
-    height: 50,
+  swissPrimaryBtn: {
+    flex: 1.3,
+    height: 48,
+    backgroundColor: '#FFF6DC',
     borderRadius: 0,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
-  swissPrimaryBtnText: {
-    color: '#F5F3EE',
+  swissPrimaryText: {
+    color: '#063B54',
+    fontSize: 12,
     fontWeight: '800',
-    fontSize: 13,
-    letterSpacing: 1.6,
+    letterSpacing: 1.5,
   },
-  swissSecondaryBtnText: {
-    color: '#111111',
+  swissSecondaryBtn: {
+    flex: 1,
+    height: 48,
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 239, 196, 0.45)',
+    borderRadius: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  swissSecondaryText: {
+    color: '#FFEFC4',
+    fontSize: 11,
     fontWeight: '800',
-    fontSize: 13,
-    letterSpacing: 1.6,
+    letterSpacing: 1.4,
+  },
+  swissDockMeta: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  swissDockMetaText: {
+    color: 'rgba(255, 239, 196, 0.78)',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.4,
+    fontVariant: ['tabular-nums'],
   },
 });

@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Timer23",
+    "name": "Timer App",
     "slug": "kitty-and-the-star",
-    "version": "2.5.0",
+    "version": "2.6.0",
     "orientation": "portrait",
     "scheme": "studypartner",
     "icon": "./assets/icon.png",
@@ -11,10 +11,10 @@
       "supportsTablet": true
     },
     "android": {
-      "package": "com.timer23.studyapp",
-      "versionCode": 250,
+      "package": "com.timer23.mobile",
+      "versionCode": 260,
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#086288",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -36,7 +36,8 @@
       "expo-secure-store",
       "expo-image-picker",
       "expo-camera",
-      "./plugins/with-todo-widget"
+      "./plugins/with-todo-widget",
+      "./plugins/with-android-compatibility"
     ],
     "extra": {
       "router": {},

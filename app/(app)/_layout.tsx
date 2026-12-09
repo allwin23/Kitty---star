@@ -67,23 +67,32 @@ export default function AppLayout() {
       width: Platform.OS === 'web' ? '92%' : undefined,
       maxWidth: 480,
       alignSelf: 'center',
-      height: 62,
-      borderRadius: 31,
+      height: 64,
+      borderRadius: 32,
       backgroundColor: '#FFF6DC',
       borderWidth: 1.5,
-      borderColor: 'rgba(249, 115, 22, 0.35)',
+      borderTopColor: 'rgba(255, 253, 244, 0.92)',
+      borderLeftColor: 'rgba(255, 253, 244, 0.88)',
+      borderRightColor: 'rgba(4, 34, 50, 0.24)',
+      borderBottomColor: 'rgba(4, 34, 50, 0.30)',
       paddingHorizontal: 8,
       paddingBottom: 0,
       paddingTop: 0,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-around',
-      elevation: 6,
+      elevation: 10,
+      shadowColor: '#042232',
+      shadowOffset: { width: 4, height: 6 },
+      shadowOpacity: 0.3,
+      shadowRadius: 14,
       zIndex: 99999,
     },
     Platform.OS === 'web' &&
       ({
         transform: 'translateX(-50%)',
+        boxShadow:
+          '6px 8px 18px rgba(4, 34, 50, 0.32), -2px -2px 8px rgba(255, 239, 196, 0.16), inset 2px 2px 4px rgba(255, 253, 244, 0.90), inset -2px -2px 4px rgba(210, 188, 130, 0.42)',
         backdropFilter: 'blur(16px) saturate(160%)',
         WebkitBackdropFilter: 'blur(16px) saturate(160%)',
       } as any),
@@ -161,7 +170,7 @@ export default function AppLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: 'Tools',
+          title: 'Settings',
           tabBarIcon: ({ focused }) => <AnimatedTabIcon name="profile" focused={focused} />,
         }}
       />

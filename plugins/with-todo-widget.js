@@ -398,12 +398,14 @@ class TodoWidgetProvider : AppWidgetProvider() {
       )
 
       val pendingCount = sortedTasks.count { it.optString("status") != "completed" }
+      val doneCount = sortedTasks.count { it.optString("status") == "completed" }
       val badgeText = when {
         sortedTasks.isEmpty() -> "No tasks"
         pendingCount == 0 -> "All done!"
         else -> "$pendingCount left"
       }
       views.setTextViewText(R.id.widget_pending_badge, badgeText)
+      views.setTextViewText(R.id.widget_done_badge, "✓ $doneCount done")
 
       // Header links to Today's Plan, Quick Focus starts Pomodoro full-screen immediately
       views.setOnClickPendingIntent(
@@ -454,6 +456,7 @@ class TodoWidgetProvider : AppWidgetProvider() {
         views.setTextViewText(META_IDS[i], "\${estMins}m")
 
         if (isCompleted) {
+          views.setInt(ROW_IDS[i], "setBackgroundResource", R.drawable.widget_row_done_bg)
           views.setTextViewText(CHECK_IDS[i], "✓")
           views.setInt(CHECK_IDS[i], "setBackgroundResource", R.drawable.widget_check_on)
           views.setInt(
@@ -461,8 +464,9 @@ class TodoWidgetProvider : AppWidgetProvider() {
             "setPaintFlags",
             Paint.STRIKE_THRU_TEXT_FLAG or Paint.ANTI_ALIAS_FLAG,
           )
-          views.setTextColor(TITLE_IDS[i], 0xFF5D8296.toInt())
+          views.setTextColor(TITLE_IDS[i], 0xFF187958.toInt())
         } else {
+          views.setInt(ROW_IDS[i], "setBackgroundResource", R.drawable.widget_row_bg)
           views.setTextViewText(CHECK_IDS[i], "")
           views.setInt(CHECK_IDS[i], "setBackgroundResource", R.drawable.widget_check_off)
           views.setInt(TITLE_IDS[i], "setPaintFlags", Paint.ANTI_ALIAS_FLAG)
@@ -510,32 +514,167 @@ const XML_WIDGET_INFO = `<?xml version="1.0" encoding="utf-8"?>
 `;
 
 const DRAWABLE_WIDGET_BG = `<?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-  <solid android:color="#FFF6DC" />
-  <corners android:radius="20dp" />
-  <stroke android:width="1dp" android:color="#4D8DBA" />
-</shape>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+  <item>
+    <shape android:shape="rectangle">
+      <solid android:color="#1A042232" />
+      <corners android:radius="22dp" />
+    </shape>
+  </item>
+  <item android:left="0dp" android:top="0dp" android:right="2dp" android:bottom="3dp">
+    <shape android:shape="rectangle">
+      <solid android:color="#FFFDF4" />
+      <corners android:radius="20dp" />
+    </shape>
+  </item>
+  <item android:left="1.5dp" android:top="1.5dp" android:right="2dp" android:bottom="3dp">
+    <shape android:shape="rectangle">
+      <solid android:color="#FFEFC4" />
+      <corners android:radius="20dp" />
+      <stroke android:width="1dp" android:color="#4D8DBA" />
+    </shape>
+  </item>
+</layer-list>
 `;
 
 const DRAWABLE_ROW_BG = `<?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-  <solid android:color="#FFEFC4" />
-  <corners android:radius="12dp" />
-</shape>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:left="2dp" android:top="2dp" android:right="0dp" android:bottom="0dp">
+    <shape android:shape="rectangle">
+      <solid android:color="#D2BC82" />
+      <corners android:radius="13dp" />
+    </shape>
+  </item>
+  <item android:left="0dp" android:top="0dp" android:right="2dp" android:bottom="2.5dp">
+    <shape android:shape="rectangle">
+      <solid android:color="#FFFDF4" />
+      <corners android:radius="13dp" />
+    </shape>
+  </item>
+  <item android:left="1.5dp" android:top="1.5dp" android:right="2dp" android:bottom="2.5dp">
+    <shape android:shape="rectangle">
+      <solid android:color="#FFF6DC" />
+      <corners android:radius="12dp" />
+      <stroke android:width="0.75dp" android:color="#26063B54" />
+    </shape>
+  </item>
+</layer-list>
+`;
+
+const DRAWABLE_ROW_DONE_BG = `<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:left="2dp" android:top="2dp" android:right="0dp" android:bottom="0dp">
+    <shape android:shape="rectangle">
+      <solid android:color="#98C4AE" />
+      <corners android:radius="13dp" />
+    </shape>
+  </item>
+  <item android:left="0dp" android:top="0dp" android:right="2dp" android:bottom="2.5dp">
+    <shape android:shape="rectangle">
+      <solid android:color="#FFFFFF" />
+      <corners android:radius="13dp" />
+    </shape>
+  </item>
+  <item android:left="1.5dp" android:top="1.5dp" android:right="2dp" android:bottom="2.5dp">
+    <shape android:shape="rectangle">
+      <solid android:color="#EAF6F0" />
+      <corners android:radius="12dp" />
+      <stroke android:width="0.75dp" android:color="#33187958" />
+    </shape>
+  </item>
+</layer-list>
 `;
 
 const DRAWABLE_PILL_BG = `<?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-  <solid android:color="#FFEFC4" />
-  <corners android:radius="999dp" />
-</shape>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:left="1.5dp" android:top="1.5dp" android:right="0dp" android:bottom="0dp">
+    <shape android:shape="rectangle">
+      <solid android:color="#D2BC82" />
+      <corners android:radius="999dp" />
+    </shape>
+  </item>
+  <item android:left="0dp" android:top="0dp" android:right="1.5dp" android:bottom="2dp">
+    <shape android:shape="rectangle">
+      <solid android:color="#FFF6DC" />
+      <corners android:radius="999dp" />
+      <stroke android:width="0.75dp" android:color="#26063B54" />
+    </shape>
+  </item>
+</layer-list>
+`;
+
+const DRAWABLE_DONE_PILL_BG = `<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:left="1.5dp" android:top="1.5dp" android:right="0dp" android:bottom="0dp">
+    <shape android:shape="rectangle">
+      <solid android:color="#98C4AE" />
+      <corners android:radius="999dp" />
+    </shape>
+  </item>
+  <item android:left="0dp" android:top="0dp" android:right="1.5dp" android:bottom="2dp">
+    <shape android:shape="rectangle">
+      <solid android:color="#EAF6F0" />
+      <corners android:radius="999dp" />
+      <stroke android:width="0.75dp" android:color="#33187958" />
+    </shape>
+  </item>
+</layer-list>
 `;
 
 const DRAWABLE_PLAY_BG = `<?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-  <solid android:color="#086288" />
-  <corners android:radius="10dp" />
-</shape>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:left="1.5dp" android:top="1.5dp" android:right="0dp" android:bottom="0dp">
+    <shape android:shape="rectangle">
+      <solid android:color="#042232" />
+      <corners android:radius="10dp" />
+    </shape>
+  </item>
+  <item android:left="0dp" android:top="0dp" android:right="1.5dp" android:bottom="2dp">
+    <shape android:shape="rectangle">
+      <solid android:color="#086288" />
+      <corners android:radius="10dp" />
+      <stroke android:width="0.75dp" android:color="#4D8DBA" />
+    </shape>
+  </item>
+</layer-list>
+`;
+
+const DRAWABLE_STAR_BEIGE = `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="20dp"
+  android:height="20dp"
+  android:viewportWidth="24"
+  android:viewportHeight="24">
+  <path
+    android:fillColor="#E2CA8E"
+    android:strokeColor="#9E086288"
+    android:strokeWidth="1.2"
+    android:pathData="M12,2L14.9,8.6L22,9.3L16.6,14L18.2,21L12,17.3L5.8,21L7.4,14L2,9.3L9.1,8.6Z" />
+</vector>
+`;
+
+const DRAWABLE_STAR_BLUE = `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="18dp"
+  android:height="18dp"
+  android:viewportWidth="24"
+  android:viewportHeight="24">
+  <path
+    android:fillColor="#66086288"
+    android:pathData="M12,2L14.9,8.6L22,9.3L16.6,14L18.2,21L12,17.3L5.8,21L7.4,14L2,9.3L9.1,8.6Z" />
+</vector>
+`;
+
+const DRAWABLE_SPARKLE_BLUE = `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="18dp"
+  android:height="18dp"
+  android:viewportWidth="24"
+  android:viewportHeight="24">
+  <path
+    android:fillColor="#884D8DBA"
+    android:pathData="M12,2L13.8,8.2L20,10L13.8,11.8L12,18L10.2,11.8L4,10L10.2,8.2Z" />
+</vector>
 `;
 
 const DRAWABLE_CHECK_OFF = `<?xml version="1.0" encoding="utf-8"?>
@@ -616,107 +755,182 @@ function buildTaskRowXml(index) {
 }
 
 const XML_WIDGET_LAYOUT = `<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
   android:id="@+id/widget_root"
   android:layout_width="match_parent"
   android:layout_height="match_parent"
-  android:background="@drawable/widget_bg"
-  android:orientation="vertical"
-  android:padding="12dp">
+  android:background="@drawable/widget_bg">
 
+  <!-- Background Blue & Beige Starry Accent Layer -->
+  <ImageView
+    android:layout_width="20dp"
+    android:layout_height="20dp"
+    android:layout_gravity="top|start"
+    android:layout_marginStart="6dp"
+    android:layout_marginTop="4dp"
+    android:src="@drawable/widget_star_beige" />
+
+  <ImageView
+    android:layout_width="16dp"
+    android:layout_height="16dp"
+    android:layout_gravity="top|center_horizontal"
+    android:layout_marginTop="4dp"
+    android:src="@drawable/widget_star_blue" />
+
+  <ImageView
+    android:layout_width="18dp"
+    android:layout_height="18dp"
+    android:layout_gravity="top|end"
+    android:layout_marginEnd="6dp"
+    android:layout_marginTop="28dp"
+    android:src="@drawable/widget_sparkle_blue" />
+
+  <ImageView
+    android:layout_width="18dp"
+    android:layout_height="18dp"
+    android:layout_gravity="center_vertical|start"
+    android:layout_marginStart="4dp"
+    android:src="@drawable/widget_sparkle_blue" />
+
+  <ImageView
+    android:layout_width="20dp"
+    android:layout_height="20dp"
+    android:layout_gravity="bottom|start"
+    android:layout_marginStart="14dp"
+    android:layout_marginBottom="6dp"
+    android:src="@drawable/widget_star_blue" />
+
+  <ImageView
+    android:layout_width="22dp"
+    android:layout_height="22dp"
+    android:layout_gravity="bottom|center_horizontal"
+    android:layout_marginBottom="4dp"
+    android:src="@drawable/widget_star_beige" />
+
+  <ImageView
+    android:layout_width="18dp"
+    android:layout_height="18dp"
+    android:layout_gravity="bottom|end"
+    android:layout_marginEnd="10dp"
+    android:layout_marginBottom="8dp"
+    android:src="@drawable/widget_star_beige" />
+
+  <!-- Interactive Foreground Content -->
   <LinearLayout
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:gravity="center_vertical"
-    android:orientation="horizontal">
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="12dp">
 
     <LinearLayout
-      android:id="@+id/widget_header_area"
-      android:layout_width="0dp"
+      android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:layout_weight="1"
       android:gravity="center_vertical"
       android:orientation="horizontal">
 
-      <TextView
-        android:layout_width="wrap_content"
+      <LinearLayout
+        android:id="@+id/widget_header_area"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:text="Today's To-Do"
-        android:textColor="#086288"
-        android:textSize="14sp"
-        android:textStyle="bold" />
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:text="Today's To-Do"
+          android:textColor="#086288"
+          android:textSize="13sp"
+          android:textStyle="bold" />
+
+        <TextView
+          android:id="@+id/widget_pending_badge"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="5dp"
+          android:background="@drawable/widget_pill_bg"
+          android:paddingLeft="8dp"
+          android:paddingRight="8dp"
+          android:paddingTop="3dp"
+          android:paddingBottom="3dp"
+          android:text="0 left"
+          android:textColor="#064B68"
+          android:textSize="10sp"
+          android:textStyle="bold" />
+
+        <TextView
+          android:id="@+id/widget_done_badge"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="4dp"
+          android:background="@drawable/widget_done_pill_bg"
+          android:paddingLeft="8dp"
+          android:paddingRight="8dp"
+          android:paddingTop="3dp"
+          android:paddingBottom="3dp"
+          android:text="✓ 0 done"
+          android:textColor="#187958"
+          android:textSize="10sp"
+          android:textStyle="bold" />
+      </LinearLayout>
 
       <TextView
-        android:id="@+id/widget_pending_badge"
+        android:id="@+id/widget_quick_focus_btn"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="6dp"
-        android:background="@drawable/widget_pill_bg"
-        android:paddingLeft="8dp"
-        android:paddingRight="8dp"
-        android:paddingTop="2dp"
-        android:paddingBottom="2dp"
-        android:text="0 left"
-        android:textColor="#064B68"
-        android:textSize="10sp"
+        android:background="@drawable/widget_play_bg"
+        android:paddingLeft="10dp"
+        android:paddingRight="10dp"
+        android:paddingTop="5dp"
+        android:paddingBottom="6dp"
+        android:text="Focus ▶"
+        android:textColor="#FFEFC4"
+        android:textSize="11sp"
         android:textStyle="bold" />
     </LinearLayout>
 
-    <TextView
-      android:id="@+id/widget_quick_focus_btn"
-      android:layout_width="wrap_content"
+    ${buildTaskRowXml(0)}
+    ${buildTaskRowXml(1)}
+    ${buildTaskRowXml(2)}
+    ${buildTaskRowXml(3)}
+
+    <LinearLayout
+      android:id="@+id/widget_empty_state"
+      android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:background="@drawable/widget_play_bg"
-      android:paddingLeft="10dp"
-      android:paddingRight="10dp"
-      android:paddingTop="5dp"
-      android:paddingBottom="5dp"
-      android:text="Focus ▶"
-      android:textColor="#FFEFC4"
-      android:textSize="11sp"
-      android:textStyle="bold" />
+      android:layout_marginTop="10dp"
+      android:background="@drawable/widget_row_bg"
+      android:gravity="center"
+      android:orientation="vertical"
+      android:padding="12dp"
+      android:visibility="visible">
+
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="No pending tasks yet — tap to plan today"
+        android:textColor="#2E5E76"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+      <TextView
+        android:id="@+id/widget_empty_focus_btn"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/widget_play_bg"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp"
+        android:text="Start Full-Screen Focus ▶"
+        android:textColor="#FFEFC4"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+    </LinearLayout>
   </LinearLayout>
-
-  ${buildTaskRowXml(0)}
-  ${buildTaskRowXml(1)}
-  ${buildTaskRowXml(2)}
-  ${buildTaskRowXml(3)}
-
-  <LinearLayout
-    android:id="@+id/widget_empty_state"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginTop="10dp"
-    android:background="@drawable/widget_row_bg"
-    android:gravity="center"
-    android:orientation="vertical"
-    android:padding="12dp"
-    android:visibility="visible">
-
-    <TextView
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:text="No pending tasks yet — tap to plan today"
-      android:textColor="#2E5E76"
-      android:textSize="12sp"
-      android:textStyle="bold" />
-
-    <TextView
-      android:id="@+id/widget_empty_focus_btn"
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:layout_marginTop="8dp"
-      android:background="@drawable/widget_play_bg"
-      android:paddingLeft="12dp"
-      android:paddingRight="12dp"
-      android:paddingTop="6dp"
-      android:paddingBottom="6dp"
-      android:text="Start Full-Screen Focus ▶"
-      android:textColor="#FFEFC4"
-      android:textSize="11sp"
-      android:textStyle="bold" />
-  </LinearLayout>
-</LinearLayout>
+</FrameLayout>
 `;
 
 function withTodoWidgetManifest(config) {
@@ -803,8 +1017,13 @@ function withTodoWidgetFiles(config) {
 
       writeFileIfChanged(path.join(resDir, 'drawable', 'widget_bg.xml'), DRAWABLE_WIDGET_BG);
       writeFileIfChanged(path.join(resDir, 'drawable', 'widget_row_bg.xml'), DRAWABLE_ROW_BG);
+      writeFileIfChanged(path.join(resDir, 'drawable', 'widget_row_done_bg.xml'), DRAWABLE_ROW_DONE_BG);
       writeFileIfChanged(path.join(resDir, 'drawable', 'widget_pill_bg.xml'), DRAWABLE_PILL_BG);
+      writeFileIfChanged(path.join(resDir, 'drawable', 'widget_done_pill_bg.xml'), DRAWABLE_DONE_PILL_BG);
       writeFileIfChanged(path.join(resDir, 'drawable', 'widget_play_bg.xml'), DRAWABLE_PLAY_BG);
+      writeFileIfChanged(path.join(resDir, 'drawable', 'widget_star_beige.xml'), DRAWABLE_STAR_BEIGE);
+      writeFileIfChanged(path.join(resDir, 'drawable', 'widget_star_blue.xml'), DRAWABLE_STAR_BLUE);
+      writeFileIfChanged(path.join(resDir, 'drawable', 'widget_sparkle_blue.xml'), DRAWABLE_SPARKLE_BLUE);
       writeFileIfChanged(path.join(resDir, 'drawable', 'widget_check_off.xml'), DRAWABLE_CHECK_OFF);
       writeFileIfChanged(path.join(resDir, 'drawable', 'widget_check_on.xml'), DRAWABLE_CHECK_ON);
 

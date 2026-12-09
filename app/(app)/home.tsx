@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useFocusEffect } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { format } from 'date-fns';
-import { CalendarDays } from 'lucide-react-native';
+import { ArrowRight, CalendarDays, CheckCircle2, Sparkles, Users } from 'lucide-react-native';
+import { Platform } from 'react-native';
 
 import {
+  Button,
+  Card,
   CreativeToolsGrid,
   HeaderTitleCard,
   HomeStatsBar,
@@ -22,9 +25,10 @@ import { queryKeys } from '@/lib/query-keys';
 import { todayIso } from '@/lib/supabase-helpers';
 import { useAuthStore } from '@/stores';
 import { useCampaignStore } from '@/stores/campaign-store';
-import { spacing } from '@/theme';
+import { neuRaisedSmStyle, spacing } from '@/theme';
 
 export default function HomeScreen() {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const profile = useAuthStore((s) => s.profile);
   const user = useAuthStore((s) => s.user);
@@ -103,36 +107,54 @@ export default function HomeScreen() {
             <HeaderTitleCard
               style={{ flex: 1, minWidth: 0 }}
               title={`Hello, ${firstName}`}
-              subtitle="Study Space"
+              subtitle="Daily Study Space"
               rightContent={
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 4,
-                      backgroundColor: '#FFEFC4',
-                      borderWidth: 1,
-                      borderColor: 'rgba(6, 59, 84, 0.12)',
-                      paddingHorizontal: 8,
-                      paddingVertical: 3,
-                      borderRadius: 999,
-                    }}
+                    style={[
+                      neuRaisedSmStyle,
+                      {
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 4,
+                        backgroundColor: '#F2DFAC',
+                        paddingHorizontal: 9,
+                        paddingVertical: 4,
+                        borderRadius: 999,
+                        borderTopColor: 'rgba(255, 253, 244, 0.92)',
+                        borderBottomColor: 'rgba(180, 155, 95, 0.55)',
+                      },
+                    ]}
                   >
                     <CalendarDays size={11} color="#086288" strokeWidth={2.4} />
-                    <Text style={{ fontSize: 10, fontWeight: '800', color: '#063B54' }}>
+                    <Text style={{ fontSize: 10, fontWeight: '800', color: '#086288' }}>
                       {format(new Date(), 'MMM d')}
                     </Text>
                   </View>
                   <View
-                    style={{
-                      backgroundColor: '#086288',
-                      paddingHorizontal: 8,
-                      paddingVertical: 3,
-                      borderRadius: 999,
-                    }}
+                    style={[
+                      neuRaisedSmStyle,
+                      {
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 3,
+                        backgroundColor: '#FFE4CE',
+                        paddingHorizontal: 9,
+                        paddingVertical: 4,
+                        borderRadius: 999,
+                        borderTopColor: 'rgba(255, 248, 240, 0.92)',
+                        borderBottomColor: 'rgba(184, 110, 65, 0.48)',
+                        ...(Platform.OS === 'web'
+                          ? ({
+                              boxShadow:
+                                '2px 3px 6px rgba(184, 110, 65, 0.35), -2px -2px 5px rgba(255, 253, 244, 0.85)',
+                            } as any)
+                          : {}),
+                      },
+                    ]}
                   >
-                    <Text style={{ fontSize: 10, fontWeight: '800', color: '#FFEFC4' }}>
+                    <Sparkles size={10} color="#B84208" strokeWidth={2.4} />
+                    <Text style={{ fontSize: 10, fontWeight: '800', color: '#B84208' }}>
                       Lv.{stats?.level ?? 1}
                     </Text>
                   </View>
@@ -160,19 +182,70 @@ export default function HomeScreen() {
           {/* Optional Pinned Inline Campaign Progress Card */}
           {campaignShowOnHome ? <CampaignProgressCard showManageLink /> : null}
 
+          {/* Partner Connection Banner when no partner linked */}
+          {!profile?.partner_id ? (
+            <Card>
+              <View style={{ gap: 12 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <View
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: 14,
+                      backgroundColor: '#4D8DBA',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Users size={22} color="#FFFFFF" strokeWidth={2.2} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 15, fontWeight: '800', color: '#063B54' }}>
+                      Dual Accountability Study Buddy
+                    </Text>
+                    <Text style={{ fontSize: 12, fontWeight: '500', color: '#2E5E76', marginTop: 2 }}>
+                      Link with your study partner to review each other's daily proof photos and lock streaks.
+                    </Text>
+                  </View>
+                </View>
+                <Button
+                  size="md"
+                  icon={<ArrowRight size={15} color="#FFEFC4" strokeWidth={2.4} />}
+                  onPress={() => router.push('/(auth)/partner-linking' as any)}
+                >
+                  Connect Partner
+                </Button>
+              </View>
+            </Card>
+          ) : null}
+
           {/* Tools Grid Header + 8 Inverted Coastal Tiles */}
           <View style={{ gap: spacing[8] }}>
-            <Text
-              style={{
-                fontSize: 12,
-                fontWeight: '800',
-                color: '#FFEFC4',
-                letterSpacing: 1.0,
-                textTransform: 'uppercase',
-              }}
-            >
-              STUDY SPACE & TOOLS
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <View style={{ width: 4, height: 14, borderRadius: 99, backgroundColor: '#FFEFC4' }} />
+                <Text
+                  style={{
+                    fontSize: 11,
+                    fontWeight: '800',
+                    color: '#FFEFC4',
+                    letterSpacing: 0.9,
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  Study Space & Specialized Tools
+                </Text>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <CheckCircle2 size={13} color="#FFEFC4" strokeWidth={2.2} />
+                <Text
+                  onPress={() => router.push('/(app)/accountability')}
+                  style={{ fontSize: 11, fontWeight: '800', color: '#FFEFC4' }}
+                >
+                  Today's Plan
+                </Text>
+              </View>
+            </View>
             <CreativeToolsGrid />
           </View>
         </View>

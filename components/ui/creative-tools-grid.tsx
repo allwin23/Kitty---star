@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -22,7 +22,7 @@ import {
   Flag,
   type LucideIcon,
 } from 'lucide-react-native';
-import { spacing } from '@/theme';
+import { neuCardStyle, spacing } from '@/theme';
 
 interface ToolItem {
   id: string;
@@ -204,17 +204,13 @@ const styles = StyleSheet.create({
     minWidth: 150,
   },
   toolCard: {
+    ...neuCardStyle,
     position: 'relative',
-    overflow: 'hidden',
-    backgroundColor: '#FFF6DC',
-    borderColor: 'rgba(6, 59, 84, 0.12)',
-    borderWidth: 1,
     borderRadius: 18,
     padding: 14,
-    minHeight: 106,
+    minHeight: 110,
     justifyContent: 'space-between',
     gap: 10,
-    elevation: 3,
   },
   watermarkContainer: {
     position: 'absolute',
@@ -237,28 +233,54 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   iconContainer: {
-    width: 36,
-    height: 36,
-    borderRadius: 11,
+    width: 38,
+    height: 38,
+    borderRadius: 12,
     backgroundColor: '#F2DFAC',
-    borderColor: 'rgba(6, 59, 84, 0.10)',
-    borderWidth: 1,
+    borderWidth: 1.5,
+    borderTopColor: 'rgba(255, 253, 244, 0.90)',
+    borderLeftColor: 'rgba(255, 253, 244, 0.85)',
+    borderRightColor: 'rgba(6, 59, 84, 0.22)',
+    borderBottomColor: 'rgba(6, 59, 84, 0.28)',
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
-    elevation: 2,
+    elevation: 4,
+    shadowColor: '#063B54',
+    shadowOffset: { width: 2, height: 3 },
+    shadowOpacity: 0.2,
+    shadowRadius: 5,
+    ...(Platform.OS === 'web'
+      ? ({
+          boxShadow:
+            '3px 3px 6px rgba(6, 59, 84, 0.18), -2px -2px 5px rgba(255, 253, 244, 0.78)',
+        } as any)
+      : {}),
   },
   blueTitleBox: {
-    height: 36,
-    paddingHorizontal: 10,
-    borderRadius: 11,
+    height: 38,
+    paddingHorizontal: 11,
+    borderRadius: 12,
     backgroundColor: '#086288',
-    borderColor: 'rgba(4, 34, 50, 0.18)',
-    borderWidth: 1,
+    borderWidth: 1.5,
+    borderTopColor: 'rgba(125, 186, 224, 0.62)',
+    borderLeftColor: 'rgba(125, 186, 224, 0.50)',
+    borderRightColor: 'rgba(4, 34, 50, 0.42)',
+    borderBottomColor: 'rgba(4, 34, 50, 0.48)',
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 1,
-    elevation: 2,
+    elevation: 4,
+    shadowColor: '#042232',
+    shadowOffset: { width: 2, height: 3 },
+    shadowOpacity: 0.26,
+    shadowRadius: 5,
+    ...(Platform.OS === 'web'
+      ? ({
+          boxShadow:
+            '3px 3px 6px rgba(4, 34, 50, 0.26), -2px -2px 5px rgba(77, 141, 186, 0.30)',
+        } as any)
+      : {}),
   },
   titleText: {
     fontSize: 12,

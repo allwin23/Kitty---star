@@ -7,6 +7,8 @@ import {
   type PomodoroTaskDurationInput,
 } from '@/frontend/src/stores/pomodoro-rules';
 
+export { canStartPomodoroSession, getTaskPomodoroMinutes };
+
 export type PomodoroSessionType = 'focus' | 'short_break' | 'long_break';
 
 export const POMODORO_STALE_MS = 2 * 60 * 60 * 1000; // 2 hours

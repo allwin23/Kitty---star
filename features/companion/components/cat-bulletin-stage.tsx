@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -11,7 +11,7 @@ import { ChevronRight, Sparkles } from 'lucide-react-native';
 
 import { StarryBeigeBackdrop } from '@/components/ui/starry-beige-backdrop';
 import { useCompanionQueueStore } from '../companion-queue-store';
-import { radius, spacing } from '@/theme';
+import { neuCardStyle, neuWellStyle, radius, spacing } from '@/theme';
 
 const FALLBACK_CAT_IMAGE = require('../../../assets/icon.png');
 
@@ -93,36 +93,35 @@ export function CatBulletinStage() {
 
   return (
     <View style={styles.stageParentRow}>
-      {/* Separate Cat Photo Card */}
-      <View
-        style={[
-          styles.catImageCardContainer,
-          Platform.OS === 'web' && ({ elevation: 4 } as any),
-        ]}
-      >
+      {/* 1. Separate Expanded Cat Photo Card */}
+      <View style={styles.catImageCardContainer}>
         <View style={styles.catImageFixedFrame}>
           <Image source={imageSource} style={styles.catImageFixed} resizeMode="contain" />
         </View>
       </View>
 
-      {/* Elevated Light-Beige Bulletin Stage over Starry Warm-Beige Backdrop */}
-      <View style={[styles.bulletinBackdropCard, Platform.OS === 'web' && ({ elevation: 4 } as any)]}>
+      {/* 2. Chaotic Animated Beige & Rare Blue Star-Filled Cat Wisdom Card with Elevated Text Box */}
+      <View style={styles.bulletinBackdropCard}>
         <StarryBeigeBackdrop />
 
-        <View style={styles.foregroundBox}>
-          <View style={styles.billboardHeaderRow}>
-            <View style={styles.liveLedWrapper}>
-              <Animated.View style={[styles.liveLedDot, animatedLedStyle]} />
-              <Text style={styles.liveText}>CAT WISDOM</Text>
-            </View>
-            {queue.length > 0 ? (
-              <Pressable onPress={nextScenario} style={styles.nextQueueBtn}>
-                <Text style={styles.nextQueueText}>+{queue.length}</Text>
-                <ChevronRight size={11} color="#086288" strokeWidth={2.4} />
-              </Pressable>
-            ) : null}
+        {/* Top Bar (Crisp Capsules Over Background Stars) */}
+        <View style={styles.billboardHeaderRow}>
+          <View style={styles.wisdomCapsule}>
+            <Animated.View style={[styles.liveLedDot, animatedLedStyle]} />
+            <Text style={styles.liveText}>CAT WISDOM</Text>
           </View>
 
+          <Pressable onPress={nextScenario} style={styles.nextQueueBtn}>
+            <Text style={styles.nextQueueText}>
+              {queue.length > 0 ? `+${queue.length} Next` : 'Next'}
+            </Text>
+            <ChevronRight size={12} color="#064B68" strokeWidth={2.5} />
+          </Pressable>
+        </View>
+
+        {/* Elevated Light-Beige Message Text Box with Left Ocean Accent Bar */}
+        <View style={styles.foregroundBox}>
+          <View style={styles.leftAccentBar} />
           <View style={styles.textContainer}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
               <Sparkles size={13} color="#086288" strokeWidth={2.4} />
@@ -149,65 +148,55 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   catImageCardContainer: {
-    width: 116,
-    height: 142,
-    backgroundColor: '#FFF6DC',
-    borderColor: 'rgba(6, 59, 84, 0.14)',
-    borderWidth: 1,
-    borderRadius: 20,
+    ...neuCardStyle,
+    width: 128,
+    height: 148,
+    borderRadius: 22,
     padding: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
   },
   catImageFixedFrame: {
+    ...neuWellStyle,
     width: '100%',
     height: '100%',
-    borderRadius: 14,
-    backgroundColor: '#FFEFC4',
-    borderColor: 'rgba(6, 59, 84, 0.10)',
-    borderWidth: 1,
+    borderRadius: 16,
+    padding: 4,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
   catImageFixed: {
-    width: '92%',
-    height: '92%',
+    width: '94%',
+    height: '94%',
   },
   bulletinBackdropCard: {
+    ...neuCardStyle,
     flex: 1,
-    height: 142,
+    height: 148,
     backgroundColor: '#FFEFC4',
-    borderColor: 'rgba(6, 59, 84, 0.14)',
-    borderWidth: 1,
-    borderRadius: 20,
-    padding: 10,
+    borderRadius: 22,
+    padding: 11,
     position: 'relative',
-    overflow: 'hidden',
-    justifyContent: 'center',
-  },
-  foregroundBox: {
-    flex: 1,
-    backgroundColor: '#FFF6DC',
-    borderColor: 'rgba(6, 59, 84, 0.12)',
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
     justifyContent: 'space-between',
-    zIndex: 10,
-    elevation: 2,
+    gap: 8,
   },
   billboardHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    zIndex: 10,
   },
-  liveLedWrapper: {
+  wisdomCapsule: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
+    backgroundColor: '#FFF6DC',
+    borderWidth: 1,
+    borderColor: 'rgba(8, 98, 136, 0.20)',
+    borderRadius: radius.full,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
   },
   liveLedDot: {
     width: 7,
@@ -216,18 +205,42 @@ const styles = StyleSheet.create({
     backgroundColor: '#086288',
   },
   liveText: {
-    color: '#2E5E76',
+    color: '#064B68',
     fontSize: 9,
     fontWeight: '800',
     letterSpacing: 0.7,
   },
+  foregroundBox: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    backgroundColor: '#FFF6DC',
+    borderColor: 'rgba(8, 98, 136, 0.20)',
+    borderWidth: 1,
+    borderRadius: 15,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    zIndex: 10,
+    elevation: 4,
+    shadowColor: '#042232',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.18,
+    shadowRadius: 10,
+  },
+  leftAccentBar: {
+    width: 3.5,
+    alignSelf: 'stretch',
+    borderRadius: 99,
+    backgroundColor: '#064B68',
+  },
   textContainer: {
     flex: 1,
     justifyContent: 'center',
-    gap: 4,
+    gap: 3,
   },
   headlineText: {
-    color: '#086288',
+    color: '#064B68',
     fontSize: 13,
     fontWeight: '800',
     letterSpacing: -0.2,
@@ -236,23 +249,23 @@ const styles = StyleSheet.create({
   subtextText: {
     color: '#063B54',
     fontSize: 12,
-    lineHeight: 17,
-    fontWeight: '600',
+    lineHeight: 16,
+    fontWeight: '700',
   },
   nextQueueBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFEFC4',
-    borderColor: 'rgba(6, 59, 84, 0.14)',
-    borderWidth: 1,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: radius.full,
     gap: 2,
+    backgroundColor: '#FFF6DC',
+    borderColor: 'rgba(8, 98, 136, 0.20)',
+    borderWidth: 1,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: radius.full,
   },
   nextQueueText: {
-    color: '#086288',
-    fontSize: 9,
+    color: '#064B68',
+    fontSize: 10,
     fontWeight: '800',
   },
 });

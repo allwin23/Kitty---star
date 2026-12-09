@@ -1,10 +1,16 @@
+import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 import { palette, spacing } from '@/theme';
 
-type EmptyStateProps = { description?: string; title: string };
+type EmptyStateProps = {
+  description?: string;
+  title: string;
+  icon?: ReactNode;
+  action?: ReactNode;
+};
 
-export function EmptyState({ description, title }: EmptyStateProps) {
+export function EmptyState({ description, title, icon, action }: EmptyStateProps) {
   return (
     <View
       style={{
@@ -14,6 +20,7 @@ export function EmptyState({ description, title }: EmptyStateProps) {
         paddingHorizontal: spacing[16],
       }}
     >
+      {icon ? <View style={{ marginBottom: 4 }}>{icon}</View> : null}
       <Text
         style={{ color: palette.textPrimary, fontSize: 16, fontWeight: '700', textAlign: 'center' }}
       >
@@ -31,6 +38,7 @@ export function EmptyState({ description, title }: EmptyStateProps) {
           {description}
         </Text>
       ) : null}
+      {action ? <View style={{ marginTop: 6 }}>{action}</View> : null}
     </View>
   );
 }

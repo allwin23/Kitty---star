@@ -1,8 +1,9 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { CheckCircle2, Clock, Flame, Timer } from 'lucide-react-native';
+import { CheckCircle2, Clock, Flame, Hourglass } from 'lucide-react-native';
 import { StarryBeigeBackdrop } from '@/components/ui/starry-beige-backdrop';
 import { formatHoursLabel, formatHoursRatio } from '@/frontend/src/lib/format-hours';
+import { neuCardStyle, neuRaisedSmStyle } from '@/theme';
 
 interface PlanTaskHours {
   completed_minutes?: number | null;
@@ -17,8 +18,9 @@ export interface HomeStatsBarProps {
 }
 
 /**
- * Compact 4-tile Home Progress Bar showing Today (Done/Plan), Total Hours, Approved Days, and Streak.
- * Uses StarryBeigeBackdrop with blue-outlined dark-beige stars over #FFEFC4 well surface.
+ * Compact 4-tile Home Progress Bar matching `frontend/src/components/ui/HomeStatsBar.tsx`:
+ * #FFEFC4 warm well card with animated StarryBeigeBackdrop (blue-outlined dark-beige & blue stars)
+ * behind 4 raised neumorphic #FFF6DC summary tiles.
  */
 export function HomeStatsBar({
   todayTasks,
@@ -39,22 +41,42 @@ export function HomeStatsBar({
     {
       label: 'TODAY DONE / PLAN',
       value: formatHoursRatio(todayCompletedMins, todayPlannedMins),
-      icon: Timer,
+      valueColor: '#B84208',
+      iconBg: '#FFE4CE',
+      iconColor: '#B84208',
+      iconBorder: 'transparent',
+      Icon: Hourglass,
+      fillIcon: false,
     },
     {
       label: 'TOTAL HOURS',
       value: formatHoursLabel(totalMinutes),
-      icon: Clock,
+      valueColor: '#063B54',
+      iconBg: '#FFEFC4',
+      iconColor: '#086288',
+      iconBorder: 'rgba(6, 59, 84, 0.12)',
+      Icon: Clock,
+      fillIcon: false,
     },
     {
       label: 'APPROVED DAYS',
-      value: String(approvedDays),
-      icon: CheckCircle2,
+      value: `${approvedDays} ${approvedDays === 1 ? 'day' : 'days'}`,
+      valueColor: '#063B54',
+      iconBg: '#DAF3E9',
+      iconColor: '#187958',
+      iconBorder: 'transparent',
+      Icon: CheckCircle2,
+      fillIcon: false,
     },
     {
-      label: 'DAY STREAK',
-      value: `${streak}d`,
-      icon: Flame,
+      label: 'STREAK',
+      value: `${streak} ${streak === 1 ? 'day' : 'days'}`,
+      valueColor: '#063B54',
+      iconBg: '#FFE4CE',
+      iconColor: '#B84208',
+      iconBorder: 'transparent',
+      Icon: Flame,
+      fillIcon: true,
     },
   ];
 
@@ -63,20 +85,34 @@ export function HomeStatsBar({
       <StarryBeigeBackdrop outlineBeigeStars />
       <View style={styles.gridRow}>
         {cells.map((cell) => {
-          const Icon = cell.icon;
+          const Icon = cell.Icon;
           return (
             <View key={cell.label} style={styles.cell}>
-              <View style={styles.iconRow}>
-                <View style={styles.iconBox}>
-                  <Icon size={13} color="#086288" strokeWidth={2.3} />
-                </View>
+              <View
+                style={[
+                  styles.iconBox,
+                  {
+                    backgroundColor: cell.iconBg,
+                    borderColor: cell.iconBorder,
+                    borderWidth: cell.iconBorder === 'transparent' ? 0 : 1,
+                  },
+                ]}
+              >
+                <Icon
+                  size={15}
+                  color={cell.iconColor}
+                  fill={cell.fillIcon ? cell.iconColor : 'none'}
+                  strokeWidth={2.2}
+                />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={styles.labelText} numberOfLines={1}>
                   {cell.label}
                 </Text>
+                <Text style={[styles.valueText, { color: cell.valueColor }]} numberOfLines={1}>
+                  {cell.value}
+                </Text>
               </View>
-              <Text style={styles.valueText} numberOfLines={1}>
-                {cell.value}
-              </Text>
             </View>
           );
         })}
@@ -87,13 +123,10 @@ export function HomeStatsBar({
 
 const styles = StyleSheet.create({
   outerCard: {
+    ...neuCardStyle,
     backgroundColor: '#FFEFC4',
-    borderColor: 'rgba(6, 59, 84, 0.14)',
-    borderWidth: 1,
-    borderRadius: 20,
     padding: 12,
     position: 'relative',
-    overflow: 'hidden',
   },
   gridRow: {
     flexDirection: 'row',
@@ -102,41 +135,34 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   cell: {
+    ...neuRaisedSmStyle,
     width: '48%',
     flexGrow: 1,
-    backgroundColor: '#FFF6DC',
-    borderColor: 'rgba(6, 59, 84, 0.10)',
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingHorizontal: 12,
+    borderColor: 'rgba(8, 98, 136, 0.16)',
+    paddingHorizontal: 11,
     paddingVertical: 10,
-    gap: 5,
-    elevation: 2,
-  },
-  iconRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 9,
   },
   iconBox: {
-    width: 24,
-    height: 24,
-    borderRadius: 8,
-    backgroundColor: '#F2DFAC',
+    width: 32,
+    height: 32,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   labelText: {
     fontSize: 9,
     fontWeight: '800',
     color: '#2E5E76',
-    letterSpacing: 0.4,
-    flexShrink: 1,
+    letterSpacing: 0.5,
   },
   valueText: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '800',
-    color: '#063B54',
     fontVariant: ['tabular-nums'],
+    marginTop: 1,
   },
 });

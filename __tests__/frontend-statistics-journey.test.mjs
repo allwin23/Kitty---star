@@ -225,7 +225,7 @@ test('Tools page offers Adding Widget for mobile home screen without left-edge d
   assert.ok(manifest.includes('/pomodoro?autoStart=1&fullScreen=1'), 'Web manifest must configure mobile home screen focus shortcut');
   assert.ok(pomodoroPage.includes('SwissPomodoroTakeover') && pomodoroPage.includes('resolveWebWidgetPomodoroLaunch'), 'Web Pomodoro page must render SwissPomodoroTakeover and resolve widget task params');
   assert.ok(swissTakeover.includes('#F5F3EE') && swissTakeover.includes('#111111') && swissTakeover.includes('#D92B2B'), 'Web full-screen takeover must use Classic Swiss Paper Editorial design');
-  assert.ok(expoPomodoro.includes('#F5F3EE') && expoPomodoro.includes('#111111') && expoPomodoro.includes('#D92B2B'), 'Expo full-screen Modal must also use Classic Swiss Paper Editorial design');
+  assert.ok(expoPomodoro.includes('#086288') && expoPomodoro.includes('#064D6B') && expoPomodoro.includes('#FFF6DC') && expoPomodoro.includes('swissOceanContainer'), 'Expo full-screen Modal must use Minimalist Swiss Editorial design in Coastal Ocean theme');
 });
 
 test('Expo mobile app mirrors Coastal Ocean & Buttercream theme, 5th Tools tab with Adding Widget, and /home-excluded intersection stars', () => {
@@ -245,7 +245,7 @@ test('Expo mobile app mirrors Coastal Ocean & Buttercream theme, 5th Tools tab w
   assert.ok(tokens.includes('#086288') && tokens.includes('#FFF6DC') && !tokens.includes('#F63E5F'), 'Expo theme/tokens.ts must use Coastal Ocean & Buttercream palette');
   assert.ok(cherryBg.includes('coastalIntersectionStars') && cherryBg.includes("pathname !== '/home'"), 'Expo CherryBackground must render intersection stars except on /home');
   assert.ok(headerCard.includes('Star') && !headerCard.includes('AnimatedWavingHand'), 'Expo HeaderTitleCard must render beige Star medallion instead of waving hand');
-  assert.ok(layout.includes('name="profile"') && layout.includes("title: 'Tools'"), 'Expo Bottom tabs must expose Tools tab as the last tab');
+  assert.ok(layout.includes('name="profile"') && layout.includes("title: 'Settings'"), 'Expo Bottom tabs must expose Settings tab as the last tab');
   assert.ok(home.includes('HomeStatsBar') && home.includes('CampaignProgressCard') && !home.includes('total_pomodoros'), 'Expo Home must use HomeStatsBar and inline CampaignProgressCard without pomodoro counts');
   assert.ok(campaignCard.includes('Road to Target') && campaignCard.includes('calculateCampaignProgress'), 'Expo CampaignProgressCard must compute Road to Target progress');
   assert.ok(pomodoroStore.includes('selectTaskForFocus') && pomodoroStore.includes('getTaskPomodoroMinutes'), 'Expo pomodoro store must derive duration from selected task');

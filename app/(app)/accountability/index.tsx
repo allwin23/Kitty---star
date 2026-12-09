@@ -1,51 +1,40 @@
-/**
- * Accountability Screen
- *
- * Clear sections:
- *  1. Prior Planning (Tomorrow) — edit draft tasks for TOMORROW only
- *  2. My Initial Plan — read-only snapshot created at day start
- *  3. My Today Tasks — live editable checklist with submit button
- *  4. Partner's Live Tasks — real-time read-only view of partner's task progress
- *  5. Partner Submission — partner's pending submission with review button
- *
- * Auto-start: If today has a draft but no plan, auto-duplicate into plans on mount.
- */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Alert,
   Modal,
   Pressable,
   RefreshControl,
   ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { format, addDays } from 'date-fns';
+import { addDays, format } from 'date-fns';
 import {
   BookmarkPlus,
-  CalendarDays,
-  ChevronDown,
-  ChevronUp,
+  Calendar,
+  CheckCircle2,
+  Circle,
   Clock,
-  ListChecks,
+  FolderOpen,
+  Play,
+  Plus,
   Send,
   Star,
   Trash2,
+  Users,
   X,
 } from 'lucide-react-native';
 
 import { plannerService, notificationService } from '@/services/backend';
 import {
-  getDraft,
-  getInitialPlan,
   getCurrentPlan,
+  getDraft,
   getPartnerCurrentPlan,
-  getPartnerSubmission,
   getPartnerProfile,
-  getReviewDeadline,
+  getPartnerSubmission,
 } from '@/services/planner-read.service';
 import { queryKeys } from '@/lib/query-keys';
 import { syncTodoWidgetTasks } from '@/lib/widget-bridge';
@@ -59,33 +48,39 @@ import {
 } from '@/stores/plan-template-store';
 import { shouldAutoApplyDefaultTemplate } from '@/frontend/src/stores/plan-template-rules';
 import { formatHoursLabel, formatHoursRatio } from '@/frontend/src/lib/format-hours';
-import { supabase } from '@/lib/supabase';
 import { CompanionBus } from '@/features/companion/event-bus';
 import {
   Button,
   Card,
   EmptyState,
-  ErrorState,
   HeaderTitleCard,
   Loading,
   Screen,
 } from '@/components/ui';
-import { TodoList, type TodoTask } from '@/features/accountability/todo-list';
-import { PomodoroModal } from '@/features/accountability/pomodoro-modal';
-import { palette, radius, spacing } from '@/theme';
+import {
+  neuCanvasTrayStyle,
+  neuCardStyle,
+  neuInputStyle,
+  neuRaisedSmStyle,
+  neuRecessedStyle,
+  neuWellStyle,
+  spacing,
+} from '@/theme';
+
+const DURATION_PRESETS = ['15', '25', '30', '45', '55', '60', '90'] as const;
 
 const getTodayStr = () => format(new Date(), 'yyyy-MM-dd');
 const getTomorrowStr = (dateStr: string) =>
   format(addDays(new Date(dateStr + 'T00:00:00'), 1), 'yyyy-MM-dd');
 
-function SectionTitle({ children }: { children: string }) {
-  return (
-    <Text
-      style={{ color: palette.textPrimary, fontSize: 18, fontWeight: '800', letterSpacing: -0.2 }}
-    >
-      {children}
-    </Text>
-  );
+interface PlanTaskRow {
+  id: string;
+  title: string;
+  estimated_minutes: number;
+  completed_minutes: number;
+  completed_pomodoros?: number;
+  status: 'pending' | 'completed';
+  order: number;
 }
 
 export default function AccountabilityScreen() {
@@ -97,31 +92,37 @@ export default function AccountabilityScreen() {
   const selectTaskForFocus = usePomodoroStore((s) => s.selectTaskForFocus);
 
   const userIdKey = user?.id ?? 'anon';
-  const planTemplateState = usePlanTemplateStore();
-  const userTemplates = selectUserTemplates(planTemplateState, userIdKey);
-  const defaultTemplate = selectDefaultTemplate(planTemplateState, userIdKey);
-  const autoAppliedDates = selectAutoAppliedDates(planTemplateState, userIdKey);
+  const templateStore = usePlanTemplateStore();
+  const userTemplates = selectUserTemplates(templateStore, userIdKey);
+  const defaultTemplate = selectDefaultTemplate(templateStore, userIdKey);
+  const autoAppliedDates = selectAutoAppliedDates(templateStore, userIdKey);
 
   const [today, setToday] = useState(getTodayStr);
   const tomorrow = getTomorrowStr(today);
 
   const [activeTab, setActiveTab] = useState<'today' | 'tomorrow'>('today');
-  const [showInitialSnapshot, setShowInitialSnapshot] = useState(false);
-  const [templatesModalOpen, setTemplatesModalOpen] = useState(false);
-  const [newTemplateName, setNewTemplateName] = useState('');
-  const [newTemplateDefault, setNewTemplateDefault] = useState(true);
+  const [newTaskTitle, setNewTaskTitle] = useState('');
+  const [newTaskMinutes, setNewTaskMinutes] = useState('30');
+  const [newDraftTitle, setNewDraftTitle] = useState('');
+  const [newDraftMinutes, setNewDraftMinutes] = useState('30');
+  const [taskError, setTaskError] = useState<string | null>(null);
+  const [draftError, setDraftError] = useState<string | null>(null);
+  const [savingDraft, setSavingDraft] = useState(false);
 
-  const [pomodoroTask, setPomodoroTask] = useState<TodoTask | null>(null);
-  const [savingTaskId, setSavingTaskId] = useState<string | null>(null);
+  const [templateFolderOpen, setTemplateFolderOpen] = useState(false);
+  const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
+  const [templateName, setTemplateName] = useState('');
+  const [makeTemplateDefault, setMakeTemplateDefault] = useState(false);
+  const [templateNotice, setTemplateNotice] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const autoStartRef = useRef(false);
 
-  // Check midnight date change dynamically
+  const autoAppliedTomorrowRef = useRef<string | null>(null);
+  const autoAppliedTodayRef = useRef<string | null>(null);
+
   const checkMidnightRefresh = useCallback(() => {
     const freshToday = getTodayStr();
     if (freshToday !== today) {
       setToday(freshToday);
-      autoStartRef.current = false;
       return true;
     }
     return false;
@@ -130,22 +131,9 @@ export default function AccountabilityScreen() {
   useEffect(() => {
     const interval = setInterval(() => {
       checkMidnightRefresh();
-    }, 10000);
+    }, 15000);
     return () => clearInterval(interval);
   }, [checkMidnightRefresh]);
-
-  // ─── Partner Profile Query ────────────────────────────────────────────────
-  const partnerProfileQ = useQuery({
-    queryKey: queryKeys.partnerProfile,
-    queryFn: getPartnerProfile,
-    enabled: !!user,
-  });
-
-  const partnerProfile = partnerProfileQ.data;
-  const partnerName =
-    partnerProfile?.full_name?.trim() || partnerProfile?.email?.split('@')[0] || 'Your partner';
-
-  // ─── My Queries ─────────────────────────────────────────────────────────────
 
   const currentPlanQ = useQuery({
     queryKey: queryKeys.currentPlan(today),
@@ -153,191 +141,77 @@ export default function AccountabilityScreen() {
     enabled: !!user,
   });
 
-  const currentPlan = currentPlanQ.data as {
-    id: string;
-    status: 'editing' | 'submitted';
-    current_tasks: {
-      id: string;
-      title: string;
-      estimated_minutes: number;
-      completed_minutes: number;
-      completed_pomodoros: number;
-      status: 'pending' | 'completed';
-      order: number;
-    }[];
-  } | null;
-
-  // Prior planning is ALWAYS for tomorrow
-  const draftQ = useQuery({
+  const tomorrowDraftQ = useQuery({
     queryKey: queryKeys.draft(tomorrow),
     queryFn: () => getDraft(tomorrow),
     enabled: !!user,
   });
 
-  // Check if today has a draft (for auto-start when the day rolls over)
-  const todayDraftQ = useQuery({
-    queryKey: queryKeys.draft(today),
-    queryFn: () => getDraft(today),
-    enabled: !!user && !currentPlan && !currentPlanQ.isLoading,
-  });
-
-  const initialPlanQ = useQuery({
-    queryKey: queryKeys.initialPlan(today),
-    queryFn: () => getInitialPlan(today),
-    enabled: !!user,
-  });
-
-  const todayReportQ = useQuery({
-    queryKey: ['today-report', today],
-    queryFn: async () => {
-      if (!user?.id) return null;
-      const { data, error } = await supabase
-        .from('daily_reports')
-        .select('*, report_tasks(*)')
-        .eq('date', today)
-        .eq('user_id', user.id)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!user,
-  });
-
-  const todayReport = todayReportQ.data;
-
-  useFocusEffect(
-    useCallback(() => {
-      checkMidnightRefresh();
-      void currentPlanQ.refetch();
-      void todayReportQ.refetch();
-    }, [checkMidnightRefresh, currentPlanQ, todayReportQ]),
-  );
-
-  // ─── Auto-start: duplicate today's draft into plans ─────────────────────────
-
-  const startDayMutation = useMutation({
-    mutationFn: async () => {
-      try {
-        return await plannerService.createDailyPlans(today);
-      } catch (e: any) {
-        // Fallback: create default draft if needed and retry plan creation
-        await plannerService.createDraft(today, [
-          { title: 'Daily Focus Session', estimated_minutes: 25 },
-        ]);
-        return await plannerService.createDailyPlans(today);
-      }
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.initialPlan(today) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.currentPlan(today) });
-      void queryClient.invalidateQueries({ queryKey: ['draft'] });
-      void queryClient.invalidateQueries({ queryKey: ['today-report', today] });
-    },
-    onError: (e: Error) => {
-      autoStartRef.current = false;
-      Alert.alert('Error starting day', e.message);
-    },
-  });
-
-  const todayDraft = todayDraftQ.data as {
-    id: string;
-    draft_tasks?: { id: string; title: string; estimated_minutes: number; order: number }[];
-  } | null;
-
-  const hasTodayDraftTasks = (todayDraft?.draft_tasks ?? []).length > 0;
-  const hasTodayReport = !!todayReport;
-
-  useEffect(() => {
-    // Auto-start: if today has a draft with tasks but no plan exists, and not finalized yet
-    if (
-      !currentPlan &&
-      !currentPlanQ.isLoading &&
-      hasTodayDraftTasks &&
-      !todayDraftQ.isLoading &&
-      !hasTodayReport &&
-      !todayReportQ.isLoading &&
-      !autoStartRef.current &&
-      !startDayMutation.isPending
-    ) {
-      autoStartRef.current = true;
-      void startDayMutation.mutateAsync();
-    }
-  }, [
-    currentPlan,
-    currentPlanQ.isLoading,
-    hasTodayDraftTasks,
-    todayDraftQ.isLoading,
-    hasTodayReport,
-    todayReportQ.isLoading,
-    startDayMutation,
-  ]);
-
-  // ─── Partner Queries ────────────────────────────────────────────────────────
-
   const partnerPlanQ = useQuery({
     queryKey: queryKeys.partnerPlan(today),
     queryFn: () => getPartnerCurrentPlan(today),
     enabled: !!user,
-    refetchInterval: 30000, // Poll every 30s for live updates
+    refetchInterval: 30000,
   });
 
-  const partnerQ = useQuery({
+  const partnerSubmissionQ = useQuery({
     queryKey: queryKeys.partnerSubmission,
     queryFn: getPartnerSubmission,
     enabled: !!user,
   });
 
-  const partnerLatestReportQ = useQuery({
-    queryKey: ['partner-latest-report', profile?.partner_id],
-    queryFn: async () => {
-      const pId = profile?.partner_id;
-      if (!pId) return null;
-      const { data, error } = await supabase
-        .from('daily_reports')
-        .select('*, report_tasks(*)')
-        .eq('user_id', pId)
-        .order('date', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!profile?.partner_id,
+  const partnerProfileQ = useQuery({
+    queryKey: queryKeys.partnerProfile,
+    queryFn: getPartnerProfile,
+    enabled: !!user,
   });
 
-  const myLatestReportQ = useQuery({
-    queryKey: ['my-latest-report', user?.id],
-    queryFn: async () => {
-      if (!user?.id) return null;
-      const { data, error } = await supabase
-        .from('daily_reports')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('date', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (error) throw error;
-      return data as { date: string; approval_status: 'approved' | 'rejected'; review_comment: string | null } | null;
-    },
-    enabled: !!user?.id,
-  });
+  const currentPlan = currentPlanQ.data as {
+    id: string;
+    status: 'editing' | 'submitted';
+    current_tasks?: PlanTaskRow[];
+  } | null;
 
-  // ─── Cache invalidation ─────────────────────────────────────────────────────
+  const tomorrowDraft = tomorrowDraftQ.data as {
+    draft_tasks?: { id?: string; title: string; estimated_minutes: number; order?: number }[];
+  } | null;
+
+  const tomorrowDraftTasks = (tomorrowDraft?.draft_tasks ?? [])
+    .slice()
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+
+  const partnerPlan = partnerPlanQ.data as {
+    id: string;
+    current_tasks?: PlanTaskRow[];
+  } | null;
+
+  const partnerSubmission = partnerSubmissionQ.data as {
+    id: string;
+    status?: string;
+  } | null;
+
+  const partnerProfile = partnerProfileQ.data;
+  const partnerName =
+    partnerProfile?.full_name?.trim() || partnerProfile?.email?.split('@')[0] || 'Study Partner';
 
   const invalidateAll = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ['draft'] });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.initialPlan(today) });
     void queryClient.invalidateQueries({ queryKey: queryKeys.currentPlan(today) });
     void queryClient.invalidateQueries({ queryKey: queryKeys.partnerPlan(today) });
     void queryClient.invalidateQueries({ queryKey: queryKeys.partnerSubmission });
     void queryClient.invalidateQueries({ queryKey: queryKeys.reports });
     void queryClient.invalidateQueries({ queryKey: queryKeys.userStats });
-    void queryClient.invalidateQueries({ queryKey: ['today-report', today] });
-    void queryClient.invalidateQueries({ queryKey: ['partner-latest-report', profile?.partner_id] });
-    void queryClient.invalidateQueries({ queryKey: ['my-latest-report', user?.id] });
-  }, [queryClient, today, profile?.partner_id, user?.id]);
+  }, [queryClient, today]);
 
-  // Realtime: listen for notifications to auto-refresh on review events
+  useFocusEffect(
+    useCallback(() => {
+      checkMidnightRefresh();
+      void currentPlanQ.refetch();
+      void tomorrowDraftQ.refetch();
+    }, [checkMidnightRefresh, currentPlanQ, tomorrowDraftQ]),
+  );
+
+  // Realtime notification & partner updates
   const channelRef = useRef<ReturnType<typeof notificationService.subscribe> | null>(null);
   useEffect(() => {
     channelRef.current = notificationService.subscribe(() => {
@@ -348,7 +222,6 @@ export default function AccountabilityScreen() {
     };
   }, [invalidateAll]);
 
-  // Realtime: subscribe to partner's changes (plans, tasks, submissions) for live visibility
   const partnerChannelRef = useRef<ReturnType<
     typeof plannerService.subscribeToPartnerChanges
   > | null>(null);
@@ -358,7 +231,6 @@ export default function AccountabilityScreen() {
     partnerChannelRef.current = plannerService.subscribeToPartnerChanges(partnerId, () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.partnerPlan(today) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.partnerSubmission });
-
       CompanionBus.emit({
         eventType: 'PartnerCompletedTask',
         priority: 'high',
@@ -370,7 +242,271 @@ export default function AccountabilityScreen() {
         plannerService.unsubscribe(partnerChannelRef.current);
       }
     };
-  }, [partnerId, queryClient]);
+  }, [partnerId, partnerName, queryClient, today]);
+
+  // Auto-apply default morning template to Tomorrow when empty
+  useEffect(() => {
+    if (!user?.id || !tomorrowDraftQ.isFetched || !defaultTemplate) return;
+    if (autoAppliedTomorrowRef.current === `${tomorrow}:${defaultTemplate.id}`) return;
+
+    const shouldApply = shouldAutoApplyDefaultTemplate({
+      defaultTemplate,
+      existingTasksCount: tomorrowDraftTasks.length,
+      targetDate: tomorrow,
+      autoAppliedDates,
+    });
+    if (!shouldApply) return;
+
+    autoAppliedTomorrowRef.current = `${tomorrow}:${defaultTemplate.id}`;
+    templateStore.markDateAutoApplied(userIdKey, tomorrow);
+
+    void plannerService
+      .createDraft(tomorrow, defaultTemplate.tasks)
+      .then(() => {
+        setTemplateNotice(`Default template "${defaultTemplate.name}" loaded automatically.`);
+        void queryClient.invalidateQueries({ queryKey: queryKeys.draft(tomorrow) });
+      })
+      .catch((err) => {
+        console.warn('[Accountability] Auto-apply tomorrow default template warning:', err);
+      });
+  }, [
+    user?.id,
+    userIdKey,
+    tomorrowDraftQ.isFetched,
+    tomorrowDraftTasks.length,
+    tomorrow,
+    defaultTemplate,
+    autoAppliedDates,
+    templateStore,
+    queryClient,
+  ]);
+
+  // Auto-initialize Today from default template if no plan or draft exists yet today
+  useEffect(() => {
+    if (!user?.id || !currentPlanQ.isFetched || currentPlan || !defaultTemplate) return;
+    if (autoAppliedTodayRef.current === `${today}:${defaultTemplate.id}`) return;
+
+    const shouldApply = shouldAutoApplyDefaultTemplate({
+      defaultTemplate,
+      existingTasksCount: 0,
+      targetDate: today,
+      autoAppliedDates,
+    });
+    if (!shouldApply) return;
+
+    autoAppliedTodayRef.current = `${today}:${defaultTemplate.id}`;
+    templateStore.markDateAutoApplied(userIdKey, today);
+
+    void (async () => {
+      try {
+        const existingTodayDraft = (await getDraft(today)) as {
+          draft_tasks?: { id: string }[];
+        } | null;
+        if (existingTodayDraft?.draft_tasks && existingTodayDraft.draft_tasks.length > 0) {
+          await plannerService.createDailyPlans(today);
+          void queryClient.invalidateQueries({ queryKey: queryKeys.currentPlan(today) });
+          return;
+        }
+        await plannerService.createDraft(today, defaultTemplate.tasks);
+        await plannerService.createDailyPlans(today);
+        void queryClient.invalidateQueries({ queryKey: queryKeys.currentPlan(today) });
+      } catch (err) {
+        console.warn('[Accountability] Auto-apply today default template warning:', err);
+      }
+    })();
+  }, [
+    user?.id,
+    userIdKey,
+    currentPlanQ.isFetched,
+    currentPlan,
+    today,
+    defaultTemplate,
+    autoAppliedDates,
+    templateStore,
+    queryClient,
+  ]);
+
+  const getNextTaskOrder = (list: { order?: number | null }[] | undefined) =>
+    (list ?? []).reduce((max, t) => Math.max(max, Number(t.order ?? 0)), -1) + 1;
+
+  // Add task to today's plan (auto-creates today's plan seamlessly when absent — no Initial Plan gate!)
+  const addTaskMutation = useMutation({
+    mutationFn: async () => {
+      const title = newTaskTitle.trim();
+      if (!title) {
+        throw new Error('Please enter a task title first.');
+      }
+      const estimatedMinutes = Math.max(1, parseInt(newTaskMinutes, 10) || 30);
+
+      if (currentPlan?.id) {
+        if (currentPlan.status === 'submitted') {
+          throw new Error("Today's plan is already submitted and cannot be edited.");
+        }
+        await plannerService.addTask({
+          plan_id: currentPlan.id,
+          title,
+          estimated_minutes: estimatedMinutes,
+          order: getNextTaskOrder(currentPlan.current_tasks),
+        });
+        return;
+      }
+
+      const existingDraft = (await getDraft(today)) as {
+        draft_tasks?: { id: string }[];
+      } | null;
+
+      if (existingDraft?.draft_tasks && existingDraft.draft_tasks.length > 0) {
+        const res = (await plannerService.createDailyPlans(today)) as { status?: string } | null;
+        if (res?.status === 'finalized') {
+          throw new Error("Today's accountability report is already finalized.");
+        }
+        const createdPlan = (await getCurrentPlan(today)) as typeof currentPlan;
+        if (!createdPlan?.id) {
+          throw new Error("Could not start today's plan. Please refresh and try again.");
+        }
+        await plannerService.addTask({
+          plan_id: createdPlan.id,
+          title,
+          estimated_minutes: estimatedMinutes,
+          order: getNextTaskOrder(createdPlan.current_tasks),
+        });
+      } else {
+        await plannerService.createDraft(today, [{ title, estimated_minutes: estimatedMinutes }]);
+        const res = (await plannerService.createDailyPlans(today)) as { status?: string } | null;
+        if (res?.status === 'finalized') {
+          throw new Error("Today's accountability report is already finalized.");
+        }
+      }
+    },
+    onSuccess: () => {
+      setTaskError(null);
+      setNewTaskTitle('');
+      void queryClient.invalidateQueries({ queryKey: queryKeys.currentPlan(today) });
+    },
+    onError: (err: Error) => {
+      setTaskError(err.message || 'Failed to add task.');
+    },
+  });
+
+  const deleteTaskMutation = useMutation({
+    mutationFn: (taskId: string) => plannerService.deleteTask(taskId),
+    onSuccess: () => {
+      setTaskError(null);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.currentPlan(today) });
+    },
+    onError: (err: Error) => {
+      setTaskError(err.message || 'Could not delete task.');
+    },
+  });
+
+  const tasks = [...(currentPlan?.current_tasks ?? [])].sort(
+    (a, b) => (a.order ?? 0) - (b.order ?? 0),
+  );
+
+  // Sync Android home-screen To-Do widget whenever today's tasks change
+  useEffect(() => {
+    if (!currentPlan) return;
+    void syncTodoWidgetTasks(tasks, today);
+  }, [currentPlan, tasks, today]);
+
+  const handleStartPomodoroOnTask = (task: PlanTaskRow) => {
+    selectTaskForFocus(task);
+    router.push('/(app)/pomodoro');
+  };
+
+  const handleAddTomorrowTask = async () => {
+    const title = newDraftTitle.trim();
+    if (!title) {
+      setDraftError('Please enter a task title for tomorrow.');
+      return;
+    }
+    if (savingDraft) return;
+    setDraftError(null);
+    setSavingDraft(true);
+    try {
+      const next = tomorrowDraftTasks.map((t) => ({
+        title: t.title,
+        estimated_minutes: t.estimated_minutes,
+      }));
+      next.push({
+        title,
+        estimated_minutes: Math.max(1, parseInt(newDraftMinutes, 10) || 30),
+      });
+      await plannerService.createDraft(tomorrow, next);
+      setNewDraftTitle('');
+      void queryClient.invalidateQueries({ queryKey: queryKeys.draft(tomorrow) });
+    } catch (err: any) {
+      setDraftError(err?.message || 'Failed to add tomorrow task.');
+    } finally {
+      setSavingDraft(false);
+    }
+  };
+
+  const handleDeleteTomorrowTask = async (idxToRemove: number) => {
+    if (savingDraft) return;
+    setDraftError(null);
+    setSavingDraft(true);
+    try {
+      const remaining = tomorrowDraftTasks
+        .filter((_, idx) => idx !== idxToRemove)
+        .map((t) => ({
+          title: t.title,
+          estimated_minutes: t.estimated_minutes,
+        }));
+      await plannerService.createDraft(tomorrow, remaining);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.draft(tomorrow) });
+    } catch (err: any) {
+      setDraftError(err?.message || 'Failed to remove tomorrow task.');
+    } finally {
+      setSavingDraft(false);
+    }
+  };
+
+  const handleSaveCurrentAsTemplate = () => {
+    const cleanName = templateName.trim();
+    if (!cleanName) {
+      setDraftError('Please enter a template name.');
+      return;
+    }
+    if (tomorrowDraftTasks.length === 0) {
+      setDraftError('Add at least one task before saving a template.');
+      return;
+    }
+    setDraftError(null);
+    templateStore.saveTemplate(userIdKey, {
+      name: cleanName,
+      tasks: tomorrowDraftTasks.map((t) => ({
+        title: t.title,
+        estimated_minutes: Math.max(1, Number(t.estimated_minutes) || 30),
+      })),
+      makeDefault: makeTemplateDefault,
+    });
+    setTemplateName('');
+    setMakeTemplateDefault(false);
+    setSaveTemplateOpen(false);
+    setTemplateNotice(
+      makeTemplateDefault
+        ? `Saved "${cleanName}" and set as your daily default template.`
+        : `Saved "${cleanName}" to your Template Folder.`,
+    );
+  };
+
+  const handleLoadTemplateIntoTomorrow = async (template: PlanTemplate) => {
+    if (savingDraft) return;
+    setDraftError(null);
+    setSavingDraft(true);
+    try {
+      templateStore.markDateAutoApplied(userIdKey, tomorrow);
+      await plannerService.createDraft(tomorrow, template.tasks);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.draft(tomorrow) });
+      setTemplateFolderOpen(false);
+      setTemplateNotice(`Loaded "${template.name}" into Plan Tomorrow.`);
+    } catch (err: any) {
+      setDraftError(err?.message || 'Failed to load template.');
+    } finally {
+      setSavingDraft(false);
+    }
+  };
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -378,288 +514,21 @@ export default function AccountabilityScreen() {
     setRefreshing(false);
   };
 
-  // ─── Draft / Prior Planning mutations (always for TOMORROW) ─────────────────
+  const completedCount = tasks.filter((t) => t.status === 'completed').length;
+  const progressPercent = tasks.length > 0 ? Math.round((completedCount / tasks.length) * 100) : 0;
+  const completedMinutes = tasks.reduce(
+    (sum, t) => sum + Math.max(0, Number(t.completed_minutes) || 0),
+    0,
+  );
+  const totalPlannedMinutes = tasks.reduce(
+    (sum, t) => sum + Math.max(0, Number(t.estimated_minutes) || 0),
+    0,
+  );
+  const tomorrowPlannedMinutes = tomorrowDraftTasks.reduce(
+    (sum, t) => sum + Math.max(0, Number(t.estimated_minutes) || 0),
+    0,
+  );
 
-  const draftTasks: TodoTask[] = (
-    (
-      draftQ.data as {
-        draft_tasks?: { id: string; title: string; estimated_minutes: number; order: number }[];
-      } | null
-    )?.draft_tasks ?? []
-  )
-    .slice()
-    .sort((a, b) => a.order - b.order)
-    .map((t) => ({ ...t, status: 'pending' as const }));
-
-  const saveDraftMutation = useMutation({
-    mutationFn: (tasks: { title: string; estimated_minutes: number }[]) =>
-      plannerService.createDraft(tomorrow, tasks),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.draft(tomorrow) });
-    },
-    onError: (e: Error) => Alert.alert('Error saving draft', e.message),
-  });
-
-  const handleDraftAdd = async (title: string, minutes: number) => {
-    const current = draftTasks.map((t) => ({
-      title: t.title,
-      estimated_minutes: t.estimated_minutes,
-    }));
-    await saveDraftMutation.mutateAsync([...current, { title, estimated_minutes: minutes }]);
-  };
-
-  const handleDraftEdit = async (task: TodoTask, title: string, minutes: number) => {
-    const updated = draftTasks.map((t) =>
-      t.id === task.id
-        ? { title, estimated_minutes: minutes }
-        : { title: t.title, estimated_minutes: t.estimated_minutes },
-    );
-    await saveDraftMutation.mutateAsync(updated);
-  };
-
-  const handleDraftDelete = async (taskId: string) => {
-    const remaining = draftTasks
-      .filter((t) => t.id !== taskId)
-      .map((t) => ({ title: t.title, estimated_minutes: t.estimated_minutes }));
-    await saveDraftMutation.mutateAsync(remaining);
-  };
-
-  // ─── Manual "Start Empty Day" for users who didn't plan ahead ───────────────
-
-  const startEmptyDayMutation = useMutation({
-    mutationFn: async () => {
-      // Create an empty draft for today, then duplicate into plans
-      await plannerService.createDraft(today, [{ title: 'New task', estimated_minutes: 25 }]);
-      return plannerService.createDailyPlans(today);
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.initialPlan(today) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.currentPlan(today) });
-      void queryClient.invalidateQueries({ queryKey: ['draft'] });
-    },
-    onError: (e: Error) => Alert.alert('Error starting day', e.message),
-  });
-
-  // ─── My Live Todo mutations ─────────────────────────────────────────────────
-
-  const currentTasks: TodoTask[] = (currentPlan?.current_tasks ?? [])
-    .slice()
-    .sort((a, b) => a.order - b.order)
-    .map((t) => ({
-      id: t.id,
-      title: t.title,
-      estimated_minutes: t.estimated_minutes,
-      completed_minutes: t.completed_minutes,
-      status: t.status,
-      completed_pomodoros: t.completed_pomodoros,
-      order: t.order,
-    }));
-
-  useEffect(() => {
-    if (!currentPlan) return;
-    void syncTodoWidgetTasks(currentTasks, today);
-  }, [currentPlan, currentTasks, today]);
-
-  const handleTaskEdit = async (task: TodoTask, title: string, minutes: number) => {
-    setSavingTaskId(task.id);
-    try {
-      await plannerService.updateTask(task.id, {
-        title,
-        estimated_minutes: minutes,
-        order: task.order,
-      });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.currentPlan(today) });
-    } finally {
-      setSavingTaskId(null);
-    }
-  };
-
-  const handleTaskDelete = async (taskId: string) => {
-    await plannerService.deleteTask(taskId);
-    void queryClient.invalidateQueries({ queryKey: queryKeys.currentPlan(today) });
-  };
-
-  const handleTaskAdd = async (title: string, minutes: number) => {
-    if (!currentPlan) return;
-    const maxOrder = currentTasks.reduce((m, t) => Math.max(m, t.order), -1) + 1;
-    await plannerService.addTask({
-      plan_id: currentPlan.id,
-      title,
-      estimated_minutes: minutes,
-      order: maxOrder,
-    });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.currentPlan(today) });
-  };
-
-  // ─── Initial plan tasks ──────────────────────────────────────────────────────
-
-  const initialPlan = initialPlanQ.data as {
-    id: string;
-    initial_tasks: { id: string; title: string; estimated_minutes: number; order: number }[];
-  } | null;
-
-  const initialTasks: TodoTask[] = (initialPlan?.initial_tasks ?? [])
-    .slice()
-    .sort((a, b) => a.order - b.order)
-    .map((t) => ({ ...t, status: 'pending' as const }));
-
-  // ─── Partner live tasks ──────────────────────────────────────────────────────
-
-  const todayPlannedMins = currentTasks.reduce((s, t) => s + (Number(t.estimated_minutes) || 0), 0);
-  const todayCompletedMins = currentTasks.reduce((s, t) => s + (Number(t.completed_minutes) || 0), 0);
-  const todayHoursPct =
-    todayPlannedMins > 0
-      ? Math.min(100, Math.round((todayCompletedMins / todayPlannedMins) * 100))
-      : 0;
-  const tomorrowPlannedMins = draftTasks.reduce((s, t) => s + (Number(t.estimated_minutes) || 0), 0);
-
-  // Auto-apply default morning template to Tomorrow when empty and not yet auto-applied
-  useEffect(() => {
-    if (
-      draftQ.isLoading ||
-      saveDraftMutation.isPending ||
-      !user ||
-      !shouldAutoApplyDefaultTemplate({
-        defaultTemplate,
-        existingTasksCount: draftTasks.length,
-        targetDate: tomorrow,
-        autoAppliedDates,
-      })
-    ) {
-      return;
-    }
-    if (!defaultTemplate) return;
-    planTemplateState.markDateAutoApplied(userIdKey, tomorrow);
-    void saveDraftMutation.mutateAsync(
-      defaultTemplate.tasks.map((t) => ({
-        title: t.title,
-        estimated_minutes: t.estimated_minutes,
-      })),
-    );
-  }, [
-    draftQ.isLoading,
-    draftTasks.length,
-    tomorrow,
-    defaultTemplate,
-    autoAppliedDates,
-    saveDraftMutation,
-    user,
-    userIdKey,
-    planTemplateState,
-  ]);
-
-  const handleFocusTask = (task: TodoTask) => {
-    selectTaskForFocus(task);
-    router.push('/(app)/pomodoro');
-  };
-
-  const handleSaveCurrentAsTemplate = () => {
-    const sourceTasks = activeTab === 'tomorrow' ? draftTasks : currentTasks;
-    const cleanName = newTemplateName.trim();
-    if (!cleanName) {
-      Alert.alert('Template Name Required', 'Enter a short name for this plan template.');
-      return;
-    }
-    if (sourceTasks.length === 0) {
-      Alert.alert(
-        'No Tasks to Save',
-        `Add at least one task in ${activeTab === 'tomorrow' ? 'Plan Tomorrow' : "Today's Plan"} first.`,
-      );
-      return;
-    }
-    planTemplateState.saveTemplate(userIdKey, {
-      name: cleanName,
-      tasks: sourceTasks.map((t) => ({
-        title: t.title,
-        estimated_minutes: Math.max(1, Number(t.estimated_minutes) || 30),
-      })),
-      makeDefault: newTemplateDefault,
-    });
-    setNewTemplateName('');
-    Alert.alert('Template Saved', `"${cleanName}" is ready for one-tap planning.`);
-  };
-
-  const handleApplyTemplateToTarget = async (tpl: PlanTemplate, target: 'today' | 'tomorrow') => {
-    if (target === 'tomorrow') {
-      await saveDraftMutation.mutateAsync(
-        tpl.tasks.map((t) => ({
-          title: t.title,
-          estimated_minutes: t.estimated_minutes,
-        })),
-      );
-      setActiveTab('tomorrow');
-      setTemplatesModalOpen(false);
-      return;
-    }
-
-    if (!currentPlan) {
-      await plannerService.createDraft(
-        today,
-        tpl.tasks.map((t) => ({
-          title: t.title,
-          estimated_minutes: t.estimated_minutes,
-        })),
-      );
-      await startDayMutation.mutateAsync();
-    } else if (currentPlan.status === 'editing') {
-      let maxOrder = currentTasks.reduce((m, t) => Math.max(m, t.order), -1);
-      for (const task of tpl.tasks) {
-        maxOrder += 1;
-        await plannerService.addTask({
-          plan_id: currentPlan.id,
-          title: task.title,
-          estimated_minutes: task.estimated_minutes,
-          order: maxOrder,
-        });
-      }
-      void queryClient.invalidateQueries({ queryKey: queryKeys.currentPlan(today) });
-    }
-    setActiveTab('today');
-    setTemplatesModalOpen(false);
-  };
-
-  const partnerPlan = partnerPlanQ.data as {
-    id: string;
-    status: 'editing' | 'submitted';
-    user_id: string;
-    current_tasks: {
-      id: string;
-      title: string;
-      estimated_minutes: number;
-      completed_minutes: number;
-      completed_pomodoros: number;
-      status: 'pending' | 'completed';
-      order: number;
-    }[];
-  } | null;
-
-  const partnerTasks: TodoTask[] = (partnerPlan?.current_tasks ?? [])
-    .slice()
-    .sort((a, b) => a.order - b.order)
-    .map((t) => ({
-      id: t.id,
-      title: t.title,
-      estimated_minutes: t.estimated_minutes,
-      status: t.status,
-      completed_pomodoros: t.completed_pomodoros,
-      order: t.order,
-    }));
-
-  const partnerCompletedCount = partnerTasks.filter((t) => t.status === 'completed').length;
-
-  // ─── Partner submission ──────────────────────────────────────────────────────
-
-  const partnerSub = partnerQ.data as {
-    id: string;
-    submitted_at: string;
-    status: string;
-    profiles?: { full_name: string | null; avatar_url: string | null } | null;
-    current_plans?: { current_tasks: { title: string; status: string }[] } | null;
-  } | null;
-
-  // ─── Render ──────────────────────────────────────────────────────────────────
-
-  const tomorrowFormatted = format(new Date(tomorrow + 'T00:00:00'), 'dd MMM');
   return (
     <Screen>
       <ScrollView
@@ -668,913 +537,975 @@ export default function AccountabilityScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />
         }
       >
-        <View style={{ gap: spacing.lg, paddingBottom: 160 }}>
-          {/* Header + Templates action */}
+        <View style={{ gap: spacing[16], paddingBottom: 150 }}>
+          {/* Header */}
           <HeaderTitleCard
             title="Daily Plan"
-            subtitle={format(new Date(), 'EEEE, d MMMM yyyy')}
-            rightContent={
-              <Pressable
-                onPress={() => setTemplatesModalOpen(true)}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 5,
-                  backgroundColor: '#FFEFC4',
-                  borderRadius: 999,
-                  borderWidth: 1,
-                  borderColor: 'rgba(6, 59, 84, 0.14)',
-                  paddingHorizontal: 10,
-                  paddingVertical: 6,
-                }}
-              >
-                <BookmarkPlus size={13} color="#086288" strokeWidth={2.3} />
-                <Text style={{ fontSize: 11, fontWeight: '800', color: '#086288' }}>
-                  Templates{userTemplates.length > 0 ? ` (${userTemplates.length})` : ''}
-                </Text>
-              </Pressable>
-            }
+            subtitle={`${format(new Date(), 'EEE, MMM d')} • Mutual verification`}
           />
 
-          {/* Coastal Segmented Switcher: Today's Tasks | Plan Tomorrow (Zero Orange!) */}
-          <View
-            style={{
-              flexDirection: 'row',
-              backgroundColor: '#064D6B',
-              borderRadius: 16,
-              padding: 4,
-              borderWidth: 1,
-              borderColor: 'rgba(255, 246, 220, 0.22)',
-              gap: 4,
-            }}
-          >
+          {/* Quick Header Action Bar (History Reports & Submit Proof) */}
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button
+              variant="secondary"
+              size="sm"
+              style={{ flex: 1 }}
+              icon={<Calendar size={14} color="#063B54" strokeWidth={2.2} />}
+              onPress={() => router.push('/(app)/accountability/reports')}
+            >
+              History Reports
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              style={{ flex: 1 }}
+              icon={<Send size={14} color="#FFEFC4" strokeWidth={2.2} />}
+              onPress={() =>
+                router.push({
+                  pathname: '/(app)/accountability/submit',
+                  ...(currentPlan?.id ? { params: { planId: currentPlan.id } } : {}),
+                } as any)
+              }
+            >
+              Submit Proof
+            </Button>
+          </View>
+
+          {/* Pending Partner Review Banner */}
+          {partnerSubmission ? (
+            <Card>
+              <View style={{ gap: 12 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <View style={styles.reviewIconBox}>
+                    <Star size={20} color="#9F5B0D" fill="#9F5B0D" strokeWidth={2} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#063B54' }}>
+                      {partnerName} Submitted Today&apos;s Proof!
+                    </Text>
+                    <Text style={{ fontSize: 12, fontWeight: '500', color: '#2E5E76', marginTop: 2 }}>
+                      Inspect their photo evidence and approve before the 11:00 AM deadline to award XP!
+                    </Text>
+                  </View>
+                </View>
+                <Button
+                  variant="teal"
+                  size="sm"
+                  onPress={() =>
+                    router.push({
+                      pathname: '/(app)/accountability/review',
+                      params: { submissionId: partnerSubmission.id },
+                    })
+                  }
+                >
+                  Review Proof Now
+                </Button>
+              </View>
+            </Card>
+          ) : null}
+
+          {/* Recessed Ocean Tab Switcher: Today's Tasks vs Plan Tomorrow */}
+          <View style={styles.tabTray}>
             <Pressable
               onPress={() => setActiveTab('today')}
-              style={{
-                flex: 1,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-                paddingVertical: 10,
-                borderRadius: 12,
-                backgroundColor: activeTab === 'today' ? '#FFF6DC' : 'transparent',
-              }}
+              style={[styles.tabPill, activeTab === 'today' && styles.tabPillActive]}
             >
-              <ListChecks
-                size={15}
-                color={activeTab === 'today' ? '#086288' : '#FFEFC4'}
-                strokeWidth={2.3}
-              />
               <Text
-                style={{
-                  fontSize: 13,
-                  fontWeight: '800',
-                  color: activeTab === 'today' ? '#086288' : '#FFEFC4',
-                }}
+                numberOfLines={1}
+                style={[styles.tabText, activeTab === 'today' && styles.tabTextActive]}
               >
-                Today's Tasks ({currentTasks.length})
+                {`Today's Tasks (${completedCount}/${tasks.length})`}
               </Text>
             </Pressable>
 
             <Pressable
               onPress={() => setActiveTab('tomorrow')}
-              style={{
-                flex: 1,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-                paddingVertical: 10,
-                borderRadius: 12,
-                backgroundColor: activeTab === 'tomorrow' ? '#FFF6DC' : 'transparent',
-              }}
+              style={[styles.tabPill, activeTab === 'tomorrow' && styles.tabPillActive]}
             >
-              <CalendarDays
-                size={15}
-                color={activeTab === 'tomorrow' ? '#086288' : '#FFEFC4'}
-                strokeWidth={2.3}
-              />
               <Text
-                style={{
-                  fontSize: 13,
-                  fontWeight: '800',
-                  color: activeTab === 'tomorrow' ? '#086288' : '#FFEFC4',
-                }}
+                numberOfLines={1}
+                style={[styles.tabText, activeTab === 'tomorrow' && styles.tabTextActive]}
               >
-                Plan Tomorrow ({draftTasks.length})
+                Plan Tomorrow
               </Text>
             </Pressable>
           </View>
 
-          {activeTab === 'tomorrow' ? (
-            <>
-              {/* ─── Plan Tomorrow View ─── */}
+          {activeTab === 'today' ? (
+            <View style={{ gap: spacing[16] }}>
+              {/* Today's Checklist Neumorphic Card */}
               <Card>
-                <View style={{ gap: spacing.md }}>
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                    }}
-                  >
-                    <SectionTitle>{`Plan Tomorrow (${tomorrowFormatted})`}</SectionTitle>
-                    <View
-                      style={{
-                        backgroundColor: '#FFEFC4',
-                        borderRadius: 999,
-                        paddingHorizontal: 10,
-                        paddingVertical: 4,
-                        borderWidth: 1,
-                        borderColor: 'rgba(6, 59, 84, 0.14)',
-                      }}
-                    >
-                      <Text style={{ color: '#086288', fontSize: 11, fontWeight: '800' }}>
-                        {formatHoursLabel(tomorrowPlannedMins)} planned
-                      </Text>
-                    </View>
-                  </View>
-
-                  <Text style={{ color: palette.mutedText, fontSize: 13 }}>
-                    Draft tomorrow's focus blocks now. At midnight, this becomes your Initial Plan
-                    snapshot and Today's active checklist.
-                  </Text>
-
-                  {draftQ.isLoading ? (
-                    <Loading />
-                  ) : draftQ.error ? (
-                    <ErrorState
-                      error={(draftQ.error as Error).message}
-                      onRetry={() => void draftQ.refetch()}
-                    />
-                  ) : (
-                    <TodoList
-                      tasks={draftTasks}
-                      onAdd={handleDraftAdd}
-                      onEdit={handleDraftEdit}
-                      onDelete={handleDraftDelete}
-                      savingId={saveDraftMutation.isPending ? 'all' : null}
-                    />
-                  )}
-
-                  {saveDraftMutation.isPending ? (
-                    <Text style={{ color: palette.mutedText, fontSize: 12 }}>{'Saving\u2026'}</Text>
-                  ) : null}
-
-                  <View
-                    style={{
-                      borderTopWidth: 1,
-                      borderTopColor: 'rgba(6, 59, 84, 0.10)',
-                      paddingTop: 10,
-                      flexDirection: 'row',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                    }}
-                  >
-                    <Text style={{ color: palette.textSecondary, fontSize: 12, fontWeight: '600' }}>
-                      {defaultTemplate
-                        ? `Auto-default: ${defaultTemplate.name}`
-                        : 'Save or load repeatable morning plans'}
-                    </Text>
-                    <Pressable onPress={() => setTemplatesModalOpen(true)}>
-                      <Text style={{ color: '#086288', fontSize: 12, fontWeight: '800' }}>
-                        Manage Templates
-                      </Text>
-                    </Pressable>
-                  </View>
-                </View>
-              </Card>
-            </>
-          ) : (
-            <>
-              {/* ─── Today's Hours Progress Bar (Ocean Blue only!) ─── */}
-              {currentPlan && currentTasks.length > 0 ? (
-                <Card>
-                  <View style={{ gap: 8 }}>
+                <View style={{ gap: 14 }}>
+                  {/* Balanced Two-Tier Checklist Header */}
+                  <View style={{ gap: 10 }}>
                     <View
                       style={{
                         flexDirection: 'row',
                         alignItems: 'center',
                         justifyContent: 'space-between',
+                        gap: 10,
                       }}
                     >
-                      <Text style={{ fontSize: 13, fontWeight: '800', color: '#063B54' }}>
-                        Today's Focus Progress
-                      </Text>
-                      <Text style={{ fontSize: 12, fontWeight: '800', color: '#086288' }}>
-                        {formatHoursRatio(todayCompletedMins, todayPlannedMins)} • {todayHoursPct}%
-                      </Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9, flex: 1, minWidth: 0 }}>
+                        <View style={[styles.sectionBar, { marginTop: 0 }]} />
+                        <Text style={styles.cardHeading} numberOfLines={1}>
+                          Today&apos;s Checklist
+                        </Text>
+                      </View>
+
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        icon={<Send size={13} color="#FFEFC4" strokeWidth={2.2} />}
+                        onPress={() =>
+                          router.push({
+                            pathname: '/(app)/accountability/submit',
+                            ...(currentPlan?.id ? { params: { planId: currentPlan.id } } : {}),
+                          } as any)
+                        }
+                      >
+                        Submit Day
+                      </Button>
                     </View>
+
                     <View
                       style={{
-                        width: '100%',
-                        height: 10,
-                        borderRadius: 999,
-                        backgroundColor: '#F2DFAC',
-                        overflow: 'hidden',
-                        padding: 1.5,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        flexWrap: 'wrap',
+                        gap: 8,
                       }}
                     >
-                      <View
-                        style={{
-                          width: `${todayHoursPct}%`,
-                          height: '100%',
-                          borderRadius: 999,
-                          backgroundColor: '#086288',
-                        }}
-                      />
+                      <Text style={styles.cardSubtext}>
+                        {`${completedCount} of ${tasks.length} tasks done`}
+                      </Text>
+
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <View style={styles.signalPill}>
+                          <Text style={styles.signalPillText}>
+                            {formatHoursRatio(completedMinutes, totalPlannedMinutes)}
+                          </Text>
+                        </View>
+                        <View style={styles.wellPill}>
+                          <Text style={styles.wellPillText}>{`${progressPercent}% Done`}</Text>
+                        </View>
+                      </View>
                     </View>
                   </View>
-                </Card>
-              ) : null}
 
-              {/* Start Empty Day Button if no plan & no draft */}
-              {!currentPlan && !hasTodayDraftTasks && !todayReport && !initialPlanQ.isLoading && (
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={startEmptyDayMutation.isPending}
-                  onPress={() => void startEmptyDayMutation.mutateAsync()}
-                  style={({ pressed }) => ({
-                    opacity: startEmptyDayMutation.isPending ? 0.55 : pressed ? 0.88 : 1,
-                    transform: [{ scale: pressed && !startEmptyDayMutation.isPending ? 0.97 : 1 }],
-                    width: '100%',
-                  })}
-                >
-                  <View
-                    style={{
-                      width: '100%',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: '#086288',
-                      borderRadius: 20,
-                      borderWidth: 1,
-                      borderColor: 'rgba(255, 239, 196, 0.28)',
-                      paddingVertical: 14,
-                      paddingHorizontal: 16,
-                    }}
-                  >
-                    <Text
-                      style={{ color: '#FFEFC4', fontWeight: '800', fontSize: 16, letterSpacing: 0.2 }}
-                    >
-                      {startEmptyDayMutation.isPending ? 'Starting...' : 'Start Empty Day'}
+                  {/* Recessed 12px Progress Track */}
+                  <View style={styles.progressTrack}>
+                    <View style={[styles.progressFill, { width: `${progressPercent}%` }]} />
+                  </View>
+
+                  {/* Task Items */}
+                  {currentPlanQ.isLoading ? (
+                    <Loading message="Fetching tasks..." />
+                  ) : tasks.length === 0 ? (
+                    <EmptyState
+                      title="No tasks scheduled for today"
+                      description="Add your first study task below or load one from your Morning Plan Templates!"
+                    />
+                  ) : (
+                    <View style={{ gap: 10 }}>
+                      {tasks.map((task) => {
+                        const isDone = task.status === 'completed';
+                        return (
+                          <View
+                            key={task.id}
+                            style={[styles.taskRow, isDone ? styles.taskRowDone : styles.taskRowPending]}
+                          >
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 11, flex: 1, minWidth: 0 }}>
+                              {isDone ? (
+                                <CheckCircle2 size={20} color="#187958" strokeWidth={2.2} />
+                              ) : (
+                                <Pressable
+                                  onPress={() => handleStartPomodoroOnTask(task)}
+                                  accessibilityLabel={`Start Pomodoro for ${task.title}`}
+                                >
+                                  <Circle size={20} color="#5D8296" strokeWidth={2} />
+                                </Pressable>
+                              )}
+
+                              <View style={{ flex: 1, minWidth: 0 }}>
+                                <Text
+                                  numberOfLines={1}
+                                  style={[
+                                    styles.taskTitle,
+                                    isDone && styles.taskTitleDone,
+                                  ]}
+                                >
+                                  {task.title}
+                                </Text>
+                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 }}>
+                                  <Clock size={11} color="#4D8DBA" strokeWidth={2.3} />
+                                  <Text style={styles.taskHoursText}>
+                                    {formatHoursRatio(task.completed_minutes ?? 0, task.estimated_minutes)}
+                                  </Text>
+                                </View>
+                              </View>
+                            </View>
+
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginLeft: 8 }}>
+                              {!isDone ? (
+                                <Pressable
+                                  onPress={() => handleStartPomodoroOnTask(task)}
+                                  style={styles.playActionBtn}
+                                  accessibilityLabel="Start Pomodoro Focus"
+                                >
+                                  <Play size={14} color="#086288" fill="#086288" strokeWidth={2} />
+                                </Pressable>
+                              ) : null}
+                              <Pressable
+                                onPress={() => deleteTaskMutation.mutate(task.id)}
+                                style={styles.deleteActionBtn}
+                                accessibilityLabel="Delete Task"
+                              >
+                                <Trash2 size={15} color="#B43228" strokeWidth={2.1} />
+                              </Pressable>
+                            </View>
+                          </View>
+                        );
+                      })}
+                    </View>
+                  )}
+
+                  {/* Add Task Form */}
+                  {currentPlan?.status === 'submitted' ? (
+                    <View style={styles.submittedNoteWrap}>
+                      <Text style={styles.submittedNoteText}>
+                        Today&apos;s plan is submitted and awaiting partner review. You can still plan tomorrow&apos;s tasks!
+                      </Text>
+                    </View>
+                  ) : (
+                    <View style={styles.formSection}>
+                      {taskError ? (
+                        <View style={styles.errorBanner}>
+                          <Text style={styles.errorBannerText}>{taskError}</Text>
+                        </View>
+                      ) : null}
+
+                      <TextInput
+                        placeholder="Add a new task (e.g. Chapter 4 Chemistry Revision)..."
+                        placeholderTextColor="#5D8296"
+                        value={newTaskTitle}
+                        onChangeText={setNewTaskTitle}
+                        onSubmitEditing={() => {
+                          if (!addTaskMutation.isPending) addTaskMutation.mutate();
+                        }}
+                        style={styles.inputBox}
+                      />
+
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, flex: 1 }}>
+                          {DURATION_PRESETS.map((mins) => {
+                            const selected = newTaskMinutes === mins;
+                            return (
+                              <Pressable
+                                key={mins}
+                                onPress={() => setNewTaskMinutes(mins)}
+                                style={[
+                                  styles.durationChip,
+                                  selected && styles.durationChipActive,
+                                ]}
+                              >
+                                <Text
+                                  style={[
+                                    styles.durationChipText,
+                                    selected && styles.durationChipTextActive,
+                                  ]}
+                                >
+                                  {mins}m
+                                </Text>
+                              </Pressable>
+                            );
+                          })}
+                        </View>
+
+                        <Button
+                          size="sm"
+                          loading={addTaskMutation.isPending}
+                          icon={<Plus size={15} color="#FFEFC4" strokeWidth={2.5} />}
+                          onPress={() => addTaskMutation.mutate()}
+                        >
+                          Add
+                        </Button>
+                      </View>
+                    </View>
+                  )}
+                </View>
+              </Card>
+
+              {/* Partner's Live Task Progress Card */}
+              <Card>
+                <View style={{ gap: 12 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                      <View style={[styles.sectionBar, { backgroundColor: '#4D8DBA' }]} />
+                      <Users size={16} color="#4D8DBA" strokeWidth={2.3} />
+                      <Text style={[styles.cardHeading, { flexShrink: 1 }]} numberOfLines={1}>
+                        {`${partnerName}'s Live Tasks`}
+                      </Text>
+                    </View>
+                    <View style={styles.liveSyncedBadge}>
+                      <Text style={styles.liveSyncedText}>Live Synced</Text>
+                    </View>
+                  </View>
+
+                  {!profile?.partner_id ? (
+                    <EmptyState
+                      title="No partner connected yet"
+                      description="Pair with your study buddy via invite code to view each other's live tasks!"
+                      action={
+                        <Button size="sm" onPress={() => router.push('/(auth)/partner-linking' as any)}>
+                          Connect Partner
+                        </Button>
+                      }
+                    />
+                  ) : !partnerPlan ? (
+                    <Text style={{ fontSize: 12, color: '#2E5E76', fontStyle: 'italic' }}>
+                      Your partner hasn&apos;t started their plan yet today.
+                    </Text>
+                  ) : (
+                    <View style={{ gap: 8 }}>
+                      {(partnerPlan.current_tasks ?? []).map((pt) => {
+                        const done = pt.status === 'completed';
+                        return (
+                          <View key={pt.id} style={styles.partnerRow}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9, flex: 1, minWidth: 0 }}>
+                              {done ? (
+                                <CheckCircle2 size={16} color="#187958" strokeWidth={2.2} />
+                              ) : (
+                                <Circle size={16} color="#5D8296" strokeWidth={2} />
+                              )}
+                              <Text
+                                numberOfLines={1}
+                                style={[styles.partnerRowTitle, done && styles.taskTitleDone]}
+                              >
+                                {pt.title}
+                              </Text>
+                            </View>
+                            <Text style={styles.partnerRowHours}>
+                              {formatHoursRatio(pt.completed_minutes ?? 0, pt.estimated_minutes)}
+                            </Text>
+                          </View>
+                        );
+                      })}
+                    </View>
+                  )}
+                </View>
+              </Card>
+            </View>
+          ) : (
+            /* Tomorrow Planning Tab */
+            <Card>
+              <View style={{ gap: 14 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+                  <View style={styles.sectionBar} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.cardHeading}>
+                      {`Prior Planning for Tomorrow (${tomorrow})`}
+                    </Text>
+                    <Text style={[styles.cardSubtext, { marginTop: 2 }]}>
+                      Lock in your study tasks the night before, or load a saved template in one tap.
                     </Text>
                   </View>
-                </Pressable>
-              )}
+                </View>
 
-              {/* ─── My Today Tasks ─── */}
-              <Card>
-                <View style={{ gap: spacing.md }}>
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                    }}
+                {/* Morning Plan Templates Action Buttons */}
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    style={{ flex: 1 }}
+                    icon={<FolderOpen size={14} color="#063B54" strokeWidth={2.2} />}
+                    onPress={() => setTemplateFolderOpen(true)}
                   >
-                    <SectionTitle>{"My Today's Tasks"}</SectionTitle>
-                    {currentPlan?.status === 'submitted' ? (
-                      <Text
-                        style={{
-                          color: palette.primary,
-                          fontSize: 12,
-                          fontWeight: '600',
-                          borderWidth: 1,
-                          borderColor: palette.primary,
-                          borderRadius: 4,
-                          paddingHorizontal: 8,
-                          paddingVertical: 2,
-                        }}
+                    {`Template Folder (${userTemplates.length})`}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="teal"
+                    style={{ flex: 1 }}
+                    disabled={tomorrowDraftTasks.length === 0}
+                    icon={<BookmarkPlus size={14} color="#FFEFC4" strokeWidth={2.2} />}
+                    onPress={() => setSaveTemplateOpen((v) => !v)}
+                  >
+                    Save Template
+                  </Button>
+                </View>
+
+                {defaultTemplate ? (
+                  <View style={styles.defaultBanner}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                      <Star size={14} color="#B84208" fill="#B84208" />
+                      <Text style={styles.defaultBannerText} numberOfLines={2}>
+                        Default Template: {defaultTemplate.name} (auto-applies daily)
+                      </Text>
+                    </View>
+                    <Pressable onPress={() => templateStore.toggleDefault(userIdKey, defaultTemplate.id)}>
+                      <Text style={[styles.defaultBannerText, { textDecorationLine: 'underline' }]}>
+                        Clear Default
+                      </Text>
+                    </Pressable>
+                  </View>
+                ) : null}
+
+                {templateNotice ? (
+                  <View style={styles.noticeBanner}>
+                    <Text style={styles.noticeBannerText}>{templateNotice}</Text>
+                    <Pressable onPress={() => setTemplateNotice(null)}>
+                      <X size={14} color="#187958" strokeWidth={2.4} />
+                    </Pressable>
+                  </View>
+                ) : null}
+
+                {saveTemplateOpen ? (
+                  <View style={styles.saveTemplateWell}>
+                    <Text style={styles.microLabel}>SAVE TOMORROW&apos;S GOALS AS TEMPLATE</Text>
+                    <TextInput
+                      placeholder="Template name (e.g. Weekday Deep Study)..."
+                      placeholderTextColor="#5D8296"
+                      value={templateName}
+                      onChangeText={setTemplateName}
+                      style={styles.inputBox}
+                    />
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                      <Pressable
+                        onPress={() => setMakeTemplateDefault((v) => !v)}
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: 7, flex: 1 }}
                       >
-                        Submitted
+                        <Star
+                          size={15}
+                          color={makeTemplateDefault ? '#F97316' : '#2E5E76'}
+                          fill={makeTemplateDefault ? '#F97316' : 'none'}
+                        />
+                        <Text style={{ fontSize: 12, fontWeight: '700', color: '#063B54' }}>
+                          Set as daily default
+                        </Text>
+                      </Pressable>
+                      <Button size="sm" onPress={handleSaveCurrentAsTemplate}>
+                        Save to Folder
+                      </Button>
+                    </View>
+                  </View>
+                ) : null}
+
+                {/* Tomorrow's Planned Goals Well */}
+                <View style={styles.goalsWell}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Text style={styles.microLabel}>TOMORROW&apos;S PLANNED GOALS</Text>
+                    {tomorrowDraftTasks.length > 0 ? (
+                      <Text style={{ fontSize: 11, fontWeight: '800', color: '#B84208' }}>
+                        {formatHoursLabel(tomorrowPlannedMinutes)}
                       </Text>
                     ) : null}
                   </View>
 
-                  {currentPlanQ.isLoading || startDayMutation.isPending || todayReportQ.isLoading ? (
-                    <Loading />
-                  ) : currentPlanQ.error ? (
-                    <ErrorState
-                      error={(currentPlanQ.error as Error).message}
-                      onRetry={() => void currentPlanQ.refetch()}
-                    />
-                  ) : todayReport ? (
-                    <View style={{ gap: spacing.sm }}>
-                      <TodoList
-                        tasks={(Array.isArray(todayReport.report_tasks)
-                          ? todayReport.report_tasks
-                          : []
-                        ).map((t: any) => ({
-                          id: t.id,
-                          title: t.title,
-                          estimated_minutes: t.estimated_minutes,
-                          completed_minutes: t.completed_minutes,
-                          status: t.completed ? 'completed' : 'pending',
-                          completed_pomodoros: t.pomodoros,
-                          order: t.order ?? 0,
-                        }))}
-                        readOnly
-                        showPomodoro
-                      />
-                    </View>
-                  ) : !currentPlan ? (
-                    <View style={{ gap: spacing.sm, alignItems: 'center' }}>
-                      <EmptyState
-                        title="Today's Plan Not Started"
-                        description="Start today's plan or load a morning template to add tasks and start focus sessions."
-                      />
-                    </View>
-                  ) : currentPlan.status === 'submitted' ? (
-                    <View style={{ gap: spacing.sm }}>
-                      <TodoList tasks={currentTasks} readOnly showPomodoro />
-                      <Text style={{ color: palette.mutedText, fontSize: 13, textAlign: 'center' }}>
-                        Day submitted. Awaiting partner review.
-                      </Text>
-                    </View>
+                  {tomorrowDraftTasks.length === 0 ? (
+                    <Text style={{ fontSize: 12, color: '#2E5E76', fontStyle: 'italic' }}>
+                      No draft tasks added yet for tomorrow. Add tasks below or load one from your Template Folder.
+                    </Text>
                   ) : (
-                    <TodoList
-                      tasks={currentTasks}
-                      onEdit={handleTaskEdit}
-                      onDelete={handleTaskDelete}
-                      onAdd={handleTaskAdd}
-                      onPomodoro={handleFocusTask}
-                      savingId={savingTaskId}
-                      showPomodoro
-                    />
+                    <View style={{ gap: 8 }}>
+                      {tomorrowDraftTasks.map((dt, idx) => (
+                        <View key={dt.id ?? `${dt.title}-${idx}`} style={styles.tomorrowTaskRow}>
+                          <Text style={styles.tomorrowTaskTitle} numberOfLines={1}>
+                            {dt.title}
+                          </Text>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                            <Text style={{ fontSize: 11, fontWeight: '700', color: '#2E5E76' }}>
+                              {formatHoursLabel(dt.estimated_minutes)}
+                            </Text>
+                            <Pressable
+                              disabled={savingDraft}
+                              onPress={() => void handleDeleteTomorrowTask(idx)}
+                            >
+                              <Trash2 size={15} color="#B43228" strokeWidth={2.1} />
+                            </Pressable>
+                          </View>
+                        </View>
+                      ))}
+                    </View>
                   )}
                 </View>
-              </Card>
 
-              {/* Collapsible Initial Plan Snapshot */}
-              {initialTasks.length > 0 ? (
-                <Card>
-                  <View style={{ gap: 10 }}>
-                    <Pressable
-                      onPress={() => setShowInitialSnapshot((prev) => !prev)}
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                      }}
-                    >
-                      <Text style={{ fontSize: 14, fontWeight: '800', color: '#063B54' }}>
-                        Initial Plan Snapshot ({initialTasks.length} tasks)
-                      </Text>
-                      {showInitialSnapshot ? (
-                        <ChevronUp size={16} color="#086288" />
-                      ) : (
-                        <ChevronDown size={16} color="#086288" />
-                      )}
-                    </Pressable>
-                    {showInitialSnapshot ? <TodoList tasks={initialTasks} readOnly /> : null}
-                  </View>
-                </Card>
-              ) : null}
-
-              {/* Start Today's Plan Button */}
-              {!currentPlan && !todayReport && !currentPlanQ.isLoading && !todayReportQ.isLoading && (
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={startDayMutation.isPending}
-                  onPress={() => void startDayMutation.mutateAsync()}
-                  style={({ pressed }) => ({
-                    opacity: startDayMutation.isPending ? 0.55 : pressed ? 0.88 : 1,
-                    transform: [{ scale: pressed && !startDayMutation.isPending ? 0.97 : 1 }],
-                    width: '100%',
-                  })}
-                >
-                  <View
-                    style={{
-                      width: '100%',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: '#086288',
-                      borderRadius: 20,
-                      borderWidth: 1,
-                      borderColor: 'rgba(255, 239, 196, 0.28)',
-                      paddingVertical: 14,
-                      paddingHorizontal: 16,
-                    }}
-                  >
-                    <Text
-                      style={{ color: '#FFEFC4', fontWeight: '800', fontSize: 16, letterSpacing: 0.2 }}
-                    >
-                      {startDayMutation.isPending ? 'Starting Today...' : "Start Today's Plan"}
-                    </Text>
-                  </View>
-                </Pressable>
-              )}
-
-              {/* Submit button */}
-              {currentPlan && currentTasks.length > 0 ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() =>
-                    router.push({
-                      pathname: '/(app)/accountability/submit',
-                      params: { planId: currentPlan.id },
-                    })
-                  }
-                  style={({ pressed }) => ({
-                    opacity: pressed ? 0.88 : 1,
-                    transform: [{ scale: pressed ? 0.97 : 1 }],
-                    width: '100%',
-                  })}
-                >
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 8,
-                      width: '100%',
-                      backgroundColor: '#086288',
-                      borderRadius: 20,
-                      borderWidth: 1,
-                      borderColor: 'rgba(255, 239, 196, 0.28)',
-                      paddingVertical: 14,
-                      paddingHorizontal: 16,
-                    }}
-                  >
-                    <Send size={18} color="#FFEFC4" strokeWidth={2.4} />
-                    <Text
-                      style={{ color: '#FFEFC4', fontWeight: '800', fontSize: 16, letterSpacing: 0.2 }}
-                    >
-                      {currentPlan.status === 'submitted'
-                        ? 'View Submission & Proofs \u2192'
-                        : 'Submit To Partner \u2192'}
-                    </Text>
-                  </View>
-                </Pressable>
-              ) : null}
-            </>
-          )}
-
-          {/* ─── Section 4: Partner's Live Tasks ─── */}
-          <Card>
-            <View style={{ gap: spacing.md }}>
-              <View
-                style={{
-                  flexDirection: 'row',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                }}
-              >
-                <SectionTitle>{`${partnerName}'s Today Tasks`}</SectionTitle>
-                {partnerPlan ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-                    <View
-                      style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#34d399' }}
-                    />
-                    <Text style={{ color: palette.mutedText, fontSize: 12 }}>
-                      {partnerCompletedCount}/{partnerTasks.length} done
-                    </Text>
+                {draftError ? (
+                  <View style={styles.errorBanner}>
+                    <Text style={styles.errorBannerText}>{draftError}</Text>
                   </View>
                 ) : null}
-              </View>
 
-              <Text style={{ color: palette.mutedText, fontSize: 13 }}>
-                {`Live view of ${partnerName}'s task progress. Updates in real-time.`}
-              </Text>
-
-              {partnerPlanQ.isLoading ? (
-                <Loading />
-              ) : partnerLatestReportQ.data && partnerLatestReportQ.data.date === today ? (
-                <View style={{ gap: spacing.sm }}>
-                  <TodoList
-                    tasks={(Array.isArray(partnerLatestReportQ.data.report_tasks)
-                      ? partnerLatestReportQ.data.report_tasks
-                      : []
-                    ).map((t: any) => ({
-                      id: t.id,
-                      title: t.title,
-                      estimated_minutes: t.estimated_minutes,
-                      completed_minutes: t.completed_minutes,
-                      status: t.completed ? 'completed' : 'pending',
-                      completed_pomodoros: t.pomodoros,
-                      order: t.order ?? 0,
-                    }))}
-                    readOnly
-                    showPomodoro
+                <View style={styles.formSection}>
+                  <TextInput
+                    placeholder="Tomorrow task (e.g. Solve 20 Physics Numericals)..."
+                    placeholderTextColor="#5D8296"
+                    value={newDraftTitle}
+                    onChangeText={setNewDraftTitle}
+                    onSubmitEditing={() => void handleAddTomorrowTask()}
+                    style={styles.inputBox}
                   />
-                  <Text style={{ color: palette.mutedText, fontSize: 12, textAlign: 'center', marginTop: 4 }}>
-                    {`${partnerName} completed their day: ${partnerLatestReportQ.data.approval_status}! \u2728`}
-                  </Text>
-                </View>
-              ) : !partnerPlan ? (
-                <EmptyState
-                  title="No tasks yet"
-                  description={`${partnerName} hasn't started their day yet.`}
-                />
-              ) : partnerTasks.length === 0 ? (
-                <EmptyState
-                  title="No tasks"
-                  description={`${partnerName} has no tasks in their plan.`}
-                />
-              ) : (
-                <TodoList tasks={partnerTasks} readOnly showPomodoro />
-              )}
-            </View>
-          </Card>
 
-          {/* ─── Section 5: Partner Submission (pending review) ─── */}
-          <Card>
-            <View style={{ gap: spacing.md }}>
-              <SectionTitle>{`${partnerName}'s Submission`}</SectionTitle>
-
-              {partnerQ.isLoading ? (
-                <Loading />
-              ) : partnerQ.error ? (
-                <ErrorState
-                  error={(partnerQ.error as Error).message}
-                  onRetry={() => void partnerQ.refetch()}
-                />
-              ) : !partnerSub ? (
-                <View style={{ gap: spacing.sm }}>
-                  {partnerLatestReportQ.data && partnerLatestReportQ.data.date === today ? (
-                    <EmptyState
-                      title="Day Finalized"
-                      description={`You reviewed and finalized ${partnerName}'s day today.`}
-                    />
-                  ) : (
-                    <EmptyState
-                      title="No submission"
-                      description={`${partnerName} hasn't submitted today's plan yet.`}
-                    />
-                  )}
-                  <View style={{ marginTop: spacing.md, gap: spacing.md }}>
-                    <Text style={{ color: palette.text, fontWeight: '700', fontSize: 14, textAlign: 'center' }}>
-                      Latest Review Results
-                    </Text>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.md }}>
-                      {/* My Latest Report */}
-                      {myLatestReportQ.data ? (
-                        <View style={{ alignItems: 'center', gap: 4 }}>
-                          <Text style={{ color: palette.mutedText, fontSize: 11 }}>
-                            My Last Day:
-                          </Text>
-                          <View
-                            style={{
-                              flexDirection: 'row',
-                              alignItems: 'center',
-                              backgroundColor: myLatestReportQ.data.approval_status === 'approved' ? 'rgba(22, 163, 74, 0.08)' : 'rgba(8, 98, 136, 0.08)',
-                              borderColor: myLatestReportQ.data.approval_status === 'approved' ? '#16a34a' : '#086288',
-                              borderWidth: 1.5,
-                              borderRadius: 20,
-                              paddingVertical: 8,
-                              paddingHorizontal: 16,
-                            }}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, flex: 1 }}>
+                      {DURATION_PRESETS.map((mins) => {
+                        const selected = newDraftMinutes === mins;
+                        return (
+                          <Pressable
+                            key={mins}
+                            onPress={() => setNewDraftMinutes(mins)}
+                            style={[styles.durationChip, selected && styles.durationChipActive]}
                           >
                             <Text
-                              style={{
-                                color: myLatestReportQ.data.approval_status === 'approved' ? '#16a34a' : '#086288',
-                                fontWeight: '800',
-                                fontSize: 12,
-                                textTransform: 'uppercase',
-                              }}
+                              style={[
+                                styles.durationChipText,
+                                selected && styles.durationChipTextActive,
+                              ]}
                             >
-                              {`${format(new Date(myLatestReportQ.data.date + 'T00:00:00'), 'MMM d')} ${myLatestReportQ.data.approval_status}`}
+                              {mins}m
                             </Text>
-                          </View>
-                        </View>
-                      ) : null}
-
-                      {/* Partner's Latest Report */}
-                      {partnerLatestReportQ.data ? (
-                        <View style={{ alignItems: 'center', gap: 4 }}>
-                          <Text style={{ color: palette.mutedText, fontSize: 11 }}>
-                            {`${partnerName}'s Last Day:`}
-                          </Text>
-                          <View
-                            style={{
-                              flexDirection: 'row',
-                              alignItems: 'center',
-                              backgroundColor: partnerLatestReportQ.data.approval_status === 'approved' ? 'rgba(22, 163, 74, 0.08)' : 'rgba(8, 98, 136, 0.08)',
-                              borderColor: partnerLatestReportQ.data.approval_status === 'approved' ? '#16a34a' : '#086288',
-                              borderWidth: 1.5,
-                              borderRadius: 20,
-                              paddingVertical: 8,
-                              paddingHorizontal: 16,
-                            }}
-                          >
-                            <Text
-                              style={{
-                                color: partnerLatestReportQ.data.approval_status === 'approved' ? '#16a34a' : '#086288',
-                                fontWeight: '800',
-                                fontSize: 12,
-                                textTransform: 'uppercase',
-                              }}
-                            >
-                              {`${format(new Date(partnerLatestReportQ.data.date + 'T00:00:00'), 'MMM d')} ${partnerLatestReportQ.data.approval_status}`}
-                            </Text>
-                          </View>
-                        </View>
-                      ) : null}
+                          </Pressable>
+                        );
+                      })}
                     </View>
+
+                    <Button
+                      size="sm"
+                      loading={savingDraft}
+                      onPress={() => void handleAddTomorrowTask()}
+                    >
+                      Add to Tomorrow
+                    </Button>
                   </View>
                 </View>
-              ) : (
-                <View style={{ gap: spacing.sm }}>
-                  <Text style={{ color: palette.text, fontWeight: '600' }}>
-                    {partnerSub.profiles?.full_name ?? partnerName}
-                  </Text>
-                  <Text style={{ color: palette.mutedText, fontSize: 12 }}>
-                    Submitted {format(new Date(partnerSub.submitted_at), 'dd MMM HH:mm')}
-                  </Text>
-                  {partnerSub.status === 'pending' ? (
-                    <View
-                      style={{
-                        backgroundColor: 'rgba(8, 98, 136, 0.10)',
-                        borderColor: 'rgba(8, 98, 136, 0.30)',
-                        borderWidth: 1,
-                        borderRadius: radius.md,
-                        paddingHorizontal: 10,
-                        paddingVertical: 6,
-                        marginVertical: 4,
-                      }}
-                    >
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <Clock size={12} color={palette.danger} strokeWidth={2.4} />
-                        <Text style={{ color: palette.danger, fontSize: 11, fontWeight: '800' }}>
-                          Review Deadline:{' '}
-                          {format(getReviewDeadline(partnerSub.submitted_at), 'dd MMM, 11:00 a')}{' '}
-                          (Auto-rejects if unreviewed)
-                        </Text>
-                      </View>
-                    </View>
-                  ) : null}
-                  <Text
-                    style={{
-                      color:
-                        partnerSub.status === 'pending'
-                          ? palette.primary
-                          : partnerSub.status === 'approved'
-                            ? 'green'
-                            : palette.danger,
-                      fontWeight: '600',
-                      textTransform: 'capitalize',
-                    }}
-                  >
-                    {partnerSub.status}
-                  </Text>
-                  {(partnerSub.current_plans?.current_tasks ?? []).slice(0, 3).map((t, i) => (
-                    <Text key={i} style={{ color: palette.mutedText, fontSize: 13 }}>
-                      {'\u00B7'} {t.title} {t.status === 'completed' ? '\u2713' : ''}
-                    </Text>
-                  ))}
-                </View>
-              )}
-            </View>
-          </Card>
-
-          {/* Review Partner Submission Button (Placed after Card!) */}
-          {partnerSub && partnerSub.status === 'pending' ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() =>
-                router.push({
-                  pathname: '/(app)/accountability/review',
-                  params: { submissionId: partnerSub.id },
-                })
-              }
-              style={({ pressed }) => ({
-                opacity: pressed ? 0.88 : 1,
-                transform: [{ scale: pressed ? 0.97 : 1 }],
-                width: '100%',
-                marginTop: spacing.md,
-              })}
-            >
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 8,
-                  width: '100%',
-                  backgroundColor: '#086288',
-                  borderRadius: 20,
-                  borderWidth: 1,
-                  borderColor: 'rgba(255, 239, 196, 0.28)',
-                  paddingVertical: 14,
-                  paddingHorizontal: 16,
-                }}
-              >
-                <Text
-                  style={{ color: '#FFEFC4', fontWeight: '800', fontSize: 16, letterSpacing: 0.2 }}
-                >
-                  {'Review Partner Submission \u2192'}
-                </Text>
               </View>
-            </Pressable>
-          ) : null}
-
-          {/* Reports History link */}
-          <Button
-            variant="primary"
-            size="lg"
-            onPress={() => router.push('/(app)/accountability/reports')}
-            style={{
-              backgroundColor: '#086288',
-              borderRadius: 20,
-            }}
-          >
-            {'View Report History \u2192'}
-          </Button>
+            </Card>
+          )}
         </View>
       </ScrollView>
 
       {/* Morning Plan Templates Modal */}
       <Modal
-        visible={templatesModalOpen}
+        visible={templateFolderOpen}
         transparent
         animationType="fade"
-        onRequestClose={() => setTemplatesModalOpen(false)}
+        onRequestClose={() => setTemplateFolderOpen(false)}
       >
-        <View
-          style={{
-            flex: 1,
-            backgroundColor: 'rgba(4, 34, 50, 0.55)',
-            justifyContent: 'center',
-            padding: 18,
-          }}
-        >
-          <View
-            style={{
-              backgroundColor: '#FFF6DC',
-              borderRadius: 20,
-              borderWidth: 1,
-              borderColor: 'rgba(6, 59, 84, 0.16)',
-              padding: 18,
-              maxHeight: '85%',
-              gap: 14,
-            }}
-          >
-            <View
-              style={{
-                flexDirection: 'row',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-              }}
-            >
-              <View>
-                <Text style={{ fontSize: 16, fontWeight: '800', color: '#063B54' }}>
-                  Morning Plan Templates
-                </Text>
-                <Text style={{ fontSize: 12, color: '#2E5E76' }}>
-                  Save your routine & auto-load empty days
-                </Text>
-              </View>
-              <Pressable onPress={() => setTemplatesModalOpen(false)}>
-                <X size={18} color="#063B54" />
+        <View style={styles.modalScrim}>
+          <View style={styles.modalCard}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text style={{ fontSize: 17, fontWeight: '800', color: '#063B54' }}>
+                Plan Template Folder
+              </Text>
+              <Pressable onPress={() => setTemplateFolderOpen(false)}>
+                <X size={19} color="#063B54" />
               </Pressable>
             </View>
 
-            {/* Save Current Tasks as Template */}
-            <View
-              style={{
-                backgroundColor: '#FFEFC4',
-                borderRadius: 14,
-                padding: 12,
-                borderWidth: 1,
-                borderColor: 'rgba(6, 59, 84, 0.10)',
-                gap: 8,
-              }}
-            >
-              <Text style={{ fontSize: 11, fontWeight: '800', color: '#086288' }}>
-                SAVE {activeTab === 'tomorrow' ? "TOMORROW'S DRAFT" : "TODAY'S PLAN"} AS TEMPLATE
-              </Text>
-              <TextInput
-                placeholder="e.g. Deep Study Weekday"
-                placeholderTextColor="#5C7F91"
-                value={newTemplateName}
-                onChangeText={setNewTemplateName}
-                style={{
-                  backgroundColor: '#FFFDF5',
-                  borderColor: 'rgba(6, 59, 84, 0.16)',
-                  borderWidth: 1,
-                  borderRadius: 10,
-                  paddingHorizontal: 10,
-                  paddingVertical: 8,
-                  color: '#063B54',
-                  fontSize: 13,
-                  fontWeight: '600',
-                }}
-              />
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 8,
-                }}
-              >
-                <Pressable
-                  onPress={() => setNewTemplateDefault((v) => !v)}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
-                >
-                  <Star
-                    size={14}
-                    color="#086288"
-                    fill={newTemplateDefault ? '#086288' : 'transparent'}
-                  />
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#063B54' }}>
-                    Auto-apply default
-                  </Text>
-                </Pressable>
-                <Button size="sm" onPress={handleSaveCurrentAsTemplate}>
-                  Save Template
-                </Button>
-              </View>
-            </View>
+            <Text style={{ fontSize: 12, color: '#2E5E76', lineHeight: 18 }}>
+              Select a saved Morning Plan Template to load its tasks into Plan Tomorrow. Mark one as Default to auto-load it daily.
+            </Text>
 
-            <ScrollView style={{ maxHeight: 300 }} contentContainerStyle={{ gap: 10 }}>
+            <ScrollView style={{ maxHeight: 360 }} contentContainerStyle={{ gap: 10 }}>
               {userTemplates.length === 0 ? (
-                <Text style={{ fontSize: 12, color: '#2E5E76', textAlign: 'center', padding: 12 }}>
-                  No saved templates yet. Add tasks to Today or Tomorrow and save your routine above.
-                </Text>
+                <EmptyState
+                  icon={<FolderOpen size={26} color="#086288" />}
+                  title="Template folder is empty"
+                  description="Add tasks in Plan Tomorrow and tap Save Template to store reusable study plans here."
+                />
               ) : (
-                userTemplates.map((tpl) => (
-                  <View
-                    key={tpl.id}
-                    style={{
-                      backgroundColor: '#FFFDF5',
-                      borderRadius: 14,
-                      padding: 12,
-                      borderWidth: 1,
-                      borderColor: tpl.isDefault ? '#086288' : 'rgba(6, 59, 84, 0.12)',
-                      gap: 8,
-                    }}
-                  >
-                    <View
-                      style={{
-                        flexDirection: 'row',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                      }}
-                    >
-                      <View style={{ flex: 1 }}>
-                        <Text style={{ fontSize: 14, fontWeight: '800', color: '#063B54' }}>
-                          {tpl.name}
-                        </Text>
-                        <Text style={{ fontSize: 11, color: '#2E5E76', fontWeight: '600' }}>
-                          {tpl.tasks.length} tasks •{' '}
-                          {formatHoursLabel(
-                            tpl.tasks.reduce((sum, t) => sum + t.estimated_minutes, 0),
-                          )}
+                userTemplates.map((tpl) => {
+                  const totalMins = tpl.tasks.reduce(
+                    (sum, t) => sum + Math.max(0, Number(t.estimated_minutes) || 0),
+                    0,
+                  );
+                  return (
+                    <View key={tpl.id} style={styles.templateItemCard}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                          <Text style={{ fontSize: 14, fontWeight: '800', color: '#063B54' }} numberOfLines={1}>
+                            {tpl.name}
+                          </Text>
+                          {tpl.isDefault ? (
+                            <View style={styles.defaultBadge}>
+                              <Text style={styles.defaultBadgeText}>DEFAULT</Text>
+                            </View>
+                          ) : null}
+                        </View>
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#2E5E76' }}>
+                          {`${tpl.tasks.length} tasks • ${formatHoursLabel(totalMins)}`}
                         </Text>
                       </View>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+
+                      <Text style={{ fontSize: 12, color: '#2E5E76' }} numberOfLines={2}>
+                        {tpl.tasks.map((t) => t.title).join(' • ')}
+                      </Text>
+
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                        <View style={{ flexDirection: 'row', gap: 8, flex: 1 }}>
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            loading={savingDraft}
+                            onPress={() => void handleLoadTemplateIntoTomorrow(tpl)}
+                          >
+                            Load Plan
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            icon={
+                              <Star
+                                size={13}
+                                color={tpl.isDefault ? '#F97316' : '#086288'}
+                                fill={tpl.isDefault ? '#F97316' : 'none'}
+                              />
+                            }
+                            onPress={() => templateStore.toggleDefault(userIdKey, tpl.id)}
+                          >
+                            {tpl.isDefault ? 'Unset Default' : 'Make Default'}
+                          </Button>
+                        </View>
+
                         <Pressable
-                          onPress={() => planTemplateState.toggleDefault(userIdKey, tpl.id)}
+                          onPress={() => templateStore.deleteTemplate(userIdKey, tpl.id)}
+                          style={{ padding: 6 }}
                         >
-                          <Star
-                            size={16}
-                            color="#086288"
-                            fill={tpl.isDefault ? '#086288' : 'transparent'}
-                          />
-                        </Pressable>
-                        <Pressable
-                          onPress={() => planTemplateState.deleteTemplate(userIdKey, tpl.id)}
-                        >
-                          <Trash2 size={15} color="#B43228" />
+                          <Trash2 size={16} color="#B43228" />
                         </Pressable>
                       </View>
                     </View>
-                    <View style={{ flexDirection: 'row', gap: 8 }}>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        style={{ flex: 1 }}
-                        onPress={() => void handleApplyTemplateToTarget(tpl, 'today')}
-                      >
-                        Load into Today
-                      </Button>
-                      <Button
-                        size="sm"
-                        style={{ flex: 1 }}
-                        onPress={() => void handleApplyTemplateToTarget(tpl, 'tomorrow')}
-                      >
-                        Load into Tomorrow
-                      </Button>
-                    </View>
-                  </View>
-                ))
+                  );
+                })
               )}
             </ScrollView>
           </View>
         </View>
       </Modal>
-
-      {/* Pomodoro Modal */}
-      {currentPlan ? (
-        <PomodoroModal
-          visible={!!pomodoroTask}
-          task={pomodoroTask}
-          planId={currentPlan.id}
-          onClose={() => setPomodoroTask(null)}
-        />
-      ) : null}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  reviewIconBox: {
+    ...neuRaisedSmStyle,
+    width: 44,
+    height: 44,
+    borderRadius: 13,
+    backgroundColor: '#FDECD4',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabTray: {
+    ...neuCanvasTrayStyle,
+    flexDirection: 'row',
+    padding: 5,
+    gap: 6,
+  },
+  tabPill: {
+    flex: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabPillActive: {
+    backgroundColor: '#FFF6DC',
+    elevation: 2,
+  },
+  tabText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#FFEFC4',
+  },
+  tabTextActive: {
+    color: '#086288',
+  },
+  sectionBar: {
+    width: 3,
+    height: 16,
+    borderRadius: 99,
+    backgroundColor: '#086288',
+    marginTop: 3,
+  },
+  cardHeading: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#063B54',
+    letterSpacing: -0.2,
+  },
+  cardSubtext: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#2E5E76',
+    fontVariant: ['tabular-nums'],
+  },
+  signalPill: {
+    backgroundColor: '#FFE4CE',
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  signalPillText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#B84208',
+    fontVariant: ['tabular-nums'],
+  },
+  wellPill: {
+    backgroundColor: '#FFEFC4',
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  wellPillText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#2E5E76',
+    fontVariant: ['tabular-nums'],
+  },
+  progressTrack: {
+    ...neuRecessedStyle,
+    width: '100%',
+    height: 12,
+    padding: 2,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: 999,
+    backgroundColor: '#086288',
+  },
+  taskRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 13,
+    paddingVertical: 12,
+  },
+  taskRowPending: {
+    ...neuRaisedSmStyle,
+    borderRadius: 14,
+  },
+  taskRowDone: {
+    ...neuWellStyle,
+    borderRadius: 14,
+    opacity: 0.86,
+  },
+  taskTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#063B54',
+  },
+  taskTitleDone: {
+    textDecorationLine: 'line-through',
+    color: '#2E5E76',
+  },
+  taskHoursText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#2E5E76',
+    fontVariant: ['tabular-nums'],
+  },
+  playActionBtn: {
+    ...neuRaisedSmStyle,
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  deleteActionBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: '#FCE3E0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  submittedNoteWrap: {
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(6, 59, 84, 0.10)',
+  },
+  submittedNoteText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#2E5E76',
+    textAlign: 'center',
+  },
+  formSection: {
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(6, 59, 84, 0.10)',
+    gap: 10,
+  },
+  inputBox: {
+    ...neuInputStyle,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  durationChip: {
+    ...neuRaisedSmStyle,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  durationChipActive: {
+    backgroundColor: '#086288',
+    borderColor: '#086288',
+  },
+  durationChipText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#063B54',
+    fontVariant: ['tabular-nums'],
+  },
+  durationChipTextActive: {
+    color: '#FFEFC4',
+  },
+  errorBanner: {
+    padding: 10,
+    borderRadius: 10,
+    backgroundColor: '#FCE3E0',
+    borderWidth: 1,
+    borderColor: 'rgba(180, 50, 40, 0.25)',
+  },
+  errorBannerText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#B43228',
+  },
+  liveSyncedBadge: {
+    backgroundColor: '#DAF3E9',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  liveSyncedText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#187958',
+  },
+  partnerRow: {
+    ...neuWellStyle,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  partnerRowTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#063B54',
+  },
+  partnerRowHours: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#2E5E76',
+    fontVariant: ['tabular-nums'],
+  },
+  defaultBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 12,
+    backgroundColor: '#FFE4CE',
+    borderWidth: 1,
+    borderColor: 'rgba(6, 59, 84, 0.10)',
+  },
+  defaultBannerText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#B84208',
+    flexShrink: 1,
+  },
+  noticeBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: '#DAF3E9',
+  },
+  noticeBannerText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#187958',
+    flex: 1,
+  },
+  saveTemplateWell: {
+    ...neuWellStyle,
+    padding: 13,
+    gap: 10,
+  },
+  goalsWell: {
+    ...neuWellStyle,
+    padding: 14,
+    gap: 10,
+  },
+  microLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.7,
+    color: '#2E5E76',
+    textTransform: 'uppercase',
+  },
+  tomorrowTaskRow: {
+    ...neuRaisedSmStyle,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  tomorrowTaskTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#063B54',
+    flex: 1,
+  },
+  modalScrim: {
+    flex: 1,
+    backgroundColor: 'rgba(4, 34, 50, 0.55)',
+    justifyContent: 'center',
+    padding: 18,
+  },
+  modalCard: {
+    ...neuCardStyle,
+    padding: 18,
+    maxHeight: '85%',
+    gap: 14,
+  },
+  templateItemCard: {
+    ...neuWellStyle,
+    borderRadius: 14,
+    padding: 13,
+    gap: 9,
+  },
+  defaultBadge: {
+    backgroundColor: '#F97316',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  defaultBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#1F0D02',
+  },
+});
