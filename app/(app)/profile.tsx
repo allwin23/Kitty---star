@@ -77,7 +77,7 @@ export default function ProfileToolsScreen() {
       } else {
         Alert.alert(
           'Add to Mobile Home Screen',
-          'Long-press your phone Home Screen → tap Widgets → select "Kitty & Star" → drag "Today\'s To-Do & Focus" onto your home screen.',
+          'Long-press your phone Home Screen → tap Widgets → select "Timer23" → drag "Today\'s To-Do & Focus" onto your home screen.',
         );
       }
     } finally {

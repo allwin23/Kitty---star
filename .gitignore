@@ -44,3 +44,4 @@ yarn-error.*
 supabase/.temp
 needed thing/
 *.apk
+*.keystore

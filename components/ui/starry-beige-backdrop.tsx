@@ -60,8 +60,7 @@ export function StarryBeigeBackdrop({ outlineBeigeStars = false }: { outlineBeig
               <Path
                 d="M12 2L14.9 8.6L22 9.3L16.6 14L18.2 21L12 17.3L5.8 21L7.4 14L2 9.3L9.1 8.6L12 2Z"
                 fill={fillColor}
-                stroke={strokeColor}
-                strokeWidth={isOutlined ? 2.2 : 0}
+                {...(isOutlined ? { stroke: strokeColor, strokeWidth: 2.2 } : {})}
               />
             </Svg>
           </View>

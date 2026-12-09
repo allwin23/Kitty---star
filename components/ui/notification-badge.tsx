@@ -15,8 +15,6 @@ import { useRouter } from 'expo-router';
 import { useNotificationStore } from '@/stores/notification-store';
 import { palette, radius } from '@/theme';
 
-const AnimatedBell = Animated.createAnimatedComponent(Bell);
-
 export function NotificationBadge() {
   const router = useRouter();
   const unreadCount = useNotificationStore((s) => s.unreadCount);
@@ -167,7 +165,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 999,
-    backgroundColor: 'rgba(249, 115, 22, 0.35)',
+    backgroundColor: 'rgba(77, 141, 186, 0.35)',
   },
   container: {
     width: 44,
