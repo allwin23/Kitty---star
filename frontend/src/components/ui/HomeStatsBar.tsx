@@ -1,10 +1,9 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle2, Clock, Flame, Hourglass } from 'lucide-react';
 import { StarryBeigeBackdrop } from '@/components/ui/StarryBeigeBackdrop';
-import { syncAndroidWidgetTasks } from '@/lib/android-widget-bridge';
 import { formatHoursLabel, formatHoursRatio } from '@/lib/format-hours';
 import { queryKeys } from '@/lib/query-keys';
 import { todayIso } from '@/lib/supabase-helpers';
@@ -35,15 +34,8 @@ export function HomeStatsBar() {
     staleTime: 30_000,
   });
 
-  const tasks = (((currentPlanQuery.data as { current_tasks?: any[] } | null)
+  const tasks = (((currentPlanQuery.data as { current_tasks?: PlanTaskHours[] } | null)
     ?.current_tasks ?? []) as PlanTaskHours[]);
-
-  useEffect(() => {
-    if (!currentPlanQuery.data) return;
-    const rawTasks =
-      (currentPlanQuery.data as unknown as { current_tasks?: any[] })?.current_tasks ?? [];
-    void syncAndroidWidgetTasks(rawTasks, today);
-  }, [currentPlanQuery.data, today]);
 
   const todayCompletedMinutes = tasks.reduce(
     (sum, t) => sum + Math.max(0, Number(t.completed_minutes) || 0),

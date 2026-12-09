@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Svg, { Circle } from 'react-native-svg';
 import {
   Alert,
   AppState,
@@ -58,6 +59,7 @@ import { palette, radius, spacing } from '@/theme';
 import { todayIso } from '@/lib/supabase-helpers';
 import { syncTodoWidgetTasks } from '@/lib/widget-bridge';
 import { resolveWidgetPomodoroLaunch } from '@/lib/widget-payload';
+import { formatHoursLabel, formatHoursRatio } from '@/frontend/src/lib/format-hours';
 
 /** Schedule local push notification when timer completes */
 const scheduleLocalFinishNotification = async (
@@ -74,7 +76,7 @@ const scheduleLocalFinishNotification = async (
       if (req.status !== 'granted') return null;
     }
 
-    const title = sessionType === 'focus' ? '🍅 Pomodoro Focus Complete!' : '☕ Break Finished!';
+    const title = sessionType === 'focus' ? 'Focus Session Complete!' : 'Break Finished!';
     const body =
       sessionType === 'focus'
         ? `Great job! You finished your focus session for "${taskTitle}".`
@@ -137,7 +139,17 @@ function PomodoroScreenContent() {
     const interval = setInterval(() => {
       checkMidnightRefresh();
     }, 30000);
-    return () => clearInterval(interval);
+    const totalTodayMinutes = currentTasks.reduce(
+    (sum, t) => sum + (Number(t.completed_minutes) || 0),
+    0,
+  );
+  const ringSize = 216;
+  const ringStroke = 12;
+  const ringRadius = (ringSize - ringStroke) / 2;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - progressPct / 100);
+
+  return () => clearInterval(interval);
   }, [checkMidnightRefresh]);
 
   // Load today's live plan
@@ -155,7 +167,17 @@ function PomodoroScreenContent() {
       checkMidnightRefresh();
       void refetchCurrentPlan();
       usePomodoroStore.getState().syncBackgroundTime();
-      return () => {
+      const totalTodayMinutes = currentTasks.reduce(
+    (sum, t) => sum + (Number(t.completed_minutes) || 0),
+    0,
+  );
+  const ringSize = 216;
+  const ringStroke = 12;
+  const ringRadius = (ringSize - ringStroke) / 2;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - progressPct / 100);
+
+  return () => {
         isFocusedRef.current = false;
       };
     }, [checkMidnightRefresh, refetchCurrentPlan]),
@@ -195,6 +217,7 @@ function PomodoroScreenContent() {
     resumeTimer,
     resetTimer,
     setSelectedTaskId,
+    selectTaskForFocus,
     setSessionType,
     setDurationMinutes,
     setFullScreen,
@@ -219,15 +242,15 @@ function PomodoroScreenContent() {
       if (selectedTaskId) {
         const task = currentTasks.find((t) => t.id === selectedTaskId);
         if (!task || task.status === 'completed') {
-          setSelectedTaskId(activePending?.id ?? null);
+          selectTaskForFocus(activePending ?? null);
         }
       } else if (activePending) {
-        setSelectedTaskId(activePending.id);
+        selectTaskForFocus(activePending);
       }
     } else if (currentPlan && currentTasks.length === 0 && selectedTaskId && !isRunning) {
-      setSelectedTaskId(null);
+      selectTaskForFocus(null);
     }
-  }, [currentTasks, selectedTaskId, setSelectedTaskId, currentPlan, isRunning]);
+  }, [currentTasks, selectedTaskId, selectTaskForFocus, currentPlan, isRunning]);
 
   // Keep Android home-screen To-Do widget synced with today's tasks
   useEffect(() => {
@@ -257,15 +280,20 @@ function PomodoroScreenContent() {
     handledLaunchSignatureRef.current = sig;
 
     if (launch.resolvedTaskId) {
-      setSelectedTaskId(launch.resolvedTaskId);
+      const launchTask = currentTasks.find((t) => t.id === launch.resolvedTaskId);
+      if (launchTask) {
+        selectTaskForFocus(launchTask);
+      } else {
+        setSelectedTaskId(launch.resolvedTaskId);
+      }
     }
 
     if (launch.shouldAutoStart && !isRunning) {
+      const targetTask = currentTasks.find((t) => t.id === launch.resolvedTaskId);
       if (sessionType !== 'focus') {
-        setSessionType('focus');
+        setSessionType('focus', targetTask);
       }
       startTimer();
-      const targetTask = currentTasks.find((t) => t.id === launch.resolvedTaskId);
       const secs = usePomodoroStore.getState().timerSeconds;
       void scheduleLocalFinishNotification(
         targetTask?.title || 'Study Session',
@@ -291,6 +319,7 @@ function PomodoroScreenContent() {
     isRunning,
     sessionType,
     setSelectedTaskId,
+    selectTaskForFocus,
     setSessionType,
     startTimer,
     setScheduledNotifId,
@@ -308,7 +337,17 @@ function PomodoroScreenContent() {
         setHasAutoOpened(true);
       }, 3000);
     }
-    return () => {
+    const totalTodayMinutes = currentTasks.reduce(
+    (sum, t) => sum + (Number(t.completed_minutes) || 0),
+    0,
+  );
+  const ringSize = 216;
+  const ringStroke = 12;
+  const ringRadius = (ringSize - ringStroke) / 2;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - progressPct / 100);
+
+  return () => {
       if (timeout) clearTimeout(timeout);
     };
   }, [isRunning, isPaused, hasAutoOpened, isFullScreen, setFullScreen, setHasAutoOpened]);
@@ -330,7 +369,17 @@ function PomodoroScreenContent() {
       keepAwakeActiveRef.current = false;
       void deactivateKeepAwake('pomodoro-keep-awake-tag').catch(() => {});
     }
-    return () => {
+    const totalTodayMinutes = currentTasks.reduce(
+    (sum, t) => sum + (Number(t.completed_minutes) || 0),
+    0,
+  );
+  const ringSize = 216;
+  const ringStroke = 12;
+  const ringRadius = (ringSize - ringStroke) / 2;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - progressPct / 100);
+
+  return () => {
       if (keepAwakeActiveRef.current) {
         keepAwakeActiveRef.current = false;
         void deactivateKeepAwake('pomodoro-keep-awake-tag').catch(() => {});
@@ -452,7 +501,7 @@ function PomodoroScreenContent() {
             ? 'Short break finished!'
             : 'Long break finished!';
 
-      showSafeAlert('Session Complete! 🍅', typeLabel);
+      showSafeAlert('Session Complete!', typeLabel);
     },
     onError: (e: Error) => {
       if (scheduledNotifId) {
@@ -502,7 +551,17 @@ function PomodoroScreenContent() {
         tick();
       }, 1000);
     }
-    return () => {
+    const totalTodayMinutes = currentTasks.reduce(
+    (sum, t) => sum + (Number(t.completed_minutes) || 0),
+    0,
+  );
+  const ringSize = 216;
+  const ringStroke = 12;
+  const ringRadius = (ringSize - ringStroke) / 2;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - progressPct / 100);
+
+  return () => {
       if (interval) clearInterval(interval);
     };
   }, [isRunning, isPaused, tick]);
@@ -523,7 +582,17 @@ function PomodoroScreenContent() {
       const timer = setTimeout(() => {
         void handleCompleteRef.current(true);
       }, 100);
-      return () => clearTimeout(timer);
+      const totalTodayMinutes = currentTasks.reduce(
+    (sum, t) => sum + (Number(t.completed_minutes) || 0),
+    0,
+  );
+  const ringSize = 216;
+  const ringStroke = 12;
+  const ringRadius = (ringSize - ringStroke) / 2;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - progressPct / 100);
+
+  return () => clearTimeout(timer);
     }
   }, [timerSeconds, isRunning]);
 
@@ -727,6 +796,16 @@ function PomodoroScreenContent() {
         Math.max(0, Math.round(((totalDurationSecs - safeTimerSecs) / totalDurationSecs) * 100)),
       );
 
+  const totalTodayMinutes = currentTasks.reduce(
+    (sum, t) => sum + (Number(t.completed_minutes) || 0),
+    0,
+  );
+  const ringSize = 216;
+  const ringStroke = 12;
+  const ringRadius = (ringSize - ringStroke) / 2;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - progressPct / 100);
+
   return (
     <Screen>
       <ScrollView showsVerticalScrollIndicator={false}>
@@ -775,11 +854,21 @@ function PomodoroScreenContent() {
                       ? 'Short Break'
                       : 'Long Break';
 
-                return (
+                const totalTodayMinutes = currentTasks.reduce(
+    (sum, t) => sum + (Number(t.completed_minutes) || 0),
+    0,
+  );
+  const ringSize = 216;
+  const ringStroke = 12;
+  const ringRadius = (ringSize - ringStroke) / 2;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - progressPct / 100);
+
+  return (
                   <Pressable
                     key={type}
                     disabled={isRunning}
-                    onPress={() => setSessionType(type)}
+                    onPress={() => setSessionType(type, activeTask)}
                     style={[
                       styles.tabButton,
                       isActive && styles.activeTabButton,
@@ -811,39 +900,113 @@ function PomodoroScreenContent() {
           {/* Timer Display Card */}
           <Card>
             <View style={{ alignItems: 'center', gap: spacing[16], paddingVertical: spacing[12] }}>
-              {sessionType === 'focus' && (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Target size={16} color={palette.danger} strokeWidth={2.4} />
+              <View
+                style={{
+                  width: '100%',
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                  <Target size={15} color={palette.danger} strokeWidth={2.4} />
                   <Text
+                    numberOfLines={1}
                     style={{
                       color: palette.textSecondary,
-                      fontSize: 14,
-                      fontWeight: '600',
+                      fontSize: 13,
+                      fontWeight: '700',
+                      flex: 1,
+                    }}
+                  >
+                    {sessionType === 'focus'
+                      ? activeTask
+                        ? activeTask.title
+                        : 'Select a task below'
+                      : sessionType === 'short_break'
+                        ? 'Short Break'
+                        : 'Long Break'}
+                  </Text>
+                </View>
+                <View
+                  style={{
+                    backgroundColor: '#FFEFC4',
+                    borderRadius: 999,
+                    paddingHorizontal: 10,
+                    paddingVertical: 4,
+                    borderWidth: 1,
+                    borderColor: 'rgba(6, 59, 84, 0.12)',
+                  }}
+                >
+                  <Text style={{ fontSize: 11, fontWeight: '800', color: '#086288' }}>
+                    {formatHoursLabel(totalTodayMinutes)} focused
+                  </Text>
+                </View>
+              </View>
+
+              {/* Circular SVG Progress Ring + Huge Timer */}
+              <View
+                style={{
+                  width: ringSize,
+                  height: ringSize,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Svg
+                  width={ringSize}
+                  height={ringSize}
+                  style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}
+                >
+                  <Circle
+                    cx={ringSize / 2}
+                    cy={ringSize / 2}
+                    r={ringRadius}
+                    stroke="#F2DFAC"
+                    strokeWidth={ringStroke}
+                    fill="none"
+                  />
+                  <Circle
+                    cx={ringSize / 2}
+                    cy={ringSize / 2}
+                    r={ringRadius}
+                    stroke={isRunning && !isPaused ? '#086288' : '#4D8DBA'}
+                    strokeWidth={ringStroke}
+                    strokeDasharray={`${ringCircumference} ${ringCircumference}`}
+                    strokeDashoffset={ringOffset}
+                    strokeLinecap="round"
+                    fill="none"
+                  />
+                </Svg>
+                <View style={{ alignItems: 'center', paddingHorizontal: 16 }}>
+                  <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    style={{
+                      fontSize: 44,
+                      fontWeight: '800',
+                      color: isRunning && !isPaused ? '#086288' : palette.textPrimary,
+                      fontFamily: Platform.OS === 'web' ? "'Martian Mono', monospace" : 'monospace',
+                      letterSpacing: -1,
                       textAlign: 'center',
                     }}
                   >
-                    {activeTask
-                      ? `Focusing on: "${activeTask.title}"`
-                      : 'Select a task below to start focusing'}
+                    {formatTime(timerSeconds)}
+                  </Text>
+                  <Text
+                    style={{
+                      marginTop: 4,
+                      fontSize: 11,
+                      fontWeight: '800',
+                      color: '#2E5E76',
+                      letterSpacing: 0.6,
+                    }}
+                  >
+                    {durationMinutes}M GOAL • {progressPct}%
                   </Text>
                 </View>
-              )}
-
-              {/* Huge Timer */}
-              <Text
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                style={{
-                  fontSize: 56,
-                  fontWeight: '800',
-                  color: isRunning && !isPaused ? palette.danger : palette.textPrimary,
-                  fontFamily: Platform.OS === 'web' ? "'Martian Mono', monospace" : 'monospace',
-                  letterSpacing: -1,
-                  textAlign: 'center',
-                }}
-              >
-                {formatTime(timerSeconds)}
-              </Text>
+              </View>
               {isRunning && sessionType === 'focus' && strictMode && (
                 <Text
                   style={{
@@ -1005,7 +1168,17 @@ function PomodoroScreenContent() {
               <View style={{ flexDirection: 'row', gap: spacing[8], flexWrap: 'wrap' }}>
                 {[1, 25, 30, 45, 50, 55, 60].map((mins) => {
                   const isSel = durationMinutes === mins;
-                  return (
+                  const totalTodayMinutes = currentTasks.reduce(
+    (sum, t) => sum + (Number(t.completed_minutes) || 0),
+    0,
+  );
+  const ringSize = 216;
+  const ringStroke = 12;
+  const ringRadius = (ringSize - ringStroke) / 2;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - progressPct / 100);
+
+  return (
                     <Pressable
                       key={mins}
                       disabled={isRunning}
@@ -1069,7 +1242,6 @@ function PomodoroScreenContent() {
                 const compMins = Math.max(0, Number(task.completed_minutes) || 0);
                 const remainingMins = Math.max(0, estMins - compMins);
                 const overtimeMins = compMins > estMins ? compMins - estMins : 0;
-                const completedPomodoros = Math.max(0, Number(task.completed_pomodoros) || 0);
 
                 const taskProgressPct = isNaN(compMins / estMins)
                   ? 0
@@ -1096,10 +1268,20 @@ function PomodoroScreenContent() {
                 const handleSelectTask = () => {
                   if (isCompleted) return;
                   if (isRunning && sessionType === 'focus') return;
-                  setSelectedTaskId(isSelected ? null : task.id);
+                  selectTaskForFocus(isSelected ? null : task);
                 };
 
-                return (
+                const totalTodayMinutes = currentTasks.reduce(
+    (sum, t) => sum + (Number(t.completed_minutes) || 0),
+    0,
+  );
+  const ringSize = 216;
+  const ringStroke = 12;
+  const ringRadius = (ringSize - ringStroke) / 2;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - progressPct / 100);
+
+  return (
                   <Pressable
                     key={task.id}
                     disabled={isCompleted || (isRunning && sessionType === 'focus')}
@@ -1168,8 +1350,7 @@ function PomodoroScreenContent() {
                               fontWeight: '600',
                             }}
                           >
-                            {completedPomodoros} session{completedPomodoros === 1 ? '' : 's'} (
-                            {compMins}/{estMins}m)
+                            {formatHoursRatio(compMins, estMins)} ({compMins}/{estMins}m)
                           </Text>
                         </View>
 

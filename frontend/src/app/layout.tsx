@@ -11,8 +11,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: 'Timer23 — StudyPartner',
-  description: 'Gamified dual-accountability study ecosystem, focus timer, and distraction blocker companion.',
+  title: 'Kitty & Star — StudyPartner',
+  description: 'Gamified dual-accountability study ecosystem, focus timer, and distraction blocker web companion.',
   icons: {
     icon: '/icon.png',
     apple: '/icon.png',

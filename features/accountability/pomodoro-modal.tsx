@@ -145,7 +145,7 @@ export function PomodoroModal({ visible, task, planId, onClose }: PomodoroModalP
             alignItems: 'center',
           }}
         >
-          <Text style={[typography.title, { color: palette.text }]}>🍅 Pomodoro</Text>
+          <Text style={[typography.title, { color: palette.text }]}>Focus Timer</Text>
           {task ? (
             <Text style={{ color: palette.mutedText, textAlign: 'center' }}>{task.title}</Text>
           ) : null}

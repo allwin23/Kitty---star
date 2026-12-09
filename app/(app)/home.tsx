@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef } from 'react';
+import { ScrollView, Text, View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { format } from 'date-fns';
-import { CalendarDays, Flag, ChevronRight } from 'lucide-react-native';
+import { CalendarDays } from 'lucide-react-native';
 
 import {
-  Card,
   CreativeToolsGrid,
   HeaderTitleCard,
   HomeStatsBar,
@@ -14,8 +13,9 @@ import {
   NotificationBadge,
   Screen,
 } from '@/components/ui';
+import { CampaignProgressCard } from '@/features/campaign/campaign-progress-card';
 import { CompanionStage } from '@/features/companion/components/companion-stage';
-import { notificationService, reportService } from '@/services/backend';
+import { notificationService } from '@/services/backend';
 import { getCurrentPlan } from '@/services/planner-read.service';
 import { getUserStats } from '@/services/statistics.service';
 import { queryKeys } from '@/lib/query-keys';
@@ -25,12 +25,10 @@ import { useCampaignStore } from '@/stores/campaign-store';
 import { spacing } from '@/theme';
 
 export default function HomeScreen() {
-  const router = useRouter();
   const queryClient = useQueryClient();
   const profile = useAuthStore((s) => s.profile);
   const user = useAuthStore((s) => s.user);
   const campaignShowOnHome = useCampaignStore((s) => s.showOnHome);
-  const campaignTitle = useCampaignStore((s) => s.campaignTitle);
   const channelRef = useRef<ReturnType<typeof notificationService.subscribe> | null>(null);
   const today = todayIso();
 
@@ -159,44 +157,8 @@ export default function HomeScreen() {
             />
           )}
 
-          {/* Optional Pinned Campaign Shortcut */}
-          {campaignShowOnHome ? (
-            <Pressable onPress={() => router.push('/(app)/campaign')}>
-              <Card>
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                  }}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <View
-                      style={{
-                        width: 34,
-                        height: 34,
-                        borderRadius: 10,
-                        backgroundColor: '#F2DFAC',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <Flag size={16} color="#086288" strokeWidth={2.3} />
-                    </View>
-                    <View>
-                      <Text style={{ fontSize: 10, fontWeight: '800', color: '#2E5E76' }}>
-                        PINNED CAMPAIGN
-                      </Text>
-                      <Text style={{ fontSize: 14, fontWeight: '800', color: '#063B54' }}>
-                        {campaignTitle}
-                      </Text>
-                    </View>
-                  </View>
-                  <ChevronRight size={16} color="#086288" />
-                </View>
-              </Card>
-            </Pressable>
-          ) : null}
+          {/* Optional Pinned Inline Campaign Progress Card */}
+          {campaignShowOnHome ? <CampaignProgressCard showManageLink /> : null}
 
           {/* Tools Grid Header + 8 Inverted Coastal Tiles */}
           <View style={{ gap: spacing[8] }}>

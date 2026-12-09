@@ -17,9 +17,36 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { format } from 'date-fns';
+import {
+  Award,
+  BarChart3,
+  BookOpen,
+  Calendar,
+  CheckCircle2,
+  ClipboardList,
+  Clock,
+  Droplets,
+  FileText,
+  Flame,
+  HelpCircle,
+  Layers,
+  PenLine,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  Target,
+  ThumbsDown,
+  ThumbsUp,
+  TrendingUp,
+  Trophy,
+  XCircle,
+  Zap,
+} from 'lucide-react-native';
 
 import { Card, Loading, ErrorState, EmptyState } from '@/components/ui';
-import { glassCardStyle, palette, radius, spacing } from '@/theme';
+import { formatHoursLabel } from '@/frontend/src/lib/format-hours';
+import { palette, radius, spacing } from '@/theme';
 import type {
   DailyActivityRow,
   DailyReportRow,
@@ -155,12 +182,13 @@ export function TimeFilterBar({ value, onChange }: TimeFilterBarProps) {
 export interface MetricCardProps {
   label: string;
   value: string | number;
+  icon?: React.ReactNode;
   emoji?: string;
   valueColor?: string;
   style?: StyleProp<ViewStyle>;
 }
 
-export function MetricCard({ label, value, emoji, valueColor, style }: MetricCardProps) {
+export function MetricCard({ label, value, icon, emoji, valueColor, style }: MetricCardProps) {
   const palette = usePalette();
   return (
     <View
@@ -168,23 +196,41 @@ export function MetricCard({ label, value, emoji, valueColor, style }: MetricCar
         {
           flex: 1,
           minWidth: 90,
-          backgroundColor: palette.surface,
+          backgroundColor: '#FFEFC4',
           borderRadius: radius.md,
           borderWidth: 1,
-          borderColor: palette.border,
+          borderColor: 'rgba(6, 59, 84, 0.10)',
           padding: spacing.sm,
           alignItems: 'center',
-          gap: 4,
+          gap: 5,
         },
         style,
       ]}
     >
-      {emoji ? <Text style={{ fontSize: 18 }}>{emoji}</Text> : null}
+      {icon ? (
+        <View
+          style={{
+            width: 28,
+            height: 28,
+            borderRadius: 9,
+            backgroundColor: '#FFF6DC',
+            borderWidth: 1,
+            borderColor: 'rgba(6, 59, 84, 0.10)',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {icon}
+        </View>
+      ) : emoji ? (
+        <Text style={{ fontSize: 18 }}>{emoji}</Text>
+      ) : null}
       <Text
         style={{
           fontSize: 20,
-          fontWeight: '700',
+          fontWeight: '800',
           color: valueColor ?? palette.primary,
+          fontVariant: ['tabular-nums'],
         }}
         numberOfLines={1}
         adjustsFontSizeToFit
@@ -192,7 +238,7 @@ export function MetricCard({ label, value, emoji, valueColor, style }: MetricCar
         {value}
       </Text>
       <Text
-        style={{ fontSize: 11, color: palette.mutedText, textAlign: 'center' }}
+        style={{ fontSize: 11, fontWeight: '700', color: palette.mutedText, textAlign: 'center' }}
         numberOfLines={2}
       >
         {label}
@@ -205,6 +251,7 @@ export function MetricCard({ label, value, emoji, valueColor, style }: MetricCar
 
 export interface StatisticsSectionProps {
   title: string;
+  icon?: React.ReactNode;
   emoji?: string;
   isLoading?: boolean;
   error?: string | null;
@@ -215,6 +262,7 @@ export interface StatisticsSectionProps {
 
 export function StatisticsSection({
   title,
+  icon,
   emoji,
   isLoading,
   error,
@@ -226,10 +274,21 @@ export function StatisticsSection({
   return (
     <Card style={style}>
       <View style={{ gap: spacing.sm }}>
-        <Text style={{ color: palette.text, fontWeight: '700', fontSize: 15 }}>
-          {emoji ? `${emoji}  ` : ''}
-          {title}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View
+            style={{
+              width: 3,
+              height: 18,
+              borderRadius: 99,
+              backgroundColor: '#086288',
+            }}
+          />
+          {icon}
+          <Text style={{ color: palette.text, fontWeight: '800', fontSize: 15 }}>
+            {!icon && emoji ? `${emoji}  ` : ''}
+            {title}
+          </Text>
+        </View>
         {isLoading ? (
           <Loading />
         ) : error ? (
@@ -245,7 +304,13 @@ export function StatisticsSection({
 // ─── MetricGrid ────────────────────────────────────────────────────────────────
 
 export interface MetricGridProps {
-  metrics: { label: string; value: string | number; emoji?: string; valueColor?: string }[];
+  metrics: {
+    label: string;
+    value: string | number;
+    icon?: React.ReactNode;
+    emoji?: string;
+    valueColor?: string;
+  }[];
 }
 
 export function MetricGrid({ metrics }: MetricGridProps) {
@@ -262,6 +327,7 @@ export function MetricGrid({ metrics }: MetricGridProps) {
           key={m.label}
           label={m.label}
           value={m.value}
+          icon={m.icon}
           emoji={m.emoji}
           valueColor={m.valueColor}
           style={{ minWidth: '30%' }}
@@ -299,64 +365,65 @@ export function OverviewSection({
   error,
   onRetry,
 }: OverviewSectionProps) {
-  if (isLoading && !userStats) return <StatisticsSection title="Overview" emoji="📊" isLoading />;
+  const overviewIcon = <BarChart3 size={16} color="#086288" strokeWidth={2.3} />;
+  if (isLoading && !userStats)
+    return <StatisticsSection title="Overview" icon={overviewIcon} isLoading />;
   if (error && !userStats)
-    return <StatisticsSection title="Overview" emoji="📊" error={error} onRetry={onRetry} />;
+    return <StatisticsSection title="Overview" icon={overviewIcon} error={error} onRetry={onRetry} />;
   if (!userStats) {
     return (
-      <StatisticsSection title="Overview" emoji="📊">
+      <StatisticsSection title="Overview" icon={overviewIcon}>
         <EmptyState title="No data yet" description="Start studying to see your stats." />
       </StatisticsSection>
     );
   }
 
-  const totalXP = activityRows.reduce((s, r) => s + r.xp_earned, 0);
-  const filteredPomodoros = activityRows.reduce((s, r) => s + r.pomodoros_completed, 0);
   const filteredMinutes = activityRows.reduce((s, r) => s + r.study_minutes, 0);
-
   const isFiltered = activityRows.length > 0;
-  const displayPomodoros = isFiltered ? filteredPomodoros : userStats.total_pomodoros;
   const displayMinutes = isFiltered ? filteredMinutes : userStats.total_minutes;
   const displayXP = userStats.xp;
 
   const metrics = [
-    { label: 'Study Minutes', value: displayMinutes, emoji: '⏱️' },
+    {
+      label: 'Study Minutes',
+      value: displayMinutes,
+      icon: <Clock size={14} color="#086288" />,
+    },
     {
       label: 'Study Hours',
-      value: (displayMinutes / 60).toFixed(1),
-      emoji: '🕐',
+      value: formatHoursLabel(displayMinutes),
+      icon: <TrendingUp size={14} color="#086288" />,
     },
-    { label: 'Focus Time', value: `${(displayMinutes / 60).toFixed(1)}h`, emoji: '🕐' },
     {
       label: 'Current Streak',
       value: `${userStats.current_streak}d`,
-      emoji: '🔥',
-      valueColor: '#f97316',
+      icon: <Flame size={14} color="#086288" />,
+      valueColor: '#086288',
     },
     {
       label: 'Best Streak',
       value: `${userStats.longest_streak}d`,
-      emoji: '⭐',
-      valueColor: '#eab308',
+      icon: <Star size={14} color="#086288" />,
+      valueColor: '#063B54',
     },
-    { label: 'XP Earned', value: displayXP, emoji: '✨' },
-    { label: 'Level', value: userStats.level, emoji: '🎖️' },
+    { label: 'XP Earned', value: displayXP, icon: <Sparkles size={14} color="#086288" /> },
+    { label: 'Level', value: userStats.level, icon: <Award size={14} color="#086288" /> },
     {
       label: 'Achievements',
       value: achievements.length,
-      emoji: '🏆',
-      valueColor: '#d97706',
+      icon: <Trophy size={14} color="#086288" />,
+      valueColor: '#063B54',
     },
     {
       label: 'Approved Days',
       value: userStats.approved_days,
-      emoji: '✅',
-      valueColor: '#16a34a',
+      icon: <CheckCircle2 size={14} color="#187958" />,
+      valueColor: '#187958',
     },
   ];
 
   return (
-    <StatisticsSection title="Overview" emoji="📊">
+    <StatisticsSection title="Overview" icon={overviewIcon}>
       <MetricGrid metrics={metrics} />
     </StatisticsSection>
   );
@@ -377,12 +444,16 @@ export function AccountabilitySection({
   error,
   onRetry,
 }: AccountabilitySectionProps) {
-  if (isLoading && !stats) return <StatisticsSection title="Accountability" emoji="✅" isLoading />;
+  const accIcon = <ShieldCheck size={16} color="#086288" strokeWidth={2.3} />;
+  if (isLoading && !stats)
+    return <StatisticsSection title="Accountability" icon={accIcon} isLoading />;
   if (error && !stats)
-    return <StatisticsSection title="Accountability" emoji="✅" error={error} onRetry={onRetry} />;
+    return (
+      <StatisticsSection title="Accountability" icon={accIcon} error={error} onRetry={onRetry} />
+    );
   if (!stats || stats.daysSubmitted === 0) {
     return (
-      <StatisticsSection title="Accountability" emoji="✅">
+      <StatisticsSection title="Accountability" icon={accIcon}>
         <EmptyState
           title="No submissions yet"
           description="Submit a day to see accountability stats."
@@ -392,35 +463,35 @@ export function AccountabilitySection({
   }
 
   const metrics = [
-    { label: 'Days Submitted', value: stats.daysSubmitted, emoji: '📅' },
+    { label: 'Days Submitted', value: stats.daysSubmitted, icon: <Calendar size={14} color="#086288" /> },
     {
       label: 'Partner Approvals',
       value: stats.partnerApprovals,
-      emoji: '👍',
-      valueColor: '#16a34a',
+      icon: <ThumbsUp size={14} color="#187958" />,
+      valueColor: '#187958',
     },
     {
       label: 'Partner Rejections',
       value: stats.partnerRejections,
-      emoji: '👎',
-      valueColor: '#dc2626',
+      icon: <ThumbsDown size={14} color="#B43228" />,
+      valueColor: '#B43228',
     },
     {
       label: 'Avg Completion',
       value: `${stats.avgCompletionPct}%`,
-      emoji: '📈',
+      icon: <TrendingUp size={14} color="#086288" />,
     },
-    { label: 'Tasks Planned', value: stats.tasksPlanned, emoji: '📋' },
-    { label: 'Tasks Done', value: stats.tasksCompleted, emoji: '✔️' },
+    { label: 'Tasks Planned', value: stats.tasksPlanned, icon: <ClipboardList size={14} color="#086288" /> },
+    { label: 'Tasks Done', value: stats.tasksCompleted, icon: <CheckCircle2 size={14} color="#187958" /> },
     {
       label: 'Approval Rate',
       value: `${stats.submissionRate}%`,
-      emoji: '🎯',
+      icon: <Target size={14} color="#086288" />,
     },
   ];
 
   return (
-    <StatisticsSection title="Accountability" emoji="✅">
+    <StatisticsSection title="Accountability" icon={accIcon}>
       <MetricGrid metrics={metrics} />
     </StatisticsSection>
   );
@@ -436,12 +507,13 @@ export interface PomodoroSectionProps {
 }
 
 export function PomodoroSection({ stats, isLoading, error, onRetry }: PomodoroSectionProps) {
-  if (isLoading && !stats) return <StatisticsSection title="Focus Hours" emoji="⏱️" isLoading />;
+  const focusIcon = <Clock size={16} color="#086288" strokeWidth={2.3} />;
+  if (isLoading && !stats) return <StatisticsSection title="Focus Hours" icon={focusIcon} isLoading />;
   if (error && !stats)
-    return <StatisticsSection title="Focus Hours" emoji="⏱️" error={error} onRetry={onRetry} />;
+    return <StatisticsSection title="Focus Hours" icon={focusIcon} error={error} onRetry={onRetry} />;
   if (!stats || stats.focusMinutes === 0) {
     return (
-      <StatisticsSection title="Focus Hours" emoji="⏱️">
+      <StatisticsSection title="Focus Hours" icon={focusIcon}>
         <EmptyState
           title="No focus hours yet"
           description="Complete a focus session to log hours."
@@ -451,22 +523,22 @@ export function PomodoroSection({ stats, isLoading, error, onRetry }: PomodoroSe
   }
 
   const metrics = [
-    { label: 'Focus Hours', value: `${(stats.focusMinutes / 60).toFixed(1)}h`, emoji: '🕐' },
-    { label: 'Focus Minutes', value: `${stats.focusMinutes}m`, emoji: '⏱️' },
-    { label: 'Avg/Day', value: `${stats.avgSessionMinutes}m`, emoji: '📊' },
+    { label: 'Focus Hours', value: formatHoursLabel(stats.focusMinutes), icon: <Clock size={14} color="#086288" /> },
+    { label: 'Focus Minutes', value: `${stats.focusMinutes}m`, icon: <Zap size={14} color="#086288" /> },
+    { label: 'Avg/Day', value: `${stats.avgSessionMinutes}m`, icon: <BarChart3 size={14} color="#086288" /> },
     ...(stats.mostProductiveDay
       ? [
           {
             label: 'Best Day',
             value: format(new Date(stats.mostProductiveDay), 'dd MMM'),
-            emoji: '🏆',
+            icon: <Trophy size={14} color="#086288" />,
           },
         ]
       : []),
   ];
 
   return (
-    <StatisticsSection title="Focus Hours" emoji="⏱️">
+    <StatisticsSection title="Focus Hours" icon={focusIcon}>
       <MetricGrid metrics={metrics} />
     </StatisticsSection>
   );
@@ -491,12 +563,13 @@ export interface PYQSectionProps {
 }
 
 export function PYQSection({ stats, isLoading, error, onRetry }: PYQSectionProps) {
-  if (isLoading && !stats) return <StatisticsSection title="PYQ Practice" emoji="📚" isLoading />;
+  const pyqIcon = <BookOpen size={16} color="#086288" strokeWidth={2.3} />;
+  if (isLoading && !stats) return <StatisticsSection title="PYQ Practice" icon={pyqIcon} isLoading />;
   if (error && !stats)
-    return <StatisticsSection title="PYQ Practice" emoji="📚" error={error} onRetry={onRetry} />;
+    return <StatisticsSection title="PYQ Practice" icon={pyqIcon} error={error} onRetry={onRetry} />;
   if (!stats || stats.total_tests === 0) {
     return (
-      <StatisticsSection title="PYQ Practice" emoji="📚">
+      <StatisticsSection title="PYQ Practice" icon={pyqIcon}>
         <EmptyState
           title="No tests yet"
           description="Attempt a PYQ test to see your performance."
@@ -506,30 +579,30 @@ export function PYQSection({ stats, isLoading, error, onRetry }: PYQSectionProps
   }
 
   const metrics = [
-    { label: 'Tests Attempted', value: stats.total_tests, emoji: '📝' },
-    { label: 'Questions', value: stats.total_questions, emoji: '❓' },
+    { label: 'Tests Attempted', value: stats.total_tests, icon: <FileText size={14} color="#086288" /> },
+    { label: 'Questions', value: stats.total_questions, icon: <HelpCircle size={14} color="#086288" /> },
     {
       label: 'Correct',
       value: stats.correct_answers,
-      emoji: '✅',
-      valueColor: '#16a34a',
+      icon: <CheckCircle2 size={14} color="#187958" />,
+      valueColor: '#187958',
     },
     {
       label: 'Wrong',
       value: stats.wrong_answers,
-      emoji: '❌',
-      valueColor: '#dc2626',
+      icon: <XCircle size={14} color="#B43228" />,
+      valueColor: '#B43228',
     },
     {
       label: 'Accuracy',
       value: `${stats.accuracy.toFixed(1)}%`,
-      emoji: '🎯',
+      icon: <Target size={14} color="#086288" />,
     },
-    { label: 'Best Score', value: `${stats.best_score.toFixed(0)}%`, emoji: '🏆' },
+    { label: 'Best Score', value: `${stats.best_score.toFixed(0)}%`, icon: <Trophy size={14} color="#086288" /> },
   ];
 
   return (
-    <StatisticsSection title="PYQ Practice" emoji="📚">
+    <StatisticsSection title="PYQ Practice" icon={pyqIcon}>
       <MetricGrid metrics={metrics} />
     </StatisticsSection>
   );
@@ -563,16 +636,17 @@ export function FlashcardSection({
   error,
   onRetry,
 }: FlashcardSectionProps) {
+  const fcIcon = <Layers size={16} color="#086288" strokeWidth={2.3} />;
   const hasData =
     scheduleStats &&
     (scheduleStats.totalCards > 0 || reviewsCount > 0 || scheduleStats.dueCards > 0);
 
-  if (isLoading) return <StatisticsSection title="Flashcards" emoji="⚡" isLoading />;
+  if (isLoading) return <StatisticsSection title="Flashcards" icon={fcIcon} isLoading />;
   if (error)
-    return <StatisticsSection title="Flashcards" emoji="⚡" error={error} onRetry={onRetry} />;
+    return <StatisticsSection title="Flashcards" icon={fcIcon} error={error} onRetry={onRetry} />;
   if (!hasData) {
     return (
-      <StatisticsSection title="Flashcards" emoji="⚡">
+      <StatisticsSection title="Flashcards" icon={fcIcon}>
         <EmptyState
           title="No flashcards reviewed"
           description="Review or create flashcards to see stats."
@@ -582,44 +656,44 @@ export function FlashcardSection({
   }
 
   const metrics = [
-    { label: 'Total Cards', value: scheduleStats.totalCards, emoji: '📚' },
-    { label: 'Reviewed Today', value: reviewsCount, emoji: '🔄' },
+    { label: 'Total Cards', value: scheduleStats.totalCards, icon: <Layers size={14} color="#086288" /> },
+    { label: 'Reviewed Today', value: reviewsCount, icon: <RefreshCw size={14} color="#086288" /> },
     {
       label: 'Cards Due',
       value: scheduleStats.dueCards,
-      emoji: '📅',
-      valueColor: scheduleStats.dueCards > 0 ? '#f97316' : undefined,
+      icon: <Calendar size={14} color="#086288" />,
+      valueColor: scheduleStats.dueCards > 0 ? '#086288' : undefined,
     },
     {
       label: 'Avg Interval',
       value: `${scheduleStats.avgIntervalDays}d`,
-      emoji: '📊',
+      icon: <BarChart3 size={14} color="#086288" />,
     },
     {
       label: 'Max Interval',
       value: `${scheduleStats.longestIntervalDays}d`,
-      emoji: '⭐',
+      icon: <Star size={14} color="#086288" />,
     },
     {
       label: 'Ease Factor',
       value: scheduleStats.avgEaseFactor.toFixed(1),
-      emoji: '🎯',
+      icon: <Target size={14} color="#086288" />,
     },
     {
       label: 'XP Level',
       value: `Level ${userStats?.level ?? 1}`,
-      emoji: '🎖️',
+      icon: <Award size={14} color="#086288" />,
     },
     {
       label: 'Total XP',
       value: `${userStats?.xp ?? 0} XP`,
-      emoji: '✨',
-      valueColor: '#10b981',
+      icon: <Sparkles size={14} color="#187958" />,
+      valueColor: '#187958',
     },
   ];
 
   return (
-    <StatisticsSection title="Flashcards" emoji="⚡">
+    <StatisticsSection title="Flashcards" icon={fcIcon}>
       <MetricGrid metrics={metrics} />
     </StatisticsSection>
   );
@@ -646,12 +720,13 @@ export function VocabularySection({
   error,
   onRetry,
 }: VocabularySectionProps) {
-  if (isLoading) return <StatisticsSection title="Vocabulary" emoji="📖" isLoading />;
+  const vocabIcon = <BookOpen size={16} color="#086288" strokeWidth={2.3} />;
+  if (isLoading) return <StatisticsSection title="Vocabulary" icon={vocabIcon} isLoading />;
   if (error)
-    return <StatisticsSection title="Vocabulary" emoji="📖" error={error} onRetry={onRetry} />;
+    return <StatisticsSection title="Vocabulary" icon={vocabIcon} error={error} onRetry={onRetry} />;
   if (!stats || stats.total_words === 0) {
     return (
-      <StatisticsSection title="Vocabulary" emoji="📖">
+      <StatisticsSection title="Vocabulary" icon={vocabIcon}>
         <EmptyState title="No words learned" description="Learn vocabulary words to see stats." />
       </StatisticsSection>
     );
@@ -660,23 +735,23 @@ export function VocabularySection({
   const wordsInFilter = activityRows.reduce((s, r) => s + r.vocabulary_words, 0);
 
   const metrics = [
-    { label: 'Words Learned', value: stats.total_words, emoji: '📖' },
+    { label: 'Words Learned', value: stats.total_words, icon: <BookOpen size={14} color="#086288" /> },
     {
       label: 'Vocab Streak',
       value: `${stats.current_streak}d`,
-      emoji: '🔥',
-      valueColor: '#f97316',
+      icon: <Flame size={14} color="#086288" />,
+      valueColor: '#086288',
     },
-    { label: 'Today', value: stats.today_words, emoji: '📅' },
+    { label: 'Today', value: stats.today_words, icon: <Calendar size={14} color="#086288" /> },
     {
       label: 'In Period',
       value: wordsInFilter,
-      emoji: '📈',
+      icon: <TrendingUp size={14} color="#086288" />,
     },
   ];
 
   return (
-    <StatisticsSection title="Vocabulary" emoji="📖">
+    <StatisticsSection title="Vocabulary" icon={vocabIcon}>
       <MetricGrid metrics={metrics} />
     </StatisticsSection>
   );
@@ -705,30 +780,31 @@ export function GrammarSection({
   onRetry,
 }: GrammarSectionProps) {
   const palette = usePalette();
-  if (isLoading) return <StatisticsSection title="Grammar" emoji="✍️" isLoading />;
+  const grammarIcon = <PenLine size={16} color="#086288" strokeWidth={2.3} />;
+  if (isLoading) return <StatisticsSection title="Grammar" icon={grammarIcon} isLoading />;
   if (error)
-    return <StatisticsSection title="Grammar" emoji="✍️" error={error} onRetry={onRetry} />;
+    return <StatisticsSection title="Grammar" icon={grammarIcon} error={error} onRetry={onRetry} />;
   if (!stats || stats.total_questions === 0) {
     return (
-      <StatisticsSection title="Grammar" emoji="✍️">
+      <StatisticsSection title="Grammar" icon={grammarIcon}>
         <EmptyState title="No quizzes yet" description="Complete grammar quizzes to see stats." />
       </StatisticsSection>
     );
   }
 
   const metrics = [
-    { label: 'Questions', value: stats.total_questions, emoji: '❓' },
-    { label: 'Accuracy', value: `${stats.accuracy.toFixed(1)}%`, emoji: '🎯' },
-    { label: 'Today', value: stats.today_questions, emoji: '📅' },
+    { label: 'Questions', value: stats.total_questions, icon: <HelpCircle size={14} color="#086288" /> },
+    { label: 'Accuracy', value: `${stats.accuracy.toFixed(1)}%`, icon: <Target size={14} color="#086288" /> },
+    { label: 'Today', value: stats.today_questions, icon: <Calendar size={14} color="#086288" /> },
     {
       label: 'Topics Covered',
       value: topicBreakdown.length,
-      emoji: '📚',
+      icon: <BookOpen size={14} color="#086288" />,
     },
   ];
 
   return (
-    <StatisticsSection title="Grammar" emoji="✍️">
+    <StatisticsSection title="Grammar" icon={grammarIcon}>
       <MetricGrid metrics={metrics} />
       {topicBreakdown.length > 0 ? (
         <View style={{ gap: 4, marginTop: spacing.xs }}>
@@ -774,12 +850,13 @@ export interface WaterSectionProps {
 }
 
 export function WaterSection({ waterRows, isLoading, error, onRetry }: WaterSectionProps) {
-  if (isLoading) return <StatisticsSection title="Water Tracker" emoji="💧" isLoading />;
+  const waterIcon = <Droplets size={16} color="#086288" strokeWidth={2.3} />;
+  if (isLoading) return <StatisticsSection title="Water Tracker" icon={waterIcon} isLoading />;
   if (error)
-    return <StatisticsSection title="Water Tracker" emoji="💧" error={error} onRetry={onRetry} />;
+    return <StatisticsSection title="Water Tracker" icon={waterIcon} error={error} onRetry={onRetry} />;
   if (waterRows.length === 0) {
     return (
-      <StatisticsSection title="Water Tracker" emoji="💧">
+      <StatisticsSection title="Water Tracker" icon={waterIcon}>
         <EmptyState
           title="No water logged"
           description="Log water intake to see hydration stats."
@@ -801,26 +878,26 @@ export function WaterSection({ waterRows, isLoading, error, onRetry }: WaterSect
     {
       label: "Today's Intake",
       value: `${today.total_ml}ml`,
-      emoji: '💧',
+      icon: <Droplets size={14} color="#086288" />,
     },
-    { label: 'Avg Daily', value: `${avgDailyMl}ml`, emoji: '📊' },
+    { label: 'Avg Daily', value: `${avgDailyMl}ml`, icon: <BarChart3 size={14} color="#086288" /> },
     {
       label: 'Goal Completion',
       value: `${goalCompletionPct}%`,
-      emoji: '🎯',
+      icon: <Target size={14} color="#086288" />,
     },
     {
       label: 'Hydration Streak',
       value: `${today.current_streak}d`,
-      emoji: '🔥',
-      valueColor: '#f97316',
+      icon: <Flame size={14} color="#086288" />,
+      valueColor: '#086288',
     },
-    { label: 'Goal', value: `${today.goal_ml}ml`, emoji: '🏁' },
-    { label: 'Days Logged', value: waterRows.length, emoji: '📅' },
+    { label: 'Goal', value: `${today.goal_ml}ml`, icon: <CheckCircle2 size={14} color="#086288" /> },
+    { label: 'Days Logged', value: waterRows.length, icon: <Calendar size={14} color="#086288" /> },
   ];
 
   return (
-    <StatisticsSection title="Water Tracker" emoji="💧">
+    <StatisticsSection title="Water Tracker" icon={waterIcon}>
       <MetricGrid metrics={metrics} />
     </StatisticsSection>
   );
@@ -906,19 +983,20 @@ export function DailyActivitySection({
 }: DailyActivitySectionProps) {
   const palette = usePalette();
 
-  if (isLoading) return <StatisticsSection title="Daily Activity" emoji="📅" isLoading />;
+  const dailyIcon = <Calendar size={16} color="#086288" strokeWidth={2.3} />;
+  if (isLoading) return <StatisticsSection title="Daily Activity" icon={dailyIcon} isLoading />;
   if (error)
-    return <StatisticsSection title="Daily Activity" emoji="📅" error={error} onRetry={onRetry} />;
+    return <StatisticsSection title="Daily Activity" icon={dailyIcon} error={error} onRetry={onRetry} />;
   if (activityRows.length === 0) {
     return (
-      <StatisticsSection title="Daily Activity" emoji="📅">
+      <StatisticsSection title="Daily Activity" icon={dailyIcon}>
         <EmptyState title="No activity yet" description="Activity appears as you study." />
       </StatisticsSection>
     );
   }
 
   return (
-    <StatisticsSection title="Daily Activity" emoji="📅">
+    <StatisticsSection title="Daily Activity" icon={dailyIcon}>
       <CalendarHeatmap activityRows={activityRows} />
 
       <View style={{ gap: spacing.xs, marginTop: spacing.xs }}>
@@ -948,13 +1026,13 @@ export function DailyActivitySection({
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
               {[
-                row.study_minutes > 0 && `⏱️ ${(row.study_minutes / 60).toFixed(1)}h`,
-                row.completed_tasks > 0 && `✅ ${row.completed_tasks} tasks`,
-                row.flashcards_reviewed > 0 && `⚡ ${row.flashcards_reviewed}`,
-                row.vocabulary_words > 0 && `📖 ${row.vocabulary_words}`,
-                row.grammar_questions > 0 && `✍️ ${row.grammar_questions}`,
-                row.pyq_tests > 0 && `📚 ${row.pyq_tests} tests`,
-                row.water_ml > 0 && `💧 ${row.water_ml}ml`,
+                row.study_minutes > 0 && formatHoursLabel(row.study_minutes),
+                row.completed_tasks > 0 && `${row.completed_tasks} tasks`,
+                row.flashcards_reviewed > 0 && `${row.flashcards_reviewed} cards`,
+                row.vocabulary_words > 0 && `${row.vocabulary_words} words`,
+                row.grammar_questions > 0 && `${row.grammar_questions} grammar`,
+                row.pyq_tests > 0 && `${row.pyq_tests} tests`,
+                row.water_ml > 0 && `${row.water_ml}ml water`,
               ]
                 .filter(Boolean)
                 .map((label, i) => (
@@ -988,12 +1066,13 @@ export function RecentReportsSection({
   const palette = usePalette();
   const router = useRouter();
 
-  if (isLoading) return <StatisticsSection title="Recent Reports" emoji="📋" isLoading />;
+  const reportsIcon = <FileText size={16} color="#086288" strokeWidth={2.3} />;
+  if (isLoading) return <StatisticsSection title="Recent Reports" icon={reportsIcon} isLoading />;
   if (error)
-    return <StatisticsSection title="Recent Reports" emoji="📋" error={error} onRetry={onRetry} />;
+    return <StatisticsSection title="Recent Reports" icon={reportsIcon} error={error} onRetry={onRetry} />;
   if (reports.length === 0) {
     return (
-      <StatisticsSection title="Recent Reports" emoji="📋">
+      <StatisticsSection title="Recent Reports" icon={reportsIcon}>
         <EmptyState
           title="No reports yet"
           description="Reports appear after your partner reviews a submission."
@@ -1003,7 +1082,7 @@ export function RecentReportsSection({
   }
 
   return (
-    <StatisticsSection title="Recent Reports" emoji="📋">
+    <StatisticsSection title="Recent Reports" icon={reportsIcon}>
       <View style={{ gap: spacing.sm }}>
         {reports.slice(0, 5).map((r) => (
           <Pressable
@@ -1030,7 +1109,7 @@ export function RecentReportsSection({
                   {format(new Date(r.date), 'EEE, dd MMM yyyy')}
                 </Text>
                 <Text style={{ color: palette.mutedText, fontSize: 11 }}>
-                  {r.completed_tasks}/{r.planned_tasks} tasks · 🍅{r.total_pomodoros} · +
+                  {r.completed_tasks}/{r.planned_tasks} tasks · {formatHoursLabel(r.completed_minutes)} · +
                   {r.xp_earned} XP
                 </Text>
               </View>
@@ -1067,11 +1146,12 @@ export interface AchievementsSectionProps {
 
 export function AchievementsSection({ achievements, isLoading, error }: AchievementsSectionProps) {
   const palette = usePalette();
-  if (isLoading) return <StatisticsSection title="Achievements" emoji="🏆" isLoading />;
-  if (error) return <StatisticsSection title="Achievements" emoji="🏆" error={error} />;
+  const achIcon = <Trophy size={16} color="#086288" strokeWidth={2.3} />;
+  if (isLoading) return <StatisticsSection title="Achievements" icon={achIcon} isLoading />;
+  if (error) return <StatisticsSection title="Achievements" icon={achIcon} error={error} />;
   if (achievements.length === 0) {
     return (
-      <StatisticsSection title="Achievements" emoji="🏆">
+      <StatisticsSection title="Achievements" icon={achIcon}>
         <EmptyState
           title="No achievements yet"
           description="Keep studying to unlock achievements."
@@ -1081,7 +1161,7 @@ export function AchievementsSection({ achievements, isLoading, error }: Achievem
   }
 
   return (
-    <StatisticsSection title={`Achievements (${achievements.length})`} emoji="🏆">
+    <StatisticsSection title={`Achievements (${achievements.length})`} icon={achIcon}>
       <View style={{ gap: spacing.xs }}>
         {achievements.map((a) => (
           <View
@@ -1095,7 +1175,18 @@ export function AchievementsSection({ achievements, isLoading, error }: Achievem
               paddingVertical: spacing.xs,
             }}
           >
-            <Text style={{ fontSize: 22 }}>🏆</Text>
+            <View
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: 10,
+                backgroundColor: '#FFEFC4',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Trophy size={17} color="#086288" />
+            </View>
             <View style={{ flex: 1 }}>
               <Text style={{ color: palette.text, fontWeight: '600', fontSize: 13 }}>
                 {a.achievements?.name ?? '—'}

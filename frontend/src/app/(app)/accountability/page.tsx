@@ -20,7 +20,6 @@ import {
 } from '@/services/planner-read.service';
 import { plannerService } from '@/services/backend';
 import { todayIso } from '@/lib/supabase-helpers';
-import { syncAndroidWidgetTasks } from '@/lib/android-widget-bridge';
 import { formatHoursLabel, formatHoursRatio } from '@/lib/format-hours';
 import { useAuthStore, usePomodoroStore } from '@/stores';
 import {
@@ -388,11 +387,6 @@ export default function AccountabilityPage() {
   const tasks = [...((currentPlan?.current_tasks ?? []) as any[])].sort(
     (a, b) => (a.order ?? 0) - (b.order ?? 0),
   );
-
-  useEffect(() => {
-    if (!currentPlan) return;
-    void syncAndroidWidgetTasks(tasks, today);
-  }, [currentPlan, tasks, today]);
   const completedCount = tasks.filter((t) => t.status === 'completed').length;
   const progressPercent = tasks.length > 0 ? Math.round((completedCount / tasks.length) * 100) : 0;
   const completedMinutes = tasks.reduce(

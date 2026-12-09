@@ -11,6 +11,7 @@ import { format } from 'date-fns';
 import { reportService, notificationService, plannerService } from '@/services/backend';
 import { getPartnerProfile } from '@/services/planner-read.service';
 import { queryKeys } from '@/lib/query-keys';
+import { formatHoursLabel } from '@/frontend/src/lib/format-hours';
 import { useAuthStore } from '@/stores';
 import { supabase } from '@/lib/supabase';
 import { Card, EmptyState, ErrorState, Loading, Screen, HeaderTitleCard } from '@/components/ui';
@@ -284,8 +285,8 @@ export default function ReportsScreen() {
                           {format(new Date(r.date), 'EEE, dd MMM yyyy')}
                         </Text>
                         <Text style={{ color: cardMutedText, fontSize: 12 }}>
-                          {r.completed_tasks}/{r.planned_tasks} tasks · {r.total_pomodoros} 🍅 · +
-                          {r.xp_earned} XP
+                          {r.completed_tasks}/{r.planned_tasks} tasks ·{' '}
+                          {formatHoursLabel(r.completed_minutes)} · +{r.xp_earned} XP
                         </Text>
                       </View>
                       <View style={{ alignItems: 'flex-end', gap: 4 }}>

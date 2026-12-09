@@ -3,17 +3,10 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { format } from 'date-fns';
 import vocabularyData from '@/assets/data/vocabulary.json';
+import { pickNonRepeatingWords, type Word } from '@/frontend/src/stores/vocabulary-picker';
 import { useAuthStore } from './auth-store';
 
-export interface Word {
-  id: string;
-  word: string;
-  meaning: string;
-  partOfSpeech: string;
-  synonyms: string[];
-  antonyms: string[];
-  example: string;
-}
+export type { Word };
 
 interface UserState {
   lastGeneratedDate: string | null;
@@ -27,10 +20,10 @@ interface EnglishState extends UserState {
   userStates: Record<string, UserState>;
   _hasHydrated: boolean;
   setHasHydrated: (val: boolean) => void;
-  initializeDailyWords: () => void;
+  initializeDailyWords: (learnedWordIds?: string[]) => void;
   setWritingParagraph: (paragraph: string) => void;
   setEvaluation: (evalData: any | null) => void;
-  resetDailyWords: () => void;
+  resetDailyWords: (learnedWordIds?: string[]) => void;
   syncUser: (userId: string | null) => void;
 }
 
@@ -42,33 +35,7 @@ const defaultUserState: UserState = {
   evaluation: null,
 };
 
-function pickTodayWords(
-  usedWordIds: string[],
-  excludeCurrentIds: string[] = [],
-): { selected: Word[]; newUsedWordIds: string[] } {
-  const usedSet = new Set(usedWordIds);
-  const currentSet = new Set(excludeCurrentIds);
-  const available = vocabularyData.filter(
-    (w) => !usedSet.has(w.id) && !currentSet.has(w.id),
-  );
-
-  if (available.length >= 5) {
-    const shuffled = [...available].sort(() => 0.5 - Math.random());
-    const selected = shuffled.slice(0, 5);
-    const newUsedWordIds = Array.from(new Set([...usedWordIds, ...selected.map((w) => w.id)]));
-    return { selected, newUsedWordIds };
-  }
-
-  // Pool exhausted — take remaining unseen words first, then start a clean fresh cycle.
-  const selected = [...available];
-  const remainingNeeded = 5 - selected.length;
-  const refillPool = vocabularyData.filter(
-    (w) => !selected.some((s) => s.id === w.id) && !currentSet.has(w.id),
-  );
-  const shuffled = [...refillPool].sort(() => 0.5 - Math.random());
-  const finalSelected = [...selected, ...shuffled.slice(0, remainingNeeded)];
-  return { selected: finalSelected, newUsedWordIds: finalSelected.map((w) => w.id) };
-}
+const allWords = vocabularyData as Word[];
 
 export const useEnglishStore = create<EnglishState>()(
   persist(
@@ -83,7 +50,7 @@ export const useEnglishStore = create<EnglishState>()(
 
       setHasHydrated: (val: boolean) => set({ _hasHydrated: val }),
 
-      initializeDailyWords: () => {
+      initializeDailyWords: (learnedWordIds = []) => {
         const userId = useAuthStore.getState().user?.id || 'anonymous';
         const todayStr = format(new Date(), 'yyyy-MM-dd');
         const { lastGeneratedDate, currentWords, usedWordIds, userStates = {} } = get();
@@ -91,15 +58,18 @@ export const useEnglishStore = create<EnglishState>()(
         // Already have 5 words for today — no change needed
         if (lastGeneratedDate === todayStr && currentWords.length === 5) return;
 
-        const { selected, newUsedWordIds } = pickTodayWords(
+        const { selected, nextUsedWordIds } = pickNonRepeatingWords({
+          allWords,
           usedWordIds,
-          currentWords.map((w) => w.id),
-        );
+          learnedWordIds,
+          excludeCurrentIds: currentWords.map((w) => w.id),
+          count: 5,
+        });
 
         const updatedUserState = {
           lastGeneratedDate: todayStr,
           currentWords: selected,
-          usedWordIds: newUsedWordIds,
+          usedWordIds: nextUsedWordIds,
           writingParagraph: '',
           evaluation: null,
         };
@@ -163,19 +133,22 @@ export const useEnglishStore = create<EnglishState>()(
         });
       },
 
-      resetDailyWords: () => {
+      resetDailyWords: (learnedWordIds = []) => {
         const userId = useAuthStore.getState().user?.id || 'anonymous';
         const { userStates = {}, usedWordIds, currentWords } = get();
-        const { selected, newUsedWordIds } = pickTodayWords(
+        const { selected, nextUsedWordIds } = pickNonRepeatingWords({
+          allWords,
           usedWordIds,
-          currentWords.map((w) => w.id),
-        );
+          learnedWordIds,
+          excludeCurrentIds: currentWords.map((w) => w.id),
+          count: 5,
+        });
         const todayStr = format(new Date(), 'yyyy-MM-dd');
 
         const updatedUserState = {
           lastGeneratedDate: todayStr,
           currentWords: selected,
-          usedWordIds: newUsedWordIds,
+          usedWordIds: nextUsedWordIds,
           writingParagraph: '',
           evaluation: null,
         };

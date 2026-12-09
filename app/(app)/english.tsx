@@ -97,6 +97,13 @@ export default function EnglishScreen() {
     score: number;
   } | null>(null);
 
+  // Fetch all learned words for non-repeating word picker
+  const allLearnedQ = useQuery({
+    queryKey: ['vocabulary-all-learned', user?.id ?? ''],
+    queryFn: () => vocabularyService.getAllLearnedWordIds(),
+    enabled: !!user,
+  });
+
   // Fetch words that are already learned today — only after store has rehydrated
   const todayWordIds = _hasHydrated ? currentWords.map((w) => w.id) : [];
   const learnedTodayQ = useQuery({
@@ -106,17 +113,18 @@ export default function EnglishScreen() {
   });
 
   const learnedWordIds = learnedTodayQ.data ?? [];
+  const allLearnedWordIds = allLearnedQ.data ?? [];
   const allWordsLearnedToday =
     _hasHydrated &&
     currentWords.length > 0 &&
     currentWords.every((w) => learnedWordIds.includes(w.id));
 
-  // Initialize today's words once the store has hydrated
+  // Initialize today's words once the store has hydrated (wait for learned list when signed in)
   useEffect(() => {
-    if (_hasHydrated) {
-      initializeDailyWords();
+    if (_hasHydrated && (!user || !allLearnedQ.isLoading)) {
+      initializeDailyWords(allLearnedWordIds);
     }
-  }, [_hasHydrated, initializeDailyWords]);
+  }, [_hasHydrated, user, allLearnedQ.isLoading, allLearnedWordIds, initializeDailyWords]);
 
   // Re-fetch learned status whenever currentWords change (e.g. after rotation)
   useEffect(() => {
@@ -153,7 +161,7 @@ export default function EnglishScreen() {
       const currentToday = todayIso();
       if (currentToday !== today) {
         setToday(currentToday);
-        initializeDailyWords();
+        initializeDailyWords(allLearnedWordIds);
         void vocabStatsQ.refetch();
         void grammarStatsQ.refetch();
         void grammarHistoryQ.refetch();
@@ -166,12 +174,14 @@ export default function EnglishScreen() {
   // Refetch stats when the screen is focused
   useFocusEffect(
     useCallback(() => {
-      initializeDailyWords();
+      if (!user || !allLearnedQ.isLoading) {
+        initializeDailyWords(allLearnedWordIds);
+      }
       void vocabStatsQ.refetch();
       void grammarStatsQ.refetch();
       void grammarHistoryQ.refetch();
       void learnedTodayQ.refetch();
-    }, [initializeDailyWords, vocabStatsQ, grammarStatsQ, grammarHistoryQ, learnedTodayQ]),
+    }, [initializeDailyWords, user, allLearnedQ.isLoading, allLearnedWordIds, vocabStatsQ, grammarStatsQ, grammarHistoryQ, learnedTodayQ]),
   );
 
   // Mutations
@@ -566,7 +576,7 @@ export default function EnglishScreen() {
                   Exhausted words? Force-reset the daily rotation cycle to select 5 new random
                   words.
                 </Text>
-                <Button onPress={resetDailyWords}>
+                <Button onPress={() => resetDailyWords(allLearnedWordIds)}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <RotateCcw size={16} color="#FFFFFF" strokeWidth={2.2} />
                     <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>Force Rotate Words</Text>

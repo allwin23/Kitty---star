@@ -1,16 +1,9 @@
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Platform,
-  Pressable,
-  Text,
-  TextInput,
-  type TextInputProps,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, Text, TextInput, type TextInputProps, View } from 'react-native';
+import { Clock, Flame, Play } from 'lucide-react-native';
 
 import { glassCardStyle, palette, radius, spacing } from '@/theme';
+import { formatHoursLabel, formatHoursRatio } from '@/frontend/src/lib/format-hours';
 import { CompanionBus } from '@/features/companion/event-bus';
 import { EventBus } from '@/features/notifications/event-bus';
 import { useAuthStore } from '@/stores';
@@ -82,6 +75,7 @@ export function TodoList({
   onToggle,
   onEdit,
   onDelete,
+  onPomodoro,
   onAdd,
   showPomodoro = false,
   savingId,
@@ -301,25 +295,27 @@ export function TodoList({
                     style={{
                       flexDirection: 'row',
                       gap: spacing[8],
-                      marginTop: 2,
+                      marginTop: 4,
                       flexWrap: 'wrap',
+                      alignItems: 'center',
                     }}
                   >
-                    <Text style={{ color: palette.textSecondary, fontSize: 12, fontWeight: '600' }}>
-                      ⏳{' '}
-                      {task.completed_minutes !== undefined
-                        ? `${task.completed_minutes}/${task.estimated_minutes}`
-                        : `${task.estimated_minutes}`}{' '}
-                      min
-                      {task.completed_minutes !== undefined &&
-                      task.completed_minutes > task.estimated_minutes
-                        ? ` 🔥 (+${task.completed_minutes - task.estimated_minutes}m Overtime)`
-                        : ''}
-                    </Text>
-                    {showPomodoro && task.completed_pomodoros !== undefined ? (
-                      <Text style={{ color: palette.cherryBloom, fontSize: 12, fontWeight: '700' }}>
-                        🍅 {task.completed_pomodoros}
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                      <Clock size={12} color={palette.textSecondary} strokeWidth={2} />
+                      <Text style={{ color: palette.textSecondary, fontSize: 12, fontWeight: '700' }}>
+                        {task.completed_minutes !== undefined
+                          ? `${formatHoursRatio(task.completed_minutes, task.estimated_minutes)} (${task.completed_minutes}/${task.estimated_minutes}m)`
+                          : formatHoursLabel(task.estimated_minutes)}
                       </Text>
+                    </View>
+                    {task.completed_minutes !== undefined &&
+                    task.completed_minutes > task.estimated_minutes ? (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                        <Flame size={12} color="#9F5B0D" strokeWidth={2.2} />
+                        <Text style={{ color: '#9F5B0D', fontSize: 11, fontWeight: '800' }}>
+                          +{task.completed_minutes - task.estimated_minutes}m Overtime
+                        </Text>
+                      </View>
                     ) : null}
                   </View>
                 </View>
@@ -328,7 +324,26 @@ export function TodoList({
                 {isSaving ? (
                   <ActivityIndicator size="small" color={palette.cherryBloom} />
                 ) : (
-                  <View style={{ flexDirection: 'row', gap: spacing[4] }}>
+                  <View style={{ flexDirection: 'row', gap: spacing[4], alignItems: 'center' }}>
+                    {showPomodoro && onPomodoro && task.status !== 'completed' ? (
+                      <Pressable
+                        onPress={() => onPomodoro(task)}
+                        style={{
+                          paddingHorizontal: 10,
+                          paddingVertical: 5,
+                          borderRadius: radius.pill,
+                          backgroundColor: '#086288',
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 4,
+                        }}
+                      >
+                        <Play size={11} color="#FFF6DC" fill="#FFF6DC" />
+                        <Text style={{ fontSize: 11, color: '#FFF6DC', fontWeight: '800' }}>
+                          Focus
+                        </Text>
+                      </Pressable>
+                    ) : null}
                     {!readOnly && onEdit ? (
                       <Pressable
                         onPress={() => startEdit(task)}

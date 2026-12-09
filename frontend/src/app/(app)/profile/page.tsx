@@ -15,12 +15,6 @@ import { getCurrentPlan } from '@/services/planner-read.service';
 import { todayIso } from '@/lib/supabase-helpers';
 import { sortWidgetTasks } from '@/stores/pomodoro-rules';
 import { unlockAudio } from '@/lib/audio';
-import {
-  getAndroidWidgetStatus,
-  requestAndroidPinWidget,
-  syncAndroidWidgetTasks,
-  type AndroidWidgetStatus,
-} from '@/lib/android-widget-bridge';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -34,15 +28,9 @@ export default function ProfilePage() {
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showMobileGuide, setShowMobileGuide] = useState(false);
   const [addedToHome, setAddedToHome] = useState(false);
-  const [androidWidget, setAndroidWidget] = useState<AndroidWidgetStatus>({
-    isNativeAndroid: false,
-    canPin: false,
-    widgetCount: 0,
-  });
   const today = todayIso();
 
   useEffect(() => {
-    setAndroidWidget(getAndroidWidgetStatus());
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
       setInstallPrompt(e as BeforeInstallPromptEvent);
@@ -60,18 +48,6 @@ export default function ProfilePage() {
   }, []);
 
   const handleAddMobileWidget = async () => {
-    const rawTasks = (planQ.data as { current_tasks?: any[] } | null)?.current_tasks ?? [];
-    await syncAndroidWidgetTasks(rawTasks, today);
-
-    if (androidWidget.isNativeAndroid) {
-      const pinRes = requestAndroidPinWidget();
-      setAndroidWidget(getAndroidWidgetStatus());
-      if (pinRes.status === 'requested') {
-        setAddedToHome(true);
-        return;
-      }
-    }
-
     if (installPrompt) {
       await installPrompt.prompt();
       const choice = await installPrompt.userChoice;
@@ -315,9 +291,10 @@ export default function ProfilePage() {
             <div className="p-3.5 rounded-[12px] bg-[var(--surface-well)] border border-[var(--border-control)] space-y-1.5 text-xs text-[var(--text-primary)]">
               <p className="font-bold">How to place on your Mobile Home Screen:</p>
               <p className="text-[var(--text-muted)] leading-relaxed">
-                <strong>Android App (Timer23):</strong> Long-press empty space on your phone&apos;s Home
-                Screen &rarr; tap <strong>Widgets</strong> &rarr; select <strong>Timer23</strong>{' '}
-                &rarr; drag <strong>Today&apos;s To-Do &amp; Focus</strong> onto your home screen.
+                <strong>Android App:</strong> Long-press empty space on your phone&apos;s Home Screen
+                &rarr; tap <strong>Widgets</strong> &rarr; select <strong>Kitty &amp; Star</strong>{' '}
+                &rarr; drag <strong>Today&apos;s To-Do &amp; Focus</strong> onto your home screen (or open{' '}
+                <strong>Settings &rarr; Adding Widget &rarr; Add a Widget</strong> inside the Android app).
               </p>
               <p className="text-[var(--text-muted)] leading-relaxed">
                 <strong>Mobile Browser:</strong> Tap Chrome menu (<strong>⋮</strong>) &rarr;{' '}

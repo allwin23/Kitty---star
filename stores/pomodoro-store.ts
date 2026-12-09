@@ -1,6 +1,11 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  canStartPomodoroSession,
+  getTaskPomodoroMinutes,
+  type PomodoroTaskDurationInput,
+} from '@/frontend/src/stores/pomodoro-rules';
 
 export type PomodoroSessionType = 'focus' | 'short_break' | 'long_break';
 
@@ -27,8 +32,9 @@ interface PomodoroState extends PersistedPomodoroSlice {
   // Actions
   setDurationMinutes: (mins: number) => void;
   setSelectedTaskId: (taskId: string | null) => void;
-  setSessionType: (type: PomodoroSessionType) => void;
-  startTimer: () => void;
+  selectTaskForFocus: (task: PomodoroTaskDurationInput | null) => void;
+  setSessionType: (type: PomodoroSessionType, selectedTask?: PomodoroTaskDurationInput | null) => void;
+  startTimer: () => boolean;
   pauseTimer: () => void;
   resumeTimer: () => void;
   resetTimer: () => void;
@@ -249,21 +255,56 @@ export const usePomodoroStore = create<PomodoroState>()(
           };
         }),
 
-      setSessionType: (type) =>
+      selectTaskForFocus: (task) =>
         set((state) => {
-          if (state.isRunning) return {};
-          const safeType = sanitizeSessionType(type);
-          const defaultMins = getDefaultDurationForType(safeType);
-
+          if (state.isRunning && state.sessionType === 'focus') return {};
+          if (!task || task.status === 'completed') {
+            if (!state.isRunning && state.sessionType === 'focus') {
+              return {
+                selectedTaskId: null,
+                durationMinutes: 25,
+                timerSeconds: 25 * 60,
+                lastActiveDate: getLocalDateString(),
+              };
+            }
+            return { selectedTaskId: null, lastActiveDate: getLocalDateString() };
+          }
+          const taskMins = getTaskPomodoroMinutes(task);
+          if (state.isRunning) {
+            return { selectedTaskId: task.id, lastActiveDate: getLocalDateString() };
+          }
           return {
-            sessionType: safeType,
-            durationMinutes: defaultMins,
-            timerSeconds: defaultMins * 60,
+            selectedTaskId: task.id,
+            sessionType: 'focus',
+            durationMinutes: taskMins,
+            timerSeconds: taskMins * 60,
             lastActiveDate: getLocalDateString(),
           };
         }),
 
-      startTimer: () =>
+      setSessionType: (type, selectedTask) =>
+        set((state) => {
+          if (state.isRunning) return {};
+          const safeType = sanitizeSessionType(type);
+          let nextMins = getDefaultDurationForType(safeType);
+          if (safeType === 'focus' && selectedTask && selectedTask.status !== 'completed') {
+            nextMins = getTaskPomodoroMinutes(selectedTask);
+          }
+
+          return {
+            sessionType: safeType,
+            durationMinutes: nextMins,
+            timerSeconds: nextMins * 60,
+            lastActiveDate: getLocalDateString(),
+          };
+        }),
+
+      startTimer: () => {
+        const current = get();
+        if (current.isRunning) return false;
+        if (!canStartPomodoroSession(current.sessionType, current.selectedTaskId)) {
+          return false;
+        }
         set((state) => {
           if (state.isRunning) return {};
           const safeDuration = sanitizeDurationMinutes(state.durationMinutes);
@@ -279,7 +320,9 @@ export const usePomodoroStore = create<PomodoroState>()(
             hasAutoOpened: false,
             lastActiveDate: getLocalDateString(nowMs),
           };
-        }),
+        });
+        return true;
+      },
 
       pauseTimer: () =>
         set((state) => {

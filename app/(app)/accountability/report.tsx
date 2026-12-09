@@ -11,6 +11,7 @@ import { queryKeys } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase';
 import { Card, ErrorState, Loading, Screen, HeaderTitleCard } from '@/components/ui';
 import { colors, spacing, typography } from '@/theme';
+import { formatHoursLabel, formatHoursRatio } from '@/frontend/src/lib/format-hours';
 
 async function fetchReport(id: string) {
   const { data, error } = await supabase
@@ -117,7 +118,7 @@ export default function ReportDetailScreen() {
                   >
                     {[
                       { label: 'Tasks Done', value: `${r.completed_tasks}/${r.planned_tasks}` },
-                      { label: '🍅 Pomodoros', value: r.total_pomodoros },
+                      { label: 'Hours Done', value: formatHoursLabel(r.completed_minutes) },
                       { label: 'Study Time', value: `${r.completed_minutes}m` },
                       { label: 'XP Earned', value: `+${r.xp_earned}` },
                       { label: 'Streak', value: `${r.streak_after_day}d` },
@@ -190,7 +191,8 @@ export default function ReportDetailScreen() {
                             {t.title}
                           </Text>
                           <Text style={{ color: cardMutedText, fontSize: 12 }}>
-                            {t.completed_minutes}/{t.estimated_minutes} min · {t.pomodoros} 🍅
+                            {formatHoursRatio(t.completed_minutes, t.estimated_minutes)} (
+                            {t.completed_minutes}/{t.estimated_minutes} min)
                           </Text>
                         </View>
                         <Text

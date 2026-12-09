@@ -86,3 +86,17 @@ export async function filterLearned(wordIds: string[]): Promise<string[]> {
     .eq('learned', true);
   return throwIfError(data ?? [], error).map((r) => r.word_id);
 }
+
+/** Returns all learned word_ids for the current user to avoid repeating learned vocabulary. */
+export async function getAllLearnedWordIds(): Promise<string[]> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return [];
+  const { data, error } = await supabase
+    .from('vocabulary_progress')
+    .select('word_id')
+    .eq('user_id', user.id)
+    .eq('learned', true);
+  return throwIfError(data ?? [], error).map((r) => r.word_id);
+}

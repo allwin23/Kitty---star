@@ -330,9 +330,11 @@ export default function ReviewScreen() {
                 </View>
                 <View style={{ alignItems: 'center' }}>
                   <Text style={{ fontWeight: '800', fontSize: 20, color: palette.textPrimary }}>
-                    {totalPomodoros}
+                    {currentTasks.length > 0
+                      ? `${Math.round((completedCount / currentTasks.length) * 100)}%`
+                      : '0%'}
                   </Text>
-                  <Text style={styles.cardSubText}>🍅 Pomodoros</Text>
+                  <Text style={styles.cardSubText}>Completion</Text>
                 </View>
                 <View style={{ alignItems: 'center' }}>
                   <Text style={{ fontWeight: '800', fontSize: 20, color: palette.textPrimary }}>
@@ -437,13 +439,12 @@ export default function ReviewScreen() {
                             {task.title}
                           </Text>
                           <Text style={styles.cardSubText}>
-                            ⏳ Worked/Planned:{' '}
+                            Worked / Planned:{' '}
                             <Text style={{ color: palette.cherryBloom, fontWeight: '800' }}>
                               {task.completed_minutes || 0}/{task.estimated_minutes} min
-                            </Text>{' '}
-                            • 🍅 {task.completed_pomodoros || 0} pomodoros
+                            </Text>
                             {(task.completed_minutes || 0) > task.estimated_minutes
-                              ? ` 🔥 (+${(task.completed_minutes || 0) - task.estimated_minutes}m overtime)`
+                              ? ` (+${(task.completed_minutes || 0) - task.estimated_minutes}m overtime)`
                               : ''}
                           </Text>
                         </View>

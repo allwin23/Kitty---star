@@ -344,9 +344,11 @@ export default function SubmitScreen() {
                     </View>
                     <View style={{ alignItems: 'center' }}>
                       <Text style={{ fontWeight: '800', fontSize: 20, color: palette.textPrimary }}>
-                        {totalPomodoros}
+                        {currentTasks.length > 0
+                          ? `${Math.round((completedCount / currentTasks.length) * 100)}%`
+                          : '0%'}
                       </Text>
-                      <Text style={styles.cardSubText}>🍅 Pomodoros</Text>
+                      <Text style={styles.cardSubText}>Completion</Text>
                     </View>
                     <View style={{ alignItems: 'center' }}>
                       <Text style={{ fontWeight: '800', fontSize: 20, color: palette.textPrimary }}>
